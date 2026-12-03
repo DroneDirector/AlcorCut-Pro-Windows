@@ -45,6 +45,14 @@
           <button class="btn ghost" id="btnShot"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Screenshot <kbd id="hkShot">F8</kbd></button>
           <button class="btn ghost" id="btnRegionShot"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="2.5"/></svg>Region shot</button>
         </div>
+        <div class="tools-row">
+          <button class="btn ghost small" data-act="scrollShot">Scrolling shot</button>
+          <button class="btn ghost small" data-act="ocr">Copy text</button>
+          <button class="btn ghost small" data-act="windowShot">Window shot</button>
+          <button class="btn ghost small" data-act="picker">Colour picker</button>
+          <button class="btn ghost small" data-act="ruler">Ruler</button>
+          <button class="btn ghost small" id="tlBtn">Start timelapse</button>
+        </div>
       </div>
       <div class="rec-wrap">
         <div class="rec-orbit"></div><div class="rec-orbit o2"></div>
@@ -55,6 +63,7 @@
         <button class="btn small ghost" id="pauseBtn" hidden>Pause</button>
       </div>
     </div>
+    <div class="perf-bar" id="perfBar" hidden></div>
     <div class="grid3">
       <div class="card stat"><div class="k">Output</div><div class="v" id="stRes">Native</div><div class="s" id="stRes2"></div></div>
       <div class="card stat"><div class="k">Bitrate</div><div class="v" id="stBr">60 Mbps</div><div class="s" id="stBr2"></div><canvas class="spark" id="spark"></canvas></div>
@@ -132,6 +141,66 @@
       <div class="row gap mt"><div><span class="lbl">Position</span><div class="pos-grid corners" id="camPos" data-key="webcam.position"></div></div>
         <div class="toggles"><label class="tg"><input type="checkbox" data-bind="webcam.mirror"><i></i>Mirror</label></div></div>
     </div>
+    <div class="card">
+      <div class="card-h"><h3>Performance overlay</h3><div class="seg" id="perfSeg"><button data-v="off">Off</button><button data-v="on">On</button></div></div>
+      <div id="perfOpts">
+      <div class="lbl">Show while recording video:</div>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" data-bind="perf.show.fps"><i></i>Frame rate</label>
+        <label class="tg"><input type="checkbox" data-bind="perf.show.dropped"><i></i>Dropped frames</label>
+        <label class="tg"><input type="checkbox" data-bind="perf.show.bitrate"><i></i>Bitrate</label>
+        <label class="tg"><input type="checkbox" data-bind="perf.show.size"><i></i>File size</label>
+        <label class="tg"><input type="checkbox" data-bind="perf.show.cpu"><i></i>CPU usage</label>
+        <label class="tg"><input type="checkbox" data-bind="perf.show.gpu"><i></i>GPU usage</label>
+        <label class="tg"><input type="checkbox" data-bind="perf.show.encoder"><i></i>GPU encoder load</label>
+        <label class="tg"><input type="checkbox" data-bind="perf.show.ram"><i></i>Memory (RAM)</label>
+        <label class="tg"><input type="checkbox" data-bind="perf.show.disk"><i></i>Free disk space</label>
+        <label class="tg"><input type="checkbox" data-bind="perf.show.speed"><i></i>Encoding speed</label>
+      </div>
+      <p class="hint">Shown on the floating recording bar and on the Capture page during video recording only. It is never recorded into the video.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Audio tracks</h3>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" data-bind="video.separateTracks"><i></i>Save system sound and microphone as separate tracks</label>
+        <label class="tg"><input type="checkbox" data-bind="video.micNoise"><i></i>Remove microphone background noise</label>
+        <label class="tg"><input type="checkbox" data-bind="video.micLevel"><i></i>Even out microphone volume</label>
+      </div>
+      <p class="hint">With separate tracks the video gets 3 audio tracks: both mixed, system only, microphone only. Video editors let you adjust each one.</p>
+    </div>
+    <div class="card">
+      <h3>Tutorial helpers</h3>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" data-bind="video.showClicks"><i></i>Show mouse clicks</label>
+        <label class="tg"><input type="checkbox" data-bind="video.showKeys"><i></i>Show keys pressed</label>
+        <label class="tg"><input type="checkbox" data-bind="video.spotlight"><i></i>Spotlight around the cursor</label>
+        <label class="tg"><input type="checkbox" data-bind="video.autoZoom"><i></i>Auto-zoom where you click</label>
+      </div>
+      <div class="row gap mt">
+        <label class="field">Spotlight size<input type="range" class="slider" min="80" max="400" step="10" data-bind="video.spotSize" data-num></label>
+        <label class="field">Zoom amount<input type="range" class="slider" min="1.2" max="3" step="0.1" data-bind="video.zoomLevel" data-num></label>
+      </div>
+      <p class="hint">Clicks, keys and the spotlight are drawn on screen, so they appear in the video. Auto-zoom is added after you stop recording.</p>
+    </div>
+    <div class="card">
+      <h3>Smart recording</h3>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="video.idlePause"><i></i>Pause while nothing on screen changes (video without sound)</label></div>
+      <div class="row gap mt">
+        <label class="field">New file every<select data-bind="video.splitMinutes" data-num><option value="0">Off</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></label>
+        <label class="field">…or every<select data-bind="video.splitGB" data-num><option value="0">Off</option><option value="1">1 GB</option><option value="2">2 GB</option><option value="4">4 GB</option><option value="10">10 GB</option></select></label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Privacy blur</h3><button class="btn ghost small" id="addBlur">Add blur area</button></div>
+      <div class="blur-list" id="blurList"></div>
+      <p class="hint">Draw areas (a chat, an email, a password box) that are always blurred in your recordings.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Scheduled recordings</h3><button class="btn ghost small" id="addSched">Add schedule</button></div>
+      <div class="sched-list" id="schedList"></div>
+      <p class="hint">Reelix Pro starts and stops recording by itself at these times (it has to be running, for example in the tray).</p>
+    </div>
     <div class="card replay-card">
       <div class="card-h"><h3>Instant replay <span class="live" id="replayLive" hidden>● BUFFERING</span></h3><label class="tg"><input type="checkbox" data-bind="replay.enabled"><i></i>Enabled</label></div>
       <p class="hint">Keeps the last moments in a rolling buffer — press <kbd id="hkReplay">Alt+F10</kbd> to save them after something cool happens. Video only.</p>
@@ -160,6 +229,26 @@
         <label class="tg"><input type="checkbox" data-bind="image.copyToClipboard"><i></i>Copy to clipboard</label>
         <label class="tg"><input type="checkbox" data-bind="image.cursor"><i></i>Include cursor</label>
       </div>
+    </div>
+    <div class="card">
+      <h3>Scrolling screenshots</h3>
+      <div class="row gap">
+        <label class="field">Scroll per step<select data-bind="scroll.clicks" data-num><option value="2">Small</option><option value="5">Medium</option><option value="9">Large</option></select></label>
+        <label class="field">Wait per step<select data-bind="scroll.delay" data-num><option value="300">Fast</option><option value="450">Normal</option><option value="800">Slow pages</option></select></label>
+        <label class="field">Longest<select data-bind="scroll.maxSteps" data-num><option value="20">20 steps</option><option value="40">40 steps</option><option value="80">80 steps</option></select></label>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Timelapse</h3>
+      <div class="row gap">
+        <label class="field">Every<select data-bind="timelapse.interval" data-num><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="30">30 s</option><option value="60">1 min</option></select></label>
+        <label class="field">Video speed<select data-bind="timelapse.fps" data-num><option value="15">15 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
+      </div>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="timelapse.makeVideo"><i></i>Make a video when the timelapse stops</label></div>
+    </div>
+    <div class="card">
+      <h3>Search</h3>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="history.ocr"><i></i>Read the text in screenshots so the Gallery can find them by the words in them</label></div>
     </div>
   </section>
 
@@ -218,6 +307,12 @@
       <div class="f-body"><h3>Screenshots</h3><div class="path" id="iDir"></div><div class="meter"><i id="iBar"></i></div><div class="s" id="iFree"></div></div>
       <div class="col"><button class="btn" data-pick="imageDir">Change…</button><button class="btn ghost" data-open="imageDir">Open</button></div>
     </div>
+    <div class="card folder">
+      <div class="f-ico"></div>
+      <div class="f-body"><h3>Cloud folder</h3><div class="path" id="cDir">Not set</div><div class="s">Your OneDrive, Dropbox or Google Drive folder on this PC.</div></div>
+      <div class="col"><button class="btn" data-pick="cloudDir">Choose…</button><button class="btn ghost" data-open="cloudDir">Open</button></div>
+      <div class="toggles" style="flex-basis:100%"><label class="tg"><input type="checkbox" data-bind="storage.autoCloud"><i></i>Also copy every new capture there automatically</label></div>
+    </div>
     <div class="card">
       <h3>File naming</h3>
       <label class="field wide">Name template<input data-bind="storage.nameTemplate"></label>
@@ -231,7 +326,27 @@
     <div class="card-h"><h2>Gallery</h2>
       <div class="seg" id="galFilter"><button data-v="all" class="on">All</button><button data-v="video">Videos</button><button data-v="image">Images</button></div>
     </div>
-    <div class="gallery" id="gallery"></div>
+    <div class="gal-layout">
+      <aside class="card gal-side">
+        <button class="gal-node on" data-view="all">All captures</button>
+        <button class="gal-node" data-view="fav">★ Favourites</button>
+        <div class="gal-h"><span>Albums</span><button class="link" id="newAlbum">+ New</button></div>
+        <div id="albumTree"></div>
+      </aside>
+      <div class="gal-main">
+        <div class="gal-tools">
+          <input id="galSearch" placeholder="Search by name, date (e.g. 2026-12-03), app or text…">
+          <select id="galSort">
+            <option value="new">Newest first</option><option value="old">Oldest first</option>
+            <option value="az">Name A–Z</option><option value="za">Name Z–A</option>
+            <option value="big">Largest first</option><option value="small">Smallest first</option>
+            <option value="type">Type (videos, then images)</option><option value="app">App</option>
+          </select>
+        </div>
+        <div class="gal-title" id="galTitle"></div>
+        <div class="gallery" id="gallery"></div>
+      </div>
+    </div>
   </section>
 
   <!-- GENERAL -->
@@ -245,6 +360,12 @@
         <div class="hk"><span>Screenshot</span><button class="hk-btn" data-hk="screenshot"></button></div>
         <div class="hk"><span>Region screenshot</span><button class="hk-btn" data-hk="region"></button></div>
         <div class="hk"><span>Save instant replay</span><button class="hk-btn" data-hk="replay"></button></div>
+        <div class="hk"><span>Copy text from screen</span><button class="hk-btn" data-hk="ocr"></button></div>
+        <div class="hk"><span>Scrolling screenshot</span><button class="hk-btn" data-hk="scrollShot"></button></div>
+        <div class="hk"><span>Window screenshot (active window)</span><button class="hk-btn" data-hk="windowShot"></button></div>
+        <div class="hk"><span>Colour picker</span><button class="hk-btn" data-hk="picker"></button></div>
+        <div class="hk"><span>Ruler</span><button class="hk-btn" data-hk="ruler"></button></div>
+        <div class="hk"><span>Start / stop timelapse</span><button class="hk-btn" data-hk="timelapse"></button></div>
       </div>
       <p class="hint">Click a hotkey, then press the new key or combination (e.g. Ctrl+Shift+R, Alt+F9). Esc cancels, Backspace clears.</p>
     </div>
@@ -257,8 +378,23 @@
         <div class="hk"><span>Screenshot</span><button class="hk-btn pad" data-pad="screenshot"></button></div>
         <div class="hk"><span>Region screenshot</span><button class="hk-btn pad" data-pad="region"></button></div>
         <div class="hk"><span>Save instant replay</span><button class="hk-btn pad" data-pad="replay"></button></div>
+        <div class="hk"><span>Copy text from screen</span><button class="hk-btn pad" data-pad="ocr"></button></div>
+        <div class="hk"><span>Scrolling screenshot</span><button class="hk-btn pad" data-pad="scrollShot"></button></div>
+        <div class="hk"><span>Window screenshot</span><button class="hk-btn pad" data-pad="windowShot"></button></div>
       </div>
       <p class="hint">Click a slot, then hold the controller buttons you want (1–4 buttons) and release. Works with Xbox, PlayStation and most PC controllers, even while a game is focused.</p>
+    </div>
+    <div class="card">
+      <h3>Sharing to Facebook</h3>
+      <p class="hint" style="margin:0 0 10px">Pages: captures upload straight to your Page. Your profile and groups: Facebook only allows posting there yourself, so Reelix opens Facebook with the screenshot ready to paste (Ctrl+V), or the video ready to drag in.</p>
+      <div class="row gap">
+        <label class="field">Facebook App ID (for Pages)<input data-bind="facebook.appId" placeholder="e.g. 1234567890"></label>
+        <button class="btn" id="fbConnect">Connect Facebook</button>
+        <button class="btn ghost" id="fbDisconnect">Disconnect</button>
+      </div>
+      <div class="s mt" id="fbStatus">Not connected</div>
+      <div class="gal-h mt"><span>Groups (paste the group's web address)</span><button class="link" id="fbAddGroup">+ Add group</button></div>
+      <div id="fbGroups"></div>
     </div>
     <div class="card">
       <h3>Sounds</h3>
@@ -360,7 +496,31 @@
     <p class="hint">The key is checked on this PC, so no internet connection is needed.</p>
   </div>
 </div>
+<div class="modal" id="ocrModal" hidden>
+  <div class="modal-box"><div class="modal-h"><b>Text from screen (copied)</b><button class="icon-x" data-close>✕</button></div>
+    <textarea id="ocrText" class="big-text" spellcheck="false"></textarea>
+    <div class="row gap modal-actions"><button class="btn ghost" id="ocrCopy">Copy again</button><button class="btn" data-close>Done</button></div></div>
+</div>
+<div class="modal" id="shareModal" hidden>
+  <div class="modal-box"><div class="modal-h"><b>Share to Facebook</b><button class="icon-x" data-close>✕</button></div>
+    <div class="seg" id="shareTarget"><button data-v="page" class="on">My Page</button><button data-v="profile">My profile</button><button data-v="group">A group</button></div>
+    <div class="mt" id="sharePageBox"><label class="field wide">Page<select id="sharePage"></select></label><label class="field wide">Text<textarea id="shareMsg" class="big-text small" placeholder="Write something…"></textarea></label></div>
+    <div class="mt" id="shareGroupBox" hidden><label class="field wide">Group<select id="shareGroup"></select></label></div>
+    <div class="progress" id="shareProg" hidden><i id="shareBar"></i></div>
+    <div class="s" id="shareInfo"></div>
+    <div class="row gap modal-actions"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="shareGo">Share</button></div></div>
+</div>
+<div class="modal" id="albumModal" hidden>
+  <div class="modal-box"><div class="modal-h"><b>Add to album</b><button class="icon-x" data-close>✕</button></div>
+    <div id="albumPick" class="album-pick"></div>
+    <div class="row gap modal-actions"><button class="btn ghost" id="albumPickNew">+ New album</button><button class="btn" data-close>Done</button></div></div>
+</div>
+<div class="modal" id="askModal" hidden>
+  <div class="modal-box narrow"><div class="modal-h"><b id="askTitle"></b><button class="icon-x" data-close>✕</button></div>
+    <input id="askInput" style="width:100%"><div class="s" id="askErr"></div>
+    <div class="row gap modal-actions"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="askOk">OK</button></div></div>
+</div>
 <div class="toasts" id="toasts"></div>
 <div class="flash" id="flash"></div>
-<script src="sounds.js"></script><script src="fx.js"></script><script src="app.js"></script>
+<script src="sounds.js"></script><script src="library.js"></script><script src="fx.js"></script><script src="app.js"></script>
 </body></html>

@@ -214,7 +214,7 @@ function refresh() {
   $('#hkRec').textContent = pretty(S.hotkeys.record); $('#hkShot').textContent = pretty(S.hotkeys.screenshot); $('#hkReplay').textContent = pretty(S.hotkeys.replay);
   $$('[data-hk]').forEach((b) => { if (!b.classList.contains('listening')) b.textContent = pretty(S.hotkeys[b.dataset.hk]) || 'Not set'; });
   $$('[data-pad]').forEach((b) => { if (!b.classList.contains('listening')) b.textContent = padName(S.gamepad[b.dataset.pad]); });
-  $('#vDir').textContent = S.storage.videoDir; $('#iDir').textContent = S.storage.imageDir;
+  $('#vDir').textContent = S.storage.videoDir; $('#iDir').textContent = S.storage.imageDir; $('#cDir').textContent = S.storage.cloudDir || 'Not set';
   $('#windowRow').style.display = S.video.target === 'window' ? '' : 'none';
   $('#displaySel').closest('.field').style.display = S.video.target === 'display' ? '' : 'none';
   $('#namePrev').textContent = previewName();
@@ -333,14 +333,15 @@ api.on('rec-state', (d) => {
   $('#recLabel').textContent = d.state === 'idle' ? 'Start recording' : d.state === 'finishing' ? 'Saving…' : 'Stop recording';
   $('#pauseBtn').hidden = d.state === 'idle' || d.state === 'finishing';
   $('#tbStatus').textContent = d.state === 'recording' ? `● REC  ${d.info ? d.info.size + ' · ' + d.info.encoder : ''}` : d.state === 'finishing' ? 'Finalizing video…' : '';
-  if (d.state === 'recording') { ReelixFx.record(); if (S.general.recordSound >= 0) ReelixSounds.playRecord(S.general.recordSound, true, S.general.soundVolume); if (d.audio) startAudio(); }
+  if (d.state === 'recording') { ReelixFx.record(); if (S.general.recordSound >= 0) ReelixSounds.playRecord(S.general.recordSound, true, S.general.soundVolume); if (d.audio) startAudio(d.gen); }
   if (d.state === 'idle') { if (REC_WAS && S.general.recordSound >= 0) ReelixSounds.playRecord(S.general.recordSound, false, S.general.soundVolume); $('#recTime').textContent = '00:00:00'; sparkData.length = 0; REC_WAS = false; refresh(); }
 });
 api.on('rec-tick', (s) => {
   $('#recTime').textContent = fmtT(s.elapsed);
   document.body.classList.toggle('paused', s.state === 'paused');
   $('#pauseBtn').textContent = s.state === 'paused' ? 'Resume' : 'Pause';
-  if (audioRec) { if (s.state === 'paused' && audioRec.state === 'recording') audioRec.pause(); if (s.state === 'recording' && audioRec.state === 'paused') audioRec.resume(); }
+  audioRecs.forEach((r) => { if (s.state === 'paused' && r.state === 'recording') r.pause(); if (s.state === 'recording' && r.state === 'paused') r.resume(); });
+  showPerf(s);
   const st = s.stats || {};
   if (st.bitrate) {
     const kb = parseFloat(st.bitrate); if (!isNaN(kb)) { sparkData.push(kb / 1000); if (sparkData.length > 60) sparkData.shift(); drawSpark(); }
@@ -365,65 +366,204 @@ api.on('replay-state', (r) => { $('#replayLive').hidden = !r.on; });
 api.on('theme', (m) => applyTheme(m));
 
 // ---------- audio capture (system loopback + mic mixed) ----------
-let audioRec = null, audioStreams = [];
-async function startAudio() {
-  try {
-    const ctx = new AudioContext(), dest = ctx.createMediaStreamDestination();
-    if (S.video.systemAudio) {
-      const ds = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-      ds.getVideoTracks().forEach((t) => t.stop());
-      if (ds.getAudioTracks().length) ctx.createMediaStreamSource(new MediaStream(ds.getAudioTracks())).connect(dest);
-      audioStreams.push(ds);
-    }
-    if (S.video.mic) {
-      const ms = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } });
-      ctx.createMediaStreamSource(ms).connect(dest); audioStreams.push(ms);
-    }
-    audioRec = new MediaRecorder(dest.stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 256000 });
-    audioRec.ondataavailable = async (e) => { if (e.data.size) api.audioChunk(await e.data.arrayBuffer()); };
-    audioRec.onstop = () => { setTimeout(() => api.audioClosed(), 150); audioStreams.forEach((s) => s.getTracks().forEach((t) => t.stop())); audioStreams = []; ctx.close(); audioRec = null; };
-    audioRec.start(1000);
-  } catch (e) { toast('Audio capture failed: ' + e.message, 'error'); api.audioClosed(); }
+let audioRecs = [], audioSrc = null, audioGen = 0;
+async function openAudioSources() {
+  const src = { sys: null, mic: null };
+  if (S.video.systemAudio) {
+    const ds = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    ds.getVideoTracks().forEach((t) => t.stop());
+    if (ds.getAudioTracks().length) src.sys = new MediaStream(ds.getAudioTracks());
+  }
+  if (S.video.mic) src.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: !!S.video.micNoise, autoGainControl: false } });
+  return src;
 }
-api.on('audio-stop', () => { if (audioRec && audioRec.state !== 'inactive') audioRec.stop(); else api.audioClosed(); });
+function recordSources(gen) {
+  audioRecs = [];
+  for (const kind of ['sys', 'mic']) {
+    const st = audioSrc && audioSrc[kind]; if (!st) continue;
+    const rec = new MediaRecorder(st, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 256000 });
+    rec.ondataavailable = async (e) => { if (e.data.size) api.audioChunkKind(kind, gen, await e.data.arrayBuffer()); };
+    rec.onstop = () => setTimeout(() => api.audioClosedKind(kind, gen), 150);
+    rec.start(1000); audioRecs.push(rec);
+  }
+}
+async function startAudio(gen) {
+  try { audioSrc = await openAudioSources(); audioGen = gen; recordSources(gen); }
+  catch (e) { toast('Audio capture failed: ' + e.message, 'error'); ['sys', 'mic'].forEach((k) => api.audioClosedKind(k, gen)); }
+}
+function stopAudio(keepSources) {
+  audioRecs.forEach((r) => { if (r.state !== 'inactive') r.stop(); });
+  audioRecs = [];
+  if (!keepSources && audioSrc) { Object.values(audioSrc).forEach((st) => st && st.getTracks().forEach((t) => t.stop())); audioSrc = null; }
+}
+api.on('audio-stop', () => { if (audioRecs.length) stopAudio(false); else ['sys', 'mic'].forEach((k) => api.audioClosedKind(k, audioGen)); });
+api.on('audio-rotate', (d) => { stopAudio(true); audioGen = d.gen; recordSources(d.gen); });
 
 // ---------- recent / gallery ----------
+const LIB = window.ReelixLibrary;
 async function loadRecent() {
-  recent = await api.recent();
+  [recent] = await Promise.all([api.recent(), LIB.load()]);
   const strip = $('#strip');
   strip.innerHTML = recent.length ? '' : '<div class="empty">Nothing captured yet — hit the record button or press your screenshot hotkey.</div>';
   recent.slice(0, 12).forEach((f, i) => strip.append(thumbEl(f, i)));
+  renderGallery();
+}
+function galItems() { return LIB.filter(recent, { type: galFilter, query: $('#galSearch').value, sort: $('#galSort').value }); }
+function renderGallery() {
+  renderTree();
   const g = $('#gallery'); g.innerHTML = '';
-  const list = recent.filter((f) => galFilter === 'all' || f.type === galFilter);
-  if (!list.length) g.innerHTML = '<div class="empty">No captures here yet.</div>';
+  const list = galItems();
+  const v = LIB.view;
+  $('#galTitle').textContent = v === 'all' ? `All captures · ${list.length}` : v === 'fav' ? `Favourites · ${list.length}` : `${LIB.pathOf(v)} · ${list.length}`;
+  if (!list.length) g.innerHTML = `<div class="empty">${$('#galSearch').value ? 'Nothing matches your search.' : 'No captures here yet.'}</div>`;
   list.forEach((f, i) => g.append(thumbEl(f, i, true)));
+  renderSelBar();
 }
 function thumbEl(f, i, named) {
-  const d = document.createElement('div'); d.className = 'thumb'; d.style.animationDelay = Math.min(i, 20) * 0.03 + 's';
-  d.innerHTML = `${f.thumb ? `<img loading="lazy" src="${fileUrl(f.thumb)}">` : ''}<span class="t">${f.type === 'video' ? '▶ ' : ''}${f.ext}</span>${named ? `<div class="n">${f.name} · ${fmtBytes(f.size)}</div>` : ''}`;
-  d.onclick = () => openViewer(f);
+  const d = document.createElement('div'); d.className = 'thumb' + (named && LIB.sel.has(f.file) ? ' sel' : ''); d.style.animationDelay = Math.min(i, 20) * 0.03 + 's';
+  d.draggable = !!named;
+  d.innerHTML = `${f.thumb ? `<img loading="lazy" src="${fileUrl(f.thumb)}">` : ''}<span class="t">${f.type === 'video' ? '▶ ' : ''}${f.ext}</span>`
+    + (named ? `<div class="n">${esc(f.name)} · ${fmtBytes(f.size)}</div><button class="star ${LIB.isFav(f.file) ? 'on' : ''}" title="Favourite">★</button><span class="check" title="Select"></span>` : '');
+  if (named) {
+    d.querySelector('.star').onclick = (e) => { e.stopPropagation(); LIB.toggleFav([f.file]); renderGallery(); };
+    d.querySelector('.check').onclick = (e) => { e.stopPropagation(); toggleSel(f, e.shiftKey); };
+    d.ondragstart = (e) => { if (!LIB.sel.has(f.file)) { LIB.sel.clear(); LIB.sel.add(f.file); } e.dataTransfer.setData('text/reelix', JSON.stringify([...LIB.sel])); };
+  }
+  d.onclick = (e) => { if (named && (e.ctrlKey || e.shiftKey || LIB.sel.size)) toggleSel(f, e.shiftKey); else openViewer(f); };
   return d;
 }
-$$('#galFilter button').forEach((b) => (b.onclick = () => { galFilter = b.dataset.v; $$('#galFilter button').forEach((x) => x.classList.toggle('on', x === b)); loadRecent(); }));
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function toggleSel(f, range) {
+  const list = galItems();
+  if (range && LIB.lastClicked) {
+    const a = list.findIndex((x) => x.file === LIB.lastClicked), b = list.findIndex((x) => x.file === f.file);
+    if (a >= 0 && b >= 0) for (let i = Math.min(a, b); i <= Math.max(a, b); i++) LIB.sel.add(list[i].file);
+  } else if (LIB.sel.has(f.file)) LIB.sel.delete(f.file); else LIB.sel.add(f.file);
+  LIB.lastClicked = f.file; renderGallery();
+}
+function renderSelBar() {
+  let bar = $('#selBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'selBar'; bar.className = 'sel-bar'; $('.gal-main').insertBefore(bar, $('#gallery')); }
+  const n = LIB.sel.size, inAlbum = !['all', 'fav'].includes(LIB.view);
+  bar.innerHTML = `<button class="btn ghost small" data-s="mode">${n ? `${n} selected` : 'Select'}</button><button class="btn ghost small" data-s="all">Select all</button>`
+    + (n ? `<button class="btn ghost small" data-s="none">Clear</button><button class="btn ghost small" data-s="fav">★ Favourite</button><button class="btn ghost small" data-s="move">Move to album…</button><button class="btn ghost small" data-s="copy">Copy to album…</button>`
+      + (inAlbum ? `<button class="btn ghost small" data-s="out">Remove from this album</button>` : '') + `<button class="btn ghost small danger" data-s="del">Delete…</button>` : '');
+  $$('button', bar).forEach((b) => (b.onclick = () => selAction(b.dataset.s)));
+}
+async function selAction(a) {
+  const files = [...LIB.sel];
+  if (a === 'mode') { if (!files.length) toast('Click the small circle on a capture, or Ctrl/Shift+click, to select', 'info'); return; }
+  if (a === 'all') { galItems().forEach((f) => LIB.sel.add(f.file)); return renderGallery(); }
+  if (a === 'none') { LIB.sel.clear(); return renderGallery(); }
+  if (a === 'fav') { LIB.toggleFav(files, true); toast(`${files.length} added to Favourites`, 'ok'); return renderGallery(); }
+  if (a === 'move' || a === 'copy') return pickAlbum(files, a);
+  if (a === 'out') { LIB.removeFrom(LIB.view, files); LIB.sel.clear(); toast(`Removed ${files.length} from the album (the files are kept)`, 'ok'); return renderGallery(); }
+  if (a === 'del') return deleteFiles(files);
+}
+async function deleteFiles(files) {
+  const n = files.length;
+  if (!(await ask({ title: `Delete ${n === 1 ? 'this capture' : `${n} captures`}?`, text: `Are you sure? ${n === 1 ? 'It' : 'They'} will be moved to the Recycle Bin.`, ok: 'Delete', danger: true }))) return false;
+  const r = await api.deleteFiles(files);
+  let gone = r.trashed;
+  if (r.failed.length) {
+    const m = r.failed.length;
+    if (await ask({ title: 'The Recycle Bin can’t take these', text: `${m === 1 ? 'This file' : `${m} files`} can’t go to the Recycle Bin (it may be full, turned off, or the drive doesn’t have one). ${m === 1 ? 'It' : 'They'} will be permanently deleted instead and can’t be restored. Delete permanently?`, ok: 'Delete permanently', danger: true })) {
+      const p = await api.deletePermanent(r.failed); gone = gone.concat(p.done);
+    }
+  }
+  LIB.filesGone(gone); gone.forEach((f) => LIB.sel.delete(f));
+  toast(`${gone.length} deleted${r.trashed.length ? ' (in the Recycle Bin)' : ''}`, 'ok');
+  await loadRecent();
+  return gone.length > 0;
+}
+function renderTree() {
+  const box = $('#albumTree'); box.innerHTML = '';
+  $$('.gal-side > .gal-node').forEach((b) => b.classList.toggle('on', b.dataset.view === LIB.view));
+  const add = (parent, depth) => LIB.children(parent).forEach((a) => {
+    const row = document.createElement('div'); row.className = 'gal-node album' + (LIB.view === a.id ? ' on' : ''); row.style.paddingLeft = 10 + depth * 16 + 'px';
+    row.innerHTML = `<span class="nm">${depth ? '└ ' : ''}${esc(a.name)}</span><span class="ct">${a.files.length}</span><span class="ops"><button title="Add sub-album">＋</button><button title="Rename">✎</button><button title="Delete album">✕</button></span>`;
+    row.onclick = () => { LIB.view = a.id; renderGallery(); };
+    const [bAdd, bRen, bDel] = $$('.ops button', row);
+    bAdd.onclick = async (e) => { e.stopPropagation(); const n = await ask({ title: `New album inside "${a.name}"`, input: '' }); if (n) { LIB.create(n, a.id); renderGallery(); } };
+    bRen.onclick = async (e) => { e.stopPropagation(); const n = await ask({ title: 'Rename album', input: a.name }); if (n) { LIB.rename(a.id, n); renderGallery(); } };
+    bDel.onclick = async (e) => { e.stopPropagation(); if (await ask({ title: `Delete the album "${a.name}"?`, text: 'Are you sure? The album and its sub-albums are removed. Your photos and videos are NOT deleted.', ok: 'Delete album', danger: true })) { LIB.removeAlbum(a.id); renderGallery(); } };
+    row.ondragover = (e) => { e.preventDefault(); row.classList.add('drop'); };
+    row.ondragleave = () => row.classList.remove('drop');
+    row.ondrop = (e) => { e.preventDefault(); row.classList.remove('drop'); const files = JSON.parse(e.dataTransfer.getData('text/reelix') || '[]'); if (files.length) { LIB.addTo(a.id, files); toast(`${files.length} added to "${a.name}"`, 'ok'); renderGallery(); } };
+    box.append(row); add(a.id, depth + 1);
+  });
+  add(null, 0);
+  if (!LIB.albums.length) box.innerHTML = '<div class="s" style="padding:6px 10px">No albums yet. Drag captures onto an album to add them.</div>';
+}
+$$('.gal-side > .gal-node').forEach((b) => (b.onclick = () => { LIB.view = b.dataset.view; renderGallery(); }));
+$('#newAlbum').onclick = async () => { const n = await ask({ title: 'New album', input: '' }); if (n) { LIB.create(n, null); renderGallery(); } };
+$('#galSearch').addEventListener('input', () => renderGallery());
+$('#galSort').addEventListener('change', () => renderGallery());
+$$('#galFilter button').forEach((b) => (b.onclick = () => { galFilter = b.dataset.v; $$('#galFilter button').forEach((x) => x.classList.toggle('on', x === b)); renderGallery(); }));
+
+function pickAlbum(files, mode) {
+  $('#albumModal').hidden = false;
+  $('#albumModal .modal-h b').textContent = mode === 'move' ? `Move ${files.length} to album` : mode === 'copy' ? `Copy ${files.length} to album` : 'Add to album';
+  const box = $('#albumPick'); box.innerHTML = '';
+  const add = (parent, depth) => LIB.children(parent).forEach((a) => {
+    const b = document.createElement('button'); b.className = 'gal-node'; b.style.paddingLeft = 10 + depth * 16 + 'px'; b.textContent = (depth ? '└ ' : '') + a.name;
+    b.onclick = () => {
+      LIB.addTo(a.id, files);
+      if (mode === 'move' && !['all', 'fav'].includes(LIB.view) && LIB.view !== a.id) LIB.removeFrom(LIB.view, files);
+      toast(`${files.length} ${mode === 'move' ? 'moved' : 'added'} to "${a.name}"`, 'ok'); LIB.sel.clear(); closeModals(); renderGallery();
+    };
+    box.append(b); add(a.id, depth + 1);
+  });
+  add(null, 0);
+  if (!LIB.albums.length) box.innerHTML = '<div class="s">No albums yet. Make one with "+ New album".</div>';
+  $('#albumPickNew').onclick = async () => { const n = await ask({ title: 'New album', input: '' }); if (n) { LIB.create(n, null); pickAlbum(files, mode); } };
+}
+// small dialog: confirm or ask for text. Every delete goes through here ("are you sure?").
+function ask({ title, text, input, ok, danger }) {
+  return new Promise((res) => {
+    const m = $('#askModal'); m.hidden = false;
+    $('#askTitle').textContent = title; $('#askErr').textContent = text || '';
+    const inp = $('#askInput'); inp.hidden = input === undefined; inp.value = input || '';
+    $('#askOk').textContent = ok || 'OK'; $('#askOk').classList.toggle('danger-solid', !!danger);
+    if (input !== undefined) setTimeout(() => inp.focus(), 50);
+    const done = (v) => { m.hidden = true; $('#askOk').onclick = null; inp.onkeydown = null; $$('[data-close]', m).forEach((b) => (b.onclick = closeModals)); res(v); };
+    $('#askOk').onclick = () => done(input === undefined ? true : inp.value.trim() || null);
+    inp.onkeydown = (e) => { if (e.key === 'Enter') $('#askOk').click(); if (e.key === 'Escape') done(null); };
+    $$('[data-close]', m).forEach((b) => (b.onclick = () => done(input === undefined ? false : null)));
+  });
+}
 
 // viewer
 function closeModals() { $$('.modal').forEach((m) => (m.hidden = true)); const v = $('#vMedia video'); if (v) v.pause(); }
 $$('[data-close]').forEach((b) => (b.onclick = closeModals));
-$$('.modal').forEach((m) => m.addEventListener('mousedown', (e) => { if (e.target === m) closeModals(); }));
+$$('.modal').forEach((m) => m.addEventListener('mousedown', (e) => { if (e.target === m && m.id !== 'askModal') closeModals(); }));
 function openViewer(f) {
   $('#viewer').hidden = false; $('#vTitle').textContent = f.name; $('#trimBox').hidden = true;
   const media = $('#vMedia'), previewable = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'].includes(f.ext);
   media.innerHTML = f.type === 'video' ? `<video src="${fileUrl(f.file)}" controls autoplay></video>` : `<img src="${fileUrl(previewable ? f.file : f.thumb || f.file)}">`;
-  const acts = [['Open', () => api.openPath(f.file)], ['Show in folder', () => api.showInFolder(f.file)]];
+  const acts = [
+    [LIB.isFav(f.file) ? '★ Favourite' : '☆ Favourite', () => { LIB.toggleFav([f.file]); openViewer(f); renderGallery(); }],
+    ['Add to album', () => pickAlbum([f.file], 'add')],
+    ['Rename', async () => {
+      const n = await ask({ title: 'Rename', input: f.name.replace(/\.[^.]+$/, '') }); if (!n) return;
+      const r = await api.renameFile(f.file, n); if (r.error) return toast(r.error, 'error');
+      LIB.fileRenamed(f.file, r.file); toast('Renamed', 'ok'); closeModals(); loadRecent();
+    }],
+    ['Share', () => openShare(f)],
+    ['Open', () => api.openPath(f.file)], ['Show in folder', () => api.showInFolder(f.file)],
+    ['To cloud folder', async () => { const r = await api.cloud(f.file); toast(r.error || 'Copied to your cloud folder', r.error ? 'error' : 'ok'); }],
+  ];
+  if (f.type === 'image') acts.push(['Pin on top', () => api.pin(f.file)]);
+  if (f.type === 'image') acts.push(['Copy text', async () => { toast('Reading text…'); const t = await api.ocrFile(f.file); if (t && t.error) return toast(t.error, 'error'); showOcr(String(t || '')); }]);
   if (f.type === 'image' && ['png', 'jpg', 'jpeg'].includes(f.ext)) acts.push(['Copy', async () => toast((await api.copyImage(f.file)) ? 'Copied to clipboard' : 'Copy failed', 'ok')]);
   if (f.type === 'image' && previewable) acts.push(['✎ Annotate', () => openEditor(f)]);
   if (f.type === 'video') {
     acts.push(['✂ Trim', () => setupTrim(f)]);
     acts.push(['GIF', async () => { toast('Making GIF…'); const v = $('#vMedia video'); const r = await api.gif(f.file, { start: v ? v.currentTime : 0, duration: 10 }); if (r && r.error) toast(r.error, 'error'); }]);
   }
-  acts.push(['Delete', async () => { await api.trash(f.file); closeModals(); toast('Moved to Recycle Bin'); loadRecent(); }]);
+  acts.push(['Delete', async () => { closeModals(); await deleteFiles([f.file]); }]);
   $('#vActions').innerHTML = '';
-  acts.forEach(([t, fn]) => { const b = document.createElement('button'); b.className = 'btn ' + (t.includes('Delete') ? 'ghost danger' : 'ghost'); b.textContent = t; b.onclick = fn; $('#vActions').append(b); });
+  acts.forEach(([t, fn]) => { const b = document.createElement('button'); b.className = 'btn small ' + (t === 'Delete' ? 'ghost danger' : 'ghost'); b.textContent = t; b.onclick = fn; $('#vActions').append(b); });
 }
 function setupTrim(f) {
   const v = $('#vMedia video'); if (!v) return;
@@ -515,7 +655,7 @@ async function loadDisk() {
   }
 }
 $$('[data-pick]').forEach((b) => (b.onclick = async () => { const k = b.dataset.pick; const p = await api.pickFolder(S.storage[k]); if (p) { S.storage[k] = p; save(); loadDisk(); loadRecent(); } }));
-$$('[data-open]').forEach((b) => (b.onclick = () => api.openPath(S.storage[b.dataset.open])));
+$$('[data-open]').forEach((b) => (b.onclick = () => S.storage[b.dataset.open] && api.openPath(S.storage[b.dataset.open])));
 $('#resetBtn').onclick = async () => { S = await api.resetSettings(); bindAll(); buildAll(); toast('Settings reset', 'ok'); };
 
 // ---------- updates ----------
@@ -588,6 +728,146 @@ api.on('update', (u) => {
 $('#deactBtn').onclick = async () => { showLicense(await api.deactivate()); toast('Reelix Pro was deactivated on this PC'); };
 api.on('need-activation', () => { showLicense({ active: false }); toast('Activate Reelix Pro to start capturing', 'info'); });
 
+// ---------- performance display (video recording only, off by default) ----------
+const PERF = [['fps', 'FPS', (p) => p.fps != null ? Math.round(p.fps) : '–'], ['dropped', 'Dropped', (p) => p.dropped ?? 0], ['bitrate', 'Bitrate', (p) => p.bitrate || '–'],
+  ['size', 'Size', (p) => p.size || '–'], ['cpu', 'CPU', (p) => p.cpu != null ? p.cpu + '%' : '–'], ['gpu', 'GPU', (p) => p.gpu != null ? p.gpu + '%' : '–'],
+  ['encoder', 'Encoder', (p) => p.enc != null ? p.enc + '%' : '–'], ['ram', 'RAM', (p) => p.ram != null ? p.ram + '%' : '–'], ['disk', 'Free', (p) => p.disk || '–'], ['speed', 'Speed', (p) => p.speed || '–']];
+function showPerf(s) {
+  const bar = $('#perfBar'), on = S.perf && S.perf.enabled && s.state !== 'idle' && s.perf;
+  bar.hidden = !on; if (!on) return;
+  bar.innerHTML = PERF.filter(([k]) => S.perf.show[k]).map(([k, l, f]) => `<div class="pf"><span>${l}</span><b>${f(s.perf)}</b></div>`).join('');
+}
+
+// ---------- capture tools ----------
+$$('[data-act]').forEach((b) => (b.onclick = () => {
+  const a = b.dataset.act;
+  if (a === 'scrollShot') api.scrollCapture().then((r) => r && r.error && toast(r.error, 'error'));
+  else if (a === 'ocr') api.ocrCapture();
+  else if (a === 'windowShot') chooseWindowShot();
+  else api.tool(a);
+}));
+async function chooseWindowShot() {
+  const list = await api.listWindows();
+  if (!list.length) return toast('No windows found', 'info');
+  const m = $('#albumModal'); m.hidden = false; $('#albumModal .modal-h b').textContent = 'Window screenshot: choose a window';
+  const box = $('#albumPick'); box.innerHTML = '';
+  list.forEach((t) => { const b = document.createElement('button'); b.className = 'gal-node'; b.textContent = t; b.onclick = async () => { closeModals(); const r = await api.windowShot(t); if (r && r.error) toast(r.error, 'error'); }; box.append(b); });
+  $('#albumPickNew').hidden = true; const restore = () => { $('#albumPickNew').hidden = false; }; setTimeout(() => m.addEventListener('transitionend', restore, { once: true }), 0); setTimeout(restore, 30000);
+}
+// window shot: rounded corners + soft shadow on a transparent background, saved as PNG
+api.on('window-shot', async (d) => {
+  const img = new Image();
+  img.onload = async () => {
+    const pad = Math.round(Math.max(img.width, img.height) * 0.06) + 20, r = Math.max(8, Math.round(Math.min(img.width, img.height) * 0.012));
+    const c = document.createElement('canvas'); c.width = img.width + pad * 2; c.height = img.height + pad * 2;
+    const x = c.getContext('2d');
+    x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = pad * 0.7; x.shadowOffsetY = pad * 0.18;
+    x.beginPath(); x.roundRect(pad, pad, img.width, img.height, r); x.fillStyle = '#000'; x.fill(); x.restore();
+    x.save(); x.beginPath(); x.roundRect(pad, pad, img.width, img.height, r); x.clip(); x.drawImage(img, pad, pad); x.restore();
+    await api.saveEdited(d.file, c.toDataURL('image/png'), { windowShot: true });
+  };
+  img.src = fileUrl(d.file);
+});
+// timelapse
+async function paintTimelapse(st) { st = st || (await api.timelapseStatus()); $('#tlBtn').textContent = st.on ? `Stop timelapse (${st.count || 0})` : 'Start timelapse'; $('#tlBtn').classList.toggle('glow', !!st.on); }
+$('#tlBtn').onclick = async () => paintTimelapse(await api.timelapseToggle());
+api.on('timelapse', paintTimelapse);
+// OCR
+function showOcr(text) { $('#ocrModal').hidden = false; $('#ocrText').value = text || '(No text was found)'; }
+api.on('ocr-result', (r) => { if (win32Hidden()) toast(r.text ? 'Text copied' : 'No text found', 'ok'); showOcr(r.text); });
+const win32Hidden = () => document.hidden;
+$('#ocrCopy').onclick = () => { navigator.clipboard.writeText($('#ocrText').value); toast('Copied', 'ok'); };
+
+// ---------- privacy blur areas ----------
+function paintBlur() {
+  const box = $('#blurList'), list = S.video.blurAreas || [];
+  box.innerHTML = list.length ? '' : '<div class="s">No blur areas.</div>';
+  list.forEach((b, i) => {
+    const row = document.createElement('div'); row.className = 'mini-row';
+    row.innerHTML = `<span>Area ${i + 1} · ${Math.round(b.w * 100)}% × ${Math.round(b.h * 100)}% of the screen</span><button class="btn ghost small">Remove</button>`;
+    row.querySelector('button').onclick = () => { S.video.blurAreas.splice(i, 1); save(); paintBlur(); };
+    box.append(row);
+  });
+}
+$('#addBlur').onclick = async () => { const r = await api.selectArea(); if (r) { S.video.blurAreas = [...(S.video.blurAreas || []), r]; save(); paintBlur(); } };
+
+// ---------- scheduled recordings ----------
+function paintSched() {
+  const box = $('#schedList'), list = S.schedules || [];
+  box.innerHTML = list.length ? '' : '<div class="s">No scheduled recordings.</div>';
+  list.forEach((sc, i) => {
+    const row = document.createElement('div'); row.className = 'mini-row sched';
+    row.innerHTML = `<label class="tg"><input type="checkbox" ${sc.enabled ? 'checked' : ''}><i></i></label>
+      <input type="text" class="nm" value="${esc(sc.name || 'Recording')}" placeholder="Name">
+      <input type="datetime-local" value="${sc.at || ''}">
+      <select class="dur">${[5, 10, 15, 30, 45, 60, 90, 120, 180].map((m) => `<option value="${m}" ${+sc.minutes === m ? 'selected' : ''}>${m < 60 ? m + ' min' : m / 60 + ' h'}</option>`).join('')}</select>
+      <select class="rep"><option value="once" ${sc.repeat !== 'daily' ? 'selected' : ''}>Once</option><option value="daily" ${sc.repeat === 'daily' ? 'selected' : ''}>Every day</option></select>
+      <button class="btn ghost small danger">Remove</button>`;
+    const [en] = $$('input[type=checkbox]', row), nm = $('.nm', row), at = $('input[type=datetime-local]', row);
+    const upd = () => { sc.enabled = en.checked; sc.name = nm.value; sc.at = at.value; sc.minutes = +$('.dur', row).value; sc.repeat = $('.rep', row).value; save(); };
+    [en, nm, at, $('.dur', row), $('.rep', row)].forEach((el) => el.addEventListener('change', upd));
+    row.querySelector('.danger').onclick = async () => { if (await ask({ title: 'Remove this schedule?', text: 'Are you sure?', ok: 'Remove', danger: true })) { S.schedules.splice(i, 1); save(); paintSched(); } };
+    box.append(row);
+  });
+}
+$('#addSched').onclick = () => {
+  const t = new Date(Date.now() + 3600000); t.setMinutes(0, 0, 0);
+  const local = new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  S.schedules = [...(S.schedules || []), { id: Math.random().toString(36).slice(2), name: 'Recording', at: local, minutes: 30, repeat: 'once', enabled: true }];
+  save(); paintSched();
+};
+
+// ---------- Facebook ----------
+async function paintFb() {
+  const st = await api.fbStatus();
+  $('#fbStatus').textContent = st.name ? `Connected as ${st.name}${st.pages.length ? ` · Pages: ${st.pages.map((p) => p.name).join(', ')}` : ' · no Pages found'}` : 'Not connected (only needed for posting straight to a Page).';
+  const gb = $('#fbGroups'), groups = S.facebook.groups || [];
+  gb.innerHTML = groups.length ? '' : '<div class="s">No groups added.</div>';
+  groups.forEach((g, i) => {
+    const row = document.createElement('div'); row.className = 'mini-row';
+    row.innerHTML = `<span>${esc(g.name)}</span><button class="btn ghost small danger">Remove</button>`;
+    row.querySelector('button').onclick = async () => { if (await ask({ title: `Remove "${g.name}"?`, text: 'Are you sure?', ok: 'Remove', danger: true })) { S.facebook.groups.splice(i, 1); save(); paintFb(); } };
+    gb.append(row);
+  });
+}
+$('#fbConnect').onclick = async () => { const r = await api.fbConnect(); toast(r.error || `Connected${r.pages && r.pages.length ? `, ${r.pages.length} Page(s)` : ''}`, r.error ? 'error' : 'ok'); paintFb(); };
+$('#fbDisconnect').onclick = async () => { if (await ask({ title: 'Disconnect Facebook?', text: 'Are you sure?', ok: 'Disconnect', danger: true })) { await api.fbDisconnect(); paintFb(); } };
+$('#fbAddGroup').onclick = async () => {
+  const url = await ask({ title: "Paste the group's address (https://www.facebook.com/groups/…)", input: '' }); if (!url) return;
+  if (!/^https:\/\/(www\.|m\.)?facebook\.com\/groups\//i.test(url)) return toast('That is not a Facebook group address', 'error');
+  const name = await ask({ title: 'Name for this group', input: '' }) || url;
+  S.facebook.groups = [...(S.facebook.groups || []), { name, url }]; save(); paintFb();
+};
+let shareFile = null, shareTarget = 'page';
+async function openShare(f) {
+  shareFile = f; $('#shareModal').hidden = false; $('#shareProg').hidden = true; $('#shareInfo').textContent = '';
+  const st = await api.fbStatus();
+  $('#sharePage').innerHTML = st.pages.length ? st.pages.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('') : '<option value="">No Page connected (Settings → Sharing)</option>';
+  $('#shareGroup').innerHTML = (S.facebook.groups || []).length ? S.facebook.groups.map((g, i) => `<option value="${i}">${esc(g.name)}</option>`).join('') : '<option value="">No groups added (Settings → Sharing)</option>';
+  setShareTarget(st.pages.length ? 'page' : 'profile');
+}
+function setShareTarget(t) {
+  shareTarget = t; $$('#shareTarget button').forEach((b) => b.classList.toggle('on', b.dataset.v === t));
+  $('#sharePageBox').hidden = t !== 'page'; $('#shareGroupBox').hidden = t !== 'group';
+  $('#shareInfo').textContent = t === 'page' ? 'Uploads straight to your Page.' : shareFile && shareFile.type === 'video'
+    ? 'Facebook opens. The video is shown in its folder: drag it into the post box.' : 'Facebook opens with the screenshot copied: click the post box and press Ctrl+V.';
+}
+$$('#shareTarget button').forEach((b) => (b.onclick = () => setShareTarget(b.dataset.v)));
+$('#shareGo').onclick = async () => {
+  if (shareTarget === 'page') {
+    const id = $('#sharePage').value; if (!id) return toast('Connect Facebook in Settings → Sharing first', 'error');
+    $('#shareProg').hidden = false; $('#shareBar').style.width = '3%'; $('#shareInfo').textContent = 'Uploading…';
+    const r = await api.fbPage(shareFile.file, id, $('#shareMsg').value);
+    if (r.error) { $('#shareInfo').textContent = 'Could not share: ' + r.error; return; }
+    $('#shareBar').style.width = '100%'; toast('Shared to your Page', 'ok'); closeModals();
+  } else {
+    const g = shareTarget === 'group' ? (S.facebook.groups || [])[+$('#shareGroup').value] : null;
+    if (shareTarget === 'group' && !g) return toast('Add a group in Settings → Sharing first', 'error');
+    await api.fbComposer(shareFile.file, g ? g.url : ''); closeModals();
+  }
+};
+api.on('fb-progress', (pc) => { $('#shareBar').style.width = pc + '%'; $('#shareInfo').textContent = `Uploading… ${pc}%`; });
+
 // ---------- boot ----------
 function buildSounds() {
   const fill = (sel, names) => { sel.innerHTML = '<option value="-1">Off</option>' + names.map((n, i) => `<option value="${i}">${i + 1}. ${n}</option>`).join(''); };
@@ -603,6 +883,10 @@ function buildAll() {
   segPaint.wm = seg('#wmType', 'watermark.type', wmPreview);
   seg('#targetSeg', 'video.target', () => { if (S.video.target === 'window') loadWindows(); });
   seg('#themeSeg', 'general.themeMode', async () => applyTheme(await api.theme()));
+  paintBlur(); paintSched(); paintFb(); paintTimelapse();
+  const paintPerf = () => { const on = !!S.perf.enabled; $$('#perfSeg button').forEach((b) => b.classList.toggle('on', (b.dataset.v === 'on') === on)); $('#perfOpts').hidden = !on; };
+  $$('#perfSeg button').forEach((b) => (b.onclick = () => { S.perf.enabled = b.dataset.v === 'on'; paintPerf(); save(); }));
+  paintPerf();
   posGrid('#posGrid', 'watermark.position'); posGrid('#posGrid2', 'watermark.textPosition'); posGrid('#camPos', 'webcam.position', true);
   refresh();
 }

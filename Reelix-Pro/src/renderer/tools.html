@@ -1,0 +1,63 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><script src="look.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;cursor:crosshair;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;user-select:none;background:#000}
+  #bg{position:fixed;inset:0;width:100%;height:100%;image-rendering:auto}
+  canvas{position:fixed;inset:0;width:100%;height:100%}
+  #help{position:fixed;left:50%;top:24px;transform:translateX(-50%);padding:10px 18px;border-radius:12px;color:#fff;font-size:14px;
+    background:rgba(8,20,48,.88);border:1px solid rgba(var(--accent-rgb),.6)}
+  kbd{background:rgba(255,255,255,.15);padding:1px 7px;border-radius:5px}
+</style></head>
+<body>
+<img id="bg" alt=""><canvas id="c"></canvas><div id="help"></div>
+<script>
+  // Colour picker: magnifier with the colour under the cursor, click copies it. Ruler: drag to measure in real pixels.
+  const q = new URLSearchParams(location.search), mode = q.get('mode') || 'picker', scale = +q.get('scale') || 1;
+  const bg = document.getElementById('bg'), c = document.getElementById('c'), x = c.getContext('2d');
+  const help = document.getElementById('help');
+  help.innerHTML = mode === 'picker' ? 'Click to copy the colour • <kbd>Esc</kbd> cancel' : 'Drag to measure • click again to copy the size • <kbd>Esc</kbd> cancel';
+  const src = document.createElement('canvas'), sx = src.getContext('2d', { willReadFrequently: true });
+  bg.onload = () => { src.width = bg.naturalWidth; src.height = bg.naturalHeight; sx.drawImage(bg, 0, 0); draw(); };
+  bg.src = 'file:///' + q.get('img').replace(/\\/g, '/');
+  const rs = () => { c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; draw(); }; addEventListener('resize', rs); rs();
+  let m = { x: innerWidth / 2, y: innerHeight / 2 }, a = null, b = null, dragging = false;
+  const px = (p) => ({ x: Math.round(p.x * src.width / innerWidth), y: Math.round(p.y * src.height / innerHeight) });
+  const hex = (p) => { const q = px(p); const d = sx.getImageData(Math.min(q.x, src.width - 1), Math.min(q.y, src.height - 1), 1, 1).data; return '#' + [d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase(); };
+  function draw() {
+    x.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); x.clearRect(0, 0, innerWidth, innerHeight);
+    if (!src.width) return;
+    const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb');
+    if (mode === 'picker') {
+      const p = px(m), Z = 12, N = 11, S = Z * N, ox = m.x + 24 + S > innerWidth ? m.x - 24 - S : m.x + 24, oy = m.y + 24 + S + 40 > innerHeight ? m.y - 24 - S - 40 : m.y + 24;
+      x.imageSmoothingEnabled = false;
+      x.save(); x.beginPath(); x.roundRect(ox, oy, S, S, 14); x.clip();
+      x.drawImage(src, p.x - (N >> 1), p.y - (N >> 1), N, N, ox, oy, S, S); x.restore();
+      x.strokeStyle = `rgb(${acc})`; x.lineWidth = 3; x.beginPath(); x.roundRect(ox, oy, S, S, 14); x.stroke();
+      x.strokeStyle = '#fff'; x.lineWidth = 2; x.strokeRect(ox + (N >> 1) * Z, oy + (N >> 1) * Z, Z, Z);
+      const h = hex(m);
+      x.fillStyle = 'rgba(8,20,48,.9)'; x.beginPath(); x.roundRect(ox, oy + S + 6, S, 32, 9); x.fill();
+      x.fillStyle = h; x.beginPath(); x.roundRect(ox + 8, oy + S + 13, 18, 18, 4); x.fill();
+      x.fillStyle = '#fff'; x.font = '600 15px "Cascadia Code",Consolas,monospace'; x.fillText(h, ox + 34, oy + S + 28);
+    } else if (a) {
+      const e = b || m, rx = Math.min(a.x, e.x), ry = Math.min(a.y, e.y), rw = Math.abs(e.x - a.x), rh = Math.abs(e.y - a.y);
+      x.fillStyle = `rgba(${acc},.18)`; x.fillRect(rx, ry, rw, rh);
+      x.strokeStyle = `rgb(${acc})`; x.lineWidth = 2; x.setLineDash([6, 4]); x.strokeRect(rx, ry, rw, rh); x.setLineDash([]);
+      x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(e.x, e.y); x.strokeStyle = '#fff'; x.stroke();
+      const W = Math.round(rw * scale), H = Math.round(rh * scale), D = Math.round(Math.hypot(rw, rh) * scale);
+      const label = `${W} × ${H} px  ·  ${D} px`;
+      x.font = '600 14px "Segoe UI",sans-serif'; const tw = x.measureText(label).width + 20;
+      x.fillStyle = 'rgba(8,20,48,.9)'; x.beginPath(); x.roundRect(e.x + 12, e.y + 12, tw, 30, 8); x.fill();
+      x.fillStyle = '#fff'; x.fillText(label, e.x + 22, e.y + 32);
+    }
+  }
+  addEventListener('mousemove', (e) => { m = { x: e.clientX, y: e.clientY }; draw(); });
+  addEventListener('mousedown', (e) => {
+    if (mode === 'picker') { reelix.toolDone({ hex: hex({ x: e.clientX, y: e.clientY }) }); return; }
+    if (b) { reelix.toolDone({ size: `${Math.round(Math.abs(b.x - a.x) * scale)} x ${Math.round(Math.abs(b.y - a.y) * scale)}` }); return; }
+    a = { x: e.clientX, y: e.clientY }; b = null; dragging = true;
+  });
+  addEventListener('mouseup', (e) => { if (dragging) { dragging = false; b = { x: e.clientX, y: e.clientY }; draw(); } });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') reelix.toolDone(null); });
+</script>
+</body></html>

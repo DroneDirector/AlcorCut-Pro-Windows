@@ -1,0 +1,53 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><script src="look.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<link rel="stylesheet" href="styles.css">
+<style>
+  body{overflow:auto}
+  .wrap{max-width:560px;margin:0 auto;padding:26px 22px}
+  .code{font-family:"Cascadia Code",Consolas,monospace;font-size:20px;letter-spacing:1px;padding:10px 16px;border-radius:12px;display:inline-block;margin:6px 0 14px;
+    background:rgba(var(--accent-rgb),.22);border:1px solid rgba(var(--accent-rgb),.6)}
+  pre{white-space:pre-wrap;word-break:break-word;max-height:150px;overflow:auto;font-size:11.5px;background:rgba(0,0,0,.3);border-radius:10px;padding:10px;color:var(--tx2)}
+  textarea{width:100%;min-height:80px;font:inherit;color:var(--tx);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+  .msg{min-height:20px;margin-top:10px;font-size:13px;color:var(--tx2)}
+</style></head>
+<body>
+<div class="aurora"><i></i><i></i><i></i><i></i></div>
+<div class="wrap card" style="margin-top:16px">
+  <h2 style="margin-top:0">Something went wrong</h2>
+  <p class="sub" id="what">Reelix Pro ran into a problem.</p>
+  <div>Crash code</div>
+  <div class="code" id="code">RX-…</div>
+  <label class="lbl" for="note">What were you doing when it happened? (optional)</label>
+  <textarea id="note" placeholder="For example: I pressed F9 while a game was running in full screen…"></textarea>
+  <label class="lbl" for="email" style="margin-top:10px">Your email, if you'd like a reply (optional)</label>
+  <input id="email" type="email" placeholder="name@example.com" style="width:100%">
+  <details style="margin-top:12px"><summary class="s" style="cursor:pointer">Technical details</summary><pre id="details"></pre></details>
+  <div class="row gap mt">
+    <button class="btn" id="send">Send report</button>
+    <button class="btn ghost" id="copy">Copy details</button>
+    <button class="btn ghost" id="save">Save as file</button>
+    <button class="btn ghost" id="restart">Restart Reelix Pro</button>
+  </div>
+  <div class="msg" id="msg"></div>
+</div>
+<script>
+  let rep = null;
+  const $ = (s) => document.querySelector(s);
+  reelix.onCrash((r) => {
+    rep = r;
+    $('#code').textContent = r.code;
+    $('#what').textContent = r.kind === 'hard' ? 'Reelix Pro closed unexpectedly the last time it was running.' : 'Reelix Pro ran into a problem. It may keep working, but please send the report so it can be fixed.';
+    $('#details').textContent = `${r.app} · ${r.os}\nCPU: ${r.cpu} · RAM: ${r.ramGB} GB\n${r.time}\n\n${r.message}`;
+    if (r.canSend === false) $('#send').disabled = true;
+  });
+  $('#send').onclick = async () => {
+    $('#msg').textContent = 'Sending…';
+    const r = await reelix.crashSend(rep, $('#note').value, $('#email').value);
+    $('#msg').textContent = r.error ? `Couldn't send: ${r.error} You can use "Copy details" and email it instead.` : (r.via === 'mail' ? 'Your mail app opened with the report filled in. Just press Send there. Thank you!' : 'Report sent. Thank you!');
+  };
+  $('#copy').onclick = async () => { await reelix.crashCopy({ ...rep, note: $('#note').value }); $('#msg').textContent = 'Copied.'; };
+  $('#save').onclick = async () => { if (await reelix.crashSave({ ...rep, note: $('#note').value })) $('#msg').textContent = 'Saved.'; };
+  $('#restart').onclick = () => reelix.crashRestart();
+</script>
+</body></html>

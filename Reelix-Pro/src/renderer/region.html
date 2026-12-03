@@ -13,9 +13,10 @@
 </style></head>
 <body>
 <div id="shade"></div><div id="sel"></div><div id="size"></div>
-<div id="help">Drag to select an area • <kbd>Enter</kbd> full screen • <kbd>Esc</kbd> cancel</div>
+<div id="help"><span id="helpT">Drag to select an area</span> • <kbd>Enter</kbd> full screen • <kbd>Esc</kbd> cancel</div>
 <script>
   const q = new URLSearchParams(location.search);
+  if (q.get('help')) document.getElementById('helpT').textContent = q.get('help');
   
   const sel = document.getElementById('sel'), size = document.getElementById('size'), shade = document.getElementById('shade');
   let start = null, rect = null;

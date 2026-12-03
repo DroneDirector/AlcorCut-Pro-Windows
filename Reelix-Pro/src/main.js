@@ -7,6 +7,9 @@ const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 const engine = require('./engine');
 const { License } = require('./license');
+const features = require('./features');
+const crash = require('./crash');
+crash.init({ userData: app.getPath('userData'), settings: () => settings });
 let license = null;
 const activated = () => !!(license && license.status().active);
 
@@ -17,7 +20,7 @@ const R = (...p) => path.join(__dirname, 'renderer', ...p);
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'settings.json');
 const THUMBS = () => path.join(app.getPath('userData'), 'thumbs');
 
-let win = null, hud = null, regionWin = null, tray = null, recorder = null, audioStream = null;
+let win = null, hud = null, regionWin = null, tray = null, recorder = null;
 let recStart = 0, pausedTotal = 0, pausedAt = 0, quitting = false;
 
 // ---------------- settings ----------------
@@ -25,18 +28,27 @@ function defaults() {
   return {
     video: { resolution: 'native', fps: 60, bitrate: 60, rateControl: 'vbr', codec: 'hevc', accel: 'auto', container: 'mp4',
       engine: 'ddagrab', scaleMode: 'fit', cursor: true, quality: 'balanced', display: 0, systemAudio: true, mic: false,
-      micDevice: '', audioBitrate: 192, countdownEnabled: false, countdown: 3, showHud: false, target: 'display', windowTitle: '', maxMinutes: 0 },
+      micDevice: '', audioBitrate: 192, countdownEnabled: false, countdown: 3, showHud: false, target: 'display', windowTitle: '', maxMinutes: 0,
+      showClicks: false, showKeys: false, spotlight: false, spotSize: 170, autoZoom: false, zoomLevel: 1.8, idlePause: false,
+      splitMinutes: 0, splitGB: 0, separateTracks: false, micNoise: true, micLevel: true, blurAreas: [] },
+    scroll: { clicks: 5, delay: 450, maxSteps: 40 },
+    timelapse: { interval: 5, makeVideo: true, fps: 30 },
+    schedules: [],
+    history: { ocr: true },
+    facebook: { appId: '', token: '', userName: '', pages: [], groups: [] },
     webcam: { enabled: false, device: '', size: 22, position: 'bl', shape: 'rounded', mirror: true },
     replay: { enabled: false, seconds: 60 },
+    perf: { enabled: false, show: { fps: true, dropped: true, bitrate: true, size: true, cpu: true, gpu: true, encoder: false, ram: true, disk: false, speed: false } },
     image: { format: 'png', quality: 92, cursor: false, delay: 0, copyToClipboard: true },
     watermark: { enabled: false, applyImages: true, applyVideos: true, type: 'text', text: '© DroneDirector', timestamp: false,
       color: '#ffffff', opacity: 0.8, fontSize: 3, bold: true, shadow: true, box: false, imagePath: '', imageScale: 12,
       position: 'br', textPosition: 'bl', margin: 3 },
     storage: { videoDir: path.join(app.getPath('videos'), 'Reelix Pro'), imageDir: path.join(app.getPath('pictures'), 'Reelix Pro'),
-      nameTemplate: 'Reelix_{date}_{time}', sortByDate: false },
-    hotkeys: { record: 'F9', pause: 'F10', screenshot: 'F8', region: 'CommandOrControl+Shift+F8', replay: 'Alt+F10' },
+      nameTemplate: 'Reelix_{date}_{time}', sortByDate: false, cloudDir: '', autoCloud: false },
+    hotkeys: { record: 'F9', pause: 'F10', screenshot: 'F8', region: 'CommandOrControl+Shift+F8', replay: 'Alt+F10',
+      ocr: 'CommandOrControl+Shift+T', scrollShot: 'CommandOrControl+Shift+S', windowShot: 'Alt+F8', picker: '', ruler: '', timelapse: '' },
     // Gamepad combos are lists of standard-mapping button indices, e.g. [4,5,0] = LB + RB + A
-    gamepad: { enabled: false, record: [8, 0], pause: [8, 1], screenshot: [8, 3], region: [8, 2], replay: [8, 5] },
+    gamepad: { enabled: false, record: [8, 0], pause: [8, 1], screenshot: [8, 3], region: [8, 2], replay: [8, 5], ocr: [], scrollShot: [], windowShot: [] },
     general: { hideOnCapture: true, minimizeOnRecord: true, hideFromCapture: true, captureSound: -1, recordSound: -1, soundVolume: 0.7, notifications: true,
       autoUpdate: true, startMinimized: false, startWithWindows: false, minimizeToTray: false, closeToTray: true,
       themeMode: 'dark', look: 'deep-blue', accent: '#1f5fd6' }
@@ -55,11 +67,19 @@ function outDir(kind) {
 }
 
 // ---------------- geometry ----------------
+/** The capture area in screen DIP coordinates (for click positions). */
+function captureRectDip(region) {
+  const all = screen.getAllDisplays();
+  if (!region && settings.video.target === 'window') return null;
+  if (!region && settings.video.target === 'all') { const b = all.map((d) => d.bounds); const x0 = Math.min(...b.map((r) => r.x)), y0 = Math.min(...b.map((r) => r.y)); return { x: x0, y: y0, width: Math.max(...b.map((r) => r.x + r.width)) - x0, height: Math.max(...b.map((r) => r.y + r.height)) - y0 }; }
+  const d = all[Math.min(settings.video.display || 0, all.length - 1)];
+  return region ? { x: d.bounds.x + region.x, y: d.bounds.y + region.y, width: region.w, height: region.h } : d.bounds;
+}
 function displays() {
   return screen.getAllDisplays().map((d, i) => ({ index: i, id: d.id, label: `Display ${i + 1}${d.id === screen.getPrimaryDisplay().id ? ' (main)' : ''}`,
     w: Math.round(d.size.width * d.scaleFactor), h: Math.round(d.size.height * d.scaleFactor), scale: d.scaleFactor }));
 }
-function geoFor(region) {
+function geoFor(region, displayOverride) {
   const all = screen.getAllDisplays();
   if (!region && settings.video.target === 'window' && settings.video.windowTitle) return { windowTitle: settings.video.windowTitle, displayIndex: 0, physX: 0, physY: 0, physW: 1920, physH: 1080, relX: 0, relY: 0 };
   if (!region && settings.video.target === 'all') {
@@ -68,7 +88,7 @@ function geoFor(region) {
     const x1 = Math.max(...rs.map((r) => r.x + r.width)), y1 = Math.max(...rs.map((r) => r.y + r.height));
     return { allDisplays: true, displayIndex: 0, physX: x0, physY: y0, physW: engine.even(x1 - x0), physH: engine.even(y1 - y0), relX: 0, relY: 0 };
   }
-  const idx = Math.min(settings.video.display || 0, all.length - 1);
+  const idx = Math.min(displayOverride ?? settings.video.display ?? 0, all.length - 1);
   const d = all[idx];
   const phys = process.platform === 'win32' ? screen.dipToScreenRect(null, d.bounds) : { ...d.bounds };
   const pw = Math.round(d.size.width * d.scaleFactor), ph = Math.round(d.size.height * d.scaleFactor);
@@ -114,7 +134,7 @@ function send(ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch
 function createHud() {
   const d = screen.getAllDisplays()[Math.min(settings.video.display || 0, screen.getAllDisplays().length - 1)];
   hud = new BrowserWindow({
-    width: 340, height: 64, x: d.workArea.x + Math.round(d.workArea.width / 2 - 170), y: d.workArea.y + 18,
+    width: settings.perf.enabled ? 460 : 340, height: settings.perf.enabled ? 112 : 64, x: d.workArea.x + Math.round(d.workArea.width / 2 - (settings.perf.enabled ? 230 : 170)), y: d.workArea.y + 18,
     frame: false, transparent: true, resizable: false, alwaysOnTop: true, skipTaskbar: true, focusable: true, show: false, hasShadow: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
   });
@@ -139,7 +159,7 @@ function countdown(sec) {
   });
 }
 
-function selectRegion() {
+function selectRegion(help) {
   return new Promise((resolve) => {
     if (regionWin) { regionWin.focus(); return resolve(null); }
     const all = screen.getAllDisplays();
@@ -148,7 +168,7 @@ function selectRegion() {
       movable: false, hasShadow: false, fullscreenable: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
     regionWin.setAlwaysOnTop(true, 'screen-saver');
     regionWin.setContentProtection(true);
-    regionWin.loadFile(R('region.html'), { query: { accent: settings.general.accent } });
+    regionWin.loadFile(R('region.html'), { query: { accent: settings.general.accent, help: help || '' } });
     regionWin.once('ready-to-show', () => { regionWin.show(); regionWin.focus(); });
     const done = (_e, rect) => { ipcMain.removeListener('region-done', done); if (regionWin && !regionWin.isDestroyed()) regionWin.close(); regionWin = null; resolve(rect || null); };
     ipcMain.on('region-done', done);
@@ -156,6 +176,18 @@ function selectRegion() {
   });
 }
 
+function hideMain(on, force) {
+  if (!win || (!force && (settings.general.hideFromCapture || !settings.general.hideOnCapture))) return;
+  if (on) { hideMain.was = win.isVisible(); if (hideMain.was) win.hide(); } else if (hideMain.was) { win.show(); hideMain.was = false; }
+}
+async function captured(type, file, fg) {
+  send('captured', { type, file });
+  notify(type === 'image' ? 'Screenshot saved' : 'Recording saved', path.basename(file), file);
+  features.record(file, type, fg || (await features.foreground()));
+  if (settings.storage.autoCloud && settings.storage.cloudDir) {
+    try { fs.copyFileSync(file, engine.uniquePath(settings.storage.cloudDir, path.basename(file, path.extname(file)), path.extname(file).slice(1))); } catch (_) {}
+  }
+}
 function notify(title, body, file) {
   if (!settings.general.notifications || !Notification.isSupported()) return;
   const n = new Notification({ title, body, icon: R('icon.png'), silent: true });
@@ -166,6 +198,7 @@ function notify(title, body, file) {
 // ---------------- capture actions ----------------
 async function doScreenshot(region) {
   if (!activated()) { needActivation(); return null; }
+  const fgP = features.foreground();
   const wasVisible = win && win.isVisible() && !settings.general.hideFromCapture && settings.general.hideOnCapture;
   if (region === true) { region = await selectRegion(); if (!region) return null; await sleep(120); }
   if (wasVisible) { win.hide(); await sleep(280); }
@@ -173,8 +206,7 @@ async function doScreenshot(region) {
   try {
     const file = await engine.screenshot({ geo: geoFor(region || null), settings, dir: outDir('image') });
     if (settings.image.copyToClipboard) { const img = nativeImage.createFromPath(file); if (!img.isEmpty()) clipboard.writeImage(img); }
-    send('captured', { type: 'image', file });
-    notify('Screenshot saved', path.basename(file), file);
+    captured('image', file, await fgP);
     return file;
   } catch (e) { send('toast', { kind: 'error', text: e.message }); throw e; }
   finally { if (wasVisible) win.show(); }
@@ -190,15 +222,17 @@ async function startRecording(region) {
   recorder = new engine.Recorder({ geo, settings: JSON.parse(JSON.stringify(settings)), dir: outDir('video'), onLog: (l) => send('log', l) });
   const info = recorder.start();
   recStart = Date.now(); pausedTotal = 0; pausedAt = 0;
+  recorder.onFallback = (note) => send('toast', { kind: 'info', text: note || 'Switched to a compatible capture mode.' });
+  partStart = 0; recFg = features.foreground();
   const wantAudio = settings.video.systemAudio || settings.video.mic;
-  if (wantAudio) {
-    const ap = path.join(recorder.tmpDir, 'audio.webm');
-    audioStream = fs.createWriteStream(ap);
-    recorder.setAudio(ap);
-  }
-  send('rec-state', { state: 'recording', info, audio: wantAudio });
+  if (wantAudio) recorder.setAudio(openAudio(++audioGen));
+  send('rec-state', { state: 'recording', info, audio: wantAudio, gen: audioGen, sys: !!settings.video.systemAudio, mic: !!settings.video.mic });
   if (info.note) send('toast', { kind: 'info', text: info.note });
-  if (settings.video.showHud) createHud();
+  features.startOverlay(settings.video.display || 0, captureRectDip(region || null));
+  startPerf();
+  clearInterval(splitTimer);
+  if (settings.video.splitMinutes > 0 || settings.video.splitGB > 0) splitTimer = setInterval(checkSplit, 2000);
+  if (settings.video.showHud || settings.perf.enabled) createHud();
   // let the start effect play, then get out of the way (the window is hidden from recordings anyway)
   if (settings.general.minimizeOnRecord && win && win.isVisible()) setTimeout(() => { if (recorder && win.isVisible()) win.minimize(); }, 1100);
   clearTimeout(autoStopTimer);
@@ -216,11 +250,17 @@ async function stopRecording() {
   const r = recorder;
   send('rec-state', { state: 'finishing' });
   if (hud) hud.close();
-  if (audioStream) { send('audio-stop'); await waitAudioClosed(); }
+  clearInterval(splitTimer); stopPerf();
+  const clicks = features.takeClicks();
+  features.stopOverlay();
+  if (Object.keys(audioOut).length) { send('audio-stop'); await waitAudioClosed(audioGen); }
   try {
-    const file = await r.stop();
-    send('captured', { type: 'video', file });
-    notify('Recording saved', path.basename(file), file);
+    let file = await r.stop();
+    if (settings.video.autoZoom && clicks.length) {
+      send('toast', { kind: 'info', text: 'Adding auto-zoom…' });
+      try { file = await engine.autoZoom(file, clicks, settings, r.outSize); } catch (e) { send('toast', { kind: 'error', text: e.message }); }
+    }
+    captured('video', file, await recFg);
   } catch (e) { send('toast', { kind: 'error', text: e.message }); r.cleanup(); }
   recorder = null;
   clearInterval(autoStopTimer);
@@ -229,7 +269,58 @@ async function stopRecording() {
   updateTray();
   if (win && win.isMinimized()) win.restore();
 }
-let audioClosedResolve = null, autoStopTimer = null, replay = null;
+let autoStopTimer = null, replay = null, splitTimer = null, partStart = 0, recFg = null, audioGen = 0;
+
+// ---------------- audio: system + microphone as separate files, per part ----------------
+const audioOut = {};          // gen -> { sys: stream, mic: stream }
+const audioWaits = {};        // gen -> resolve
+function openAudio(gen) {
+  const files = {}, streams = {};
+  for (const k of ['sys', 'mic']) {
+    if ((k === 'sys' && !settings.video.systemAudio) || (k === 'mic' && !settings.video.mic)) continue;
+    files[k] = path.join(recorder.tmpDir, `${k}_${gen}.webm`);
+    streams[k] = fs.createWriteStream(files[k]);
+  }
+  audioOut[gen] = streams;
+  return files;
+}
+function waitAudioClosed(gen) {
+  return new Promise((res) => {
+    const streams = audioOut[gen];
+    if (!streams || !Object.keys(streams).length) { delete audioOut[gen]; return res(); }
+    audioWaits[gen] = res;
+    setTimeout(() => closeAudio(gen), 5000);
+  });
+}
+function closeAudio(gen, kind) {
+  const streams = audioOut[gen]; if (!streams) return;
+  for (const k of kind ? [kind] : Object.keys(streams)) { if (streams[k]) { streams[k].end(); delete streams[k]; } }
+  if (!Object.keys(streams).length) { delete audioOut[gen]; const r = audioWaits[gen]; delete audioWaits[gen]; if (r) setTimeout(r, 120); }
+}
+function partElapsed() { return elapsed() - partStart; }
+// ---------------- auto-split ----------------
+let splitting = false;
+async function checkSplit() {
+  if (!recorder || recorder.state !== 'recording' || splitting) return;
+  const v = settings.video;
+  const byTime = v.splitMinutes > 0 && partElapsed() >= v.splitMinutes * 60000;
+  let bytes = 0; try { for (const f of recorder.segments) bytes += fs.statSync(f).size; } catch (_) {}
+  const bySize = v.splitGB > 0 && bytes >= v.splitGB * 1073741824;
+  if (!byTime && !bySize) return;
+  splitting = true;
+  try {
+    const old = audioGen, hasAudio = !!audioOut[old];
+    const newFiles = hasAudio ? openAudio(++audioGen) : {};
+    if (hasAudio) { send('audio-rotate', { gen: audioGen }); await waitAudioClosed(old); }
+    const clicks = features.takeClicks();
+    partStart = elapsed();
+    const file = await recorder.rotate(newFiles);
+    let f = file;
+    if (settings.video.autoZoom && clicks.length) { try { f = await engine.autoZoom(file, clicks, settings, recorder.outSize); } catch (_) {} }
+    captured('video', f, await recFg);
+  } catch (e) { send('toast', { kind: 'error', text: 'Split failed: ' + e.message }); }
+  splitting = false;
+}
 
 // ---------------- instant replay ----------------
 function needActivation() { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } send('need-activation'); }
@@ -247,15 +338,31 @@ async function saveReplay() {
   try { const f = await replay.save(); send('captured', { type: 'video', file: f }); notify('Replay saved', path.basename(f), f); }
   catch (e) { send('toast', { kind: 'error', text: e.message }); }
 }
-function waitAudioClosed() {
-  return new Promise((res) => {
-    audioClosedResolve = res;
-    setTimeout(() => { if (audioStream) { audioStream.end(); audioStream = null; } res(); }, 4000);
-  });
-}
+
 function elapsed() { if (!recorder) return 0; const p = pausedAt ? Date.now() - pausedAt : 0; return Date.now() - recStart - pausedTotal - p; }
+// ---------------- performance overlay (video recording only) ----------------
+let perf = null, perfTimer = null, cpuPrev = null;
+function cpuNow() { const c = require('os').cpus(); let idle = 0, tot = 0; for (const x of c) { for (const k in x.times) tot += x.times[k]; idle += x.times.idle; } return { idle, tot }; }
+async function samplePerf() {
+  if (!recorder || !settings.perf.enabled) { perf = null; return; }
+  const os = require('os'), sh = settings.perf.show, c = cpuNow();
+  const p = { ...(perf || {}) };
+  if (cpuPrev) p.cpu = Math.max(0, Math.min(100, Math.round(100 * (1 - (c.idle - cpuPrev.idle) / Math.max(1, c.tot - cpuPrev.tot)))));
+  cpuPrev = c;
+  if (sh.ram) p.ram = Math.round(100 * (1 - os.freemem() / os.totalmem()));
+  if (sh.disk) { try { const st = await fs.promises.statfs(outDir('video')); p.disk = (st.bavail * st.bsize / 1073741824).toFixed(1) + ' GB'; } catch (_) {} }
+  if (sh.gpu || sh.encoder) { const g = await require('./win/helper').gpu(); if (g) { p.gpu = g.gpu; p.enc = g.enc; } }
+  perf = p;
+}
+function startPerf() { clearInterval(perfTimer); perf = null; cpuPrev = null; if (settings.perf.enabled) { samplePerf(); perfTimer = setInterval(samplePerf, 2500); } }
+function stopPerf() { clearInterval(perfTimer); perf = null; }
+function perfPayload() {
+  if (!perf || !recorder) return null;
+  const st = recorder.stats || {};
+  return { ...perf, fps: st.fps, dropped: st.dropped, bitrate: st.bitrate, size: st.size, speed: st.speed };
+}
 function broadcastState() {
-  const st = { state: recorder ? recorder.state : 'idle', elapsed: elapsed(), stats: recorder ? recorder.stats : {} };
+  const st = { state: recorder ? recorder.state : 'idle', elapsed: elapsed(), stats: recorder ? recorder.stats : {}, perf: perfPayload(), perfShow: settings.perf.enabled ? settings.perf.show : null };
   send('rec-tick', st);
   if (hud && !hud.isDestroyed()) hud.webContents.send('rec-tick', st);
 }
@@ -269,7 +376,7 @@ function registerHotkeys() {
   const h = settings.hotkeys, bad = [];
   const reg = (acc, fn) => { if (!acc) return; try { if (!globalShortcut.register(acc, fn)) bad.push(acc); } catch (_) { bad.push(acc); } };
   if (hotkeysSuspended || !activated()) return bad;
-  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay']) reg(h[a], () => runAction(a));
+  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse']) reg(h[a], () => runAction(a));
   return bad;
 }
 function updateTray() {
@@ -284,6 +391,10 @@ function updateTray() {
     { label: 'Pause / resume', enabled: rec, click: () => pauseRecording() },
     { label: 'Screenshot', accelerator: settings.hotkeys.screenshot, click: () => doScreenshot().catch(() => {}) },
     { label: 'Screenshot region…', click: () => doScreenshot(true).catch(() => {}) },
+    { label: 'Scrolling screenshot…', click: () => runAction('scrollShot') },
+    { label: 'Copy text from screen…', click: () => runAction('ocr') },
+    { label: 'Colour picker', click: () => runAction('picker') },
+    { label: 'Screen ruler', click: () => runAction('ruler') },
     { label: 'Save instant replay', enabled: !!replay, accelerator: settings.hotkeys.replay, click: () => saveReplay() },
     { type: 'separator' },
     { label: 'Open videos folder', click: () => shell.openPath(outDir('video')) },
@@ -316,6 +427,12 @@ function runAction(a) {
   else if (a === 'screenshot') doScreenshot().catch(() => {});
   else if (a === 'region') doScreenshot(true).catch(() => {});
   else if (a === 'replay') saveReplay();
+  else if (a === 'ocr') features.ocrCapture();
+  else if (a === 'scrollShot') features.scrollingCapture().catch((e) => send('toast', { kind: 'error', text: e.message }));
+  else if (a === 'windowShot') features.windowShot().catch((e) => send('toast', { kind: 'error', text: e.message }));
+  else if (a === 'picker') features.tool('picker');
+  else if (a === 'ruler') features.tool('ruler');
+  else if (a === 'timelapse') features.timelapseToggle();
 }
 
 // ---------------- start with Windows ----------------
@@ -348,7 +465,7 @@ function setupUpdater() {
 // ---------------- recent gallery ----------------
 const VIDEO_EXT = new Set(['.mp4', '.mkv', '.mov']);
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.avif', '.tiff', '.bmp', '.gif', '.jp2', '.tga', '.qoi']);
-function walk(dir, depth = 1, out = []) {
+function walk(dir, depth = 2, out = []) {
   let ents = []; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return out; }
   for (const e of ents) {
     const p = path.join(dir, e.name);
@@ -360,10 +477,11 @@ function walk(dir, depth = 1, out = []) {
 async function recent() {
   const seen = new Set();
   const list = [...walk(settings.storage.videoDir), ...walk(settings.storage.imageDir)].filter((f) => !seen.has(f.file) && seen.add(f.file))
-    .sort((a, b) => b.mtime - a.mtime).slice(0, 80);
+    .sort((a, b) => b.mtime - a.mtime).slice(0, 1500);
   fs.mkdirSync(THUMBS(), { recursive: true });
   for (const f of list) {
     const previewable = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'].includes(f.ext);
+    const h = features.historyFor(f.file); if (h) { f.app = h.app; f.process = h.process; f.text = h.text; }
     if (f.type === 'image' && previewable) { f.thumb = f.file; continue; }
     const t = path.join(THUMBS(), Buffer.from(f.file + f.mtime).toString('base64url').slice(-60) + '.png');
     f.thumb = fs.existsSync(t) ? t : await engine.thumbnail(f.file, t);
@@ -401,15 +519,46 @@ function ipc() {
   });
   ipcMain.handle('reset-settings', () => { settings = defaults(); saveSettings(); registerHotkeys(); applyContentProtection(); applyTheme(); pushPadConfig(); return settings; });
   ipcMain.handle('theme', () => resolvedTheme());
+  // ---- library: favourites + albums (with sub-albums); files stay where they are ----
+  const LIB = () => path.join(app.getPath('userData'), 'library.json');
+  ipcMain.handle('library-get', () => { try { return JSON.parse(fs.readFileSync(LIB(), 'utf8')); } catch (_) { return { favorites: {}, albums: [] }; } });
+  ipcMain.handle('library-save', (_e, lib) => { fs.writeFileSync(LIB(), JSON.stringify(lib)); return true; });
+  // Delete: always to the Recycle Bin; files that can't go there are reported back so the user can confirm a permanent delete.
+  ipcMain.handle('delete-files', async (_e, files) => {
+    const trashed = [], failed = [];
+    for (const f of files) { try { await shell.trashItem(f); trashed.push(f); } catch (_) { if (fs.existsSync(f)) failed.push(f); else trashed.push(f); } }
+    return { trashed, failed };
+  });
+  ipcMain.handle('delete-permanent', async (_e, files) => {
+    const done = [];
+    for (const f of files) { try { await fs.promises.rm(f, { force: true }); done.push(f); } catch (_) {} }
+    return { done };
+  });
+  ipcMain.handle('rename-file', async (_e, file, name) => {
+    const clean = String(name || '').replace(/[<>:"/\\|?*]/g, '_').trim();
+    if (!clean) return { error: 'Please type a name.' };
+    const out = path.join(path.dirname(file), clean + path.extname(file));
+    if (fs.existsSync(out)) return { error: 'A file with that name already exists.' };
+    await fs.promises.rename(file, out);
+    return { file: out };
+  });
+  ipcMain.handle('select-area', async () => {
+    const all = screen.getAllDisplays(); const d = all[Math.min(settings.video.display || 0, all.length - 1)];
+    const r = await selectRegion('Draw the area to blur in recordings');
+    if (win) { win.show(); win.focus(); }
+    return r ? { x: r.x / d.bounds.width, y: r.y / d.bounds.height, w: r.w / d.bounds.width, h: r.h / d.bounds.height } : null;
+  });
   ipcMain.handle('list-windows', async () => (await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } }))
     .map((s) => s.name).filter((n) => n && n !== 'Reelix Pro'));
   ipcMain.handle('list-webcams', () => engine.listWebcams());
   ipcMain.handle('replay-save', () => saveReplay());
   ipcMain.handle('trim', async (_e, f, a, b) => { try { const o = await engine.trim(f, a, b); send('captured', { type: 'video', file: o }); return o; } catch (e) { return { error: e.message }; } });
   ipcMain.handle('gif', async (_e, f, o) => { try { const g = await engine.toGif(f, o); send('captured', { type: 'image', file: g }); return g; } catch (e) { return { error: e.message }; } });
-  ipcMain.handle('save-edited', async (_e, orig, dataUrl) => {
+  ipcMain.handle('save-edited', async (_e, orig, dataUrl, opt) => {
     const b64 = String(dataUrl).split(',')[1]; const ext = path.extname(orig);
-    const out = engine.uniquePath(path.dirname(orig), path.basename(orig, ext) + '_edited', 'png');
+    const out = opt && opt.windowShot ? engine.uniquePath(outDir('image'), engine.expandName(settings.storage.nameTemplate, { type: 'WIN', res: '' }), 'png')
+      : engine.uniquePath(path.dirname(orig), path.basename(orig, ext) + '_edited', 'png');
+    if (opt && opt.windowShot) { fs.writeFileSync(out, Buffer.from(b64, 'base64')); fs.rm(orig, { force: true }, () => {}); captured('image', out); return out; }
     fs.writeFileSync(out, Buffer.from(b64, 'base64'));
     if (settings.image.copyToClipboard) clipboard.writeImage(nativeImage.createFromPath(out));
     send('captured', { type: 'image', file: out }); return out;
@@ -442,8 +591,8 @@ function ipc() {
     }
     return out;
   });
-  ipcMain.on('audio-chunk', (_e, buf) => { if (audioStream) audioStream.write(Buffer.from(buf)); });
-  ipcMain.on('audio-closed', () => { if (audioStream) { const s = audioStream; audioStream = null; s.end(() => audioClosedResolve && audioClosedResolve()); } else if (audioClosedResolve) audioClosedResolve(); });
+  ipcMain.on('audio-chunk2', (_e, kind, gen, buf) => { const st = audioOut[gen] && audioOut[gen][kind]; if (st) st.write(Buffer.from(buf)); });
+  ipcMain.on('audio-closed2', (_e, kind, gen) => closeAudio(gen, kind));
   ipcMain.on('win', (_e, a) => { if (!win) return; if (a === 'min') win.minimize(); else if (a === 'max') (win.isMaximized() ? win.unmaximize() : win.maximize()); else if (a === 'close') win.close(); });
   ipcMain.on('hud', (_e, a) => { if (a === 'stop') stopRecording(); else if (a === 'pause') pauseRecording(); });
   ipcMain.handle('update-check', () => autoUpdater.checkForUpdates().catch((e) => send('update', { state: 'error', message: String(e.message || e).split('\n')[0] })));
@@ -461,6 +610,11 @@ app.whenReady().then(async () => {
   });
   session.defaultSession.setPermissionRequestHandler((_wc, perm, cb) => cb(['media', 'display-capture'].includes(perm)));
   ipc();
+  features.init({
+    app, settings: () => settings, saveSettings, send, notify, outDir, geoFor, selectRegion, hideMain, captured,
+    recording: () => !!recorder && recorder.state === 'recording', partElapsed,
+    startRecording: () => startRecording(), stopRecording: () => stopRecording(),
+  });
   createMain();
   tray = new Tray(nativeImage.createFromPath(R('tray.png')));
   tray.on('click', () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); });
@@ -474,6 +628,6 @@ app.whenReady().then(async () => {
   if (settings.general.autoUpdate && app.isPackaged) setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 4000);
 });
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
-app.on('before-quit', () => { quitting = true; if (replay) replay.stop(); });
+app.on('before-quit', () => { quitting = true; if (replay) replay.stop(); features.stopOverlay(); features.stopHelper(); });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('window-all-closed', (e) => e.preventDefault());

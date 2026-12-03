@@ -27,6 +27,40 @@ contextBridge.exposeInMainWorld('reelix', {
   win: (a) => ipcRenderer.send('win', a),
   hud: (a) => ipcRenderer.send('hud', a),
   regionDone: (rect) => ipcRenderer.send('region-done', rect),
+  scrollCapture: invoke('scroll-capture'),
+  libraryGet: invoke('library-get'),
+  librarySave: invoke('library-save'),
+  renameFile: invoke('rename-file'),
+  deleteFiles: invoke('delete-files'),
+  deletePermanent: invoke('delete-permanent'),
+  selectArea: invoke('select-area'),
+  ocrCapture: invoke('ocr-capture'),
+  ocrFile: invoke('ocr-file'),
+  tool: invoke('tool'),
+  pin: invoke('pin'),
+  windowShot: invoke('window-shot'),
+  timelapseToggle: invoke('timelapse-toggle'),
+  timelapseStatus: invoke('timelapse-status'),
+  cloud: invoke('cloud'),
+  history: invoke('history'),
+  fbConnect: invoke('fb-connect'),
+  fbDisconnect: invoke('fb-disconnect'),
+  fbStatus: invoke('fb-status'),
+  fbPage: invoke('fb-page'),
+  fbComposer: invoke('fb-composer'),
+  pickWindowTitle: invoke('list-windows'),
+  toolDone: (r) => ipcRenderer.send('tool-done', r),
+  pinClose: () => ipcRenderer.send('pin-close'),
+  pinOpacity: (o) => ipcRenderer.send('pin-opacity', o),
+  onOverlay: (fn) => ipcRenderer.on('overlay', (_e, d) => fn(d)),
+  onCrash: (fn) => ipcRenderer.on('crash', (_e, d) => fn(d)),
+  crashSend: invoke('crash-send'),
+  crashCopy: invoke('crash-copy'),
+  crashSave: invoke('crash-save'),
+  crashRestart: () => ipcRenderer.send('crash-restart'),
+  reportError: (d) => ipcRenderer.send('renderer-error', d),
+  audioChunkKind: (kind, gen, buf) => ipcRenderer.send('audio-chunk2', kind, gen, buf),
+  audioClosedKind: (kind, gen) => ipcRenderer.send('audio-closed2', kind, gen),
   theme: invoke('theme'),
   licenseStatus: invoke('license-status'),
   activate: invoke('license-activate'),
@@ -43,7 +77,11 @@ contextBridge.exposeInMainWorld('reelix', {
   padInput: (d) => ipcRenderer.send('pad-input', d),
   on: (ch, fn) => {
     const allowed = ['captured', 'toast', 'rec-state', 'rec-tick', 'update', 'encoders', 'log', 'win-state', 'audio-stop',
-      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation'];
+      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation', 'ocr-result', 'window-shot', 'timelapse', 'fb-progress', 'audio-rotate', 'audio-start'];
     if (allowed.includes(ch)) ipcRenderer.on(ch, (_e, d) => fn(d));
   }
 });
+
+// Uncaught errors in any window -> crash window (via main)
+window.addEventListener('error', (e) => { try { ipcRenderer.send('renderer-error', { message: String(e.message || e.error), stack: e.error && e.error.stack }); } catch (_) {} });
+window.addEventListener('unhandledrejection', (e) => { try { ipcRenderer.send('renderer-error', { message: String((e.reason && e.reason.message) || e.reason), stack: e.reason && e.reason.stack }); } catch (_) {} });

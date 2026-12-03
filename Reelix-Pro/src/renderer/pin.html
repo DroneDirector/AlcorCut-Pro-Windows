@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><script src="look.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;user-select:none}
+  body{-webkit-app-region:drag;border:1px solid rgba(var(--accent-rgb),.8);box-sizing:border-box}
+  img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+  .bar{position:fixed;top:6px;right:6px;display:flex;gap:6px;opacity:0;transition:opacity .2s;-webkit-app-region:no-drag}
+  body:hover .bar{opacity:1}
+  button{border:0;width:28px;height:28px;border-radius:50%;cursor:pointer;color:#fff;font-size:13px;background:rgba(8,20,48,.85);box-shadow:0 0 0 1px rgba(var(--accent-rgb),.7)}
+</style></head>
+<body title="Drag to move • scroll for see-through • double-click to close">
+<img id="i" alt="">
+<div class="bar"><button id="o" title="See-through">◐</button><button id="x" title="Close">✕</button></div>
+<script>
+  // A capture pinned on top of every window, as a reference.
+  const q = new URLSearchParams(location.search);
+  document.getElementById('i').src = 'file:///' + q.get('img').replace(/\\/g, '/');
+  let op = 1;
+  const set = (v) => { op = Math.max(0.2, Math.min(1, v)); reelix.pinOpacity(op); };
+  document.getElementById('o').onclick = () => set(op > 0.6 ? 0.5 : 1);
+  document.getElementById('x').onclick = () => reelix.pinClose();
+  addEventListener('dblclick', () => reelix.pinClose());
+  addEventListener('wheel', (e) => set(op - Math.sign(e.deltaY) * 0.08));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') reelix.pinClose(); });
+</script>
+</body></html>

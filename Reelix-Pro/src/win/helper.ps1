@@ -1,0 +1,83 @@
+# Reelix Pro - small Windows helper, kept running in the background.
+# Reads one JSON request per line on stdin, answers one JSON line on stdout.
+#   {"id":1,"cmd":"fg"}                         -> active window title + process
+#   {"id":2,"cmd":"scroll","x":100,"y":200,"clicks":5}
+#   {"id":3,"cmd":"ocr","path":"C:\\...\\a.png"}  -> recognised text (Windows OCR, offline)
+$ErrorActionPreference = 'Stop'
+[Console]::InputEncoding = [Text.Encoding]::UTF8
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+
+Add-Type @"
+using System; using System.Text; using System.Runtime.InteropServices;
+public static class RxWin {
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, int dx, int dy, int data, UIntPtr extra);
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+}
+"@
+[RxWin]::SetProcessDPIAware() | Out-Null
+
+$ocrReady = $false
+function Init-Ocr {
+  Add-Type -AssemblyName System.Runtime.WindowsRuntime
+  $script:asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+  [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime] | Out-Null
+  [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime] | Out-Null
+  [Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics, ContentType = WindowsRuntime] | Out-Null
+  $script:ocrReady = $true
+}
+function Await($op, $type) { $t = $script:asTaskGeneric.MakeGenericMethod($type).Invoke($null, @($op)); $t.Wait(-1) | Out-Null; $t.Result }
+
+function Do-Ocr($path) {
+  if (-not $script:ocrReady) { Init-Ocr }
+  $file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($path)) ([Windows.Storage.StorageFile])
+  $stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+  $decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+  $bmp = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+  $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+  if ($null -eq $engine) { throw 'No OCR language installed in Windows' }
+  $res = Await ($engine.RecognizeAsync($bmp)) ([Windows.Media.Ocr.OcrResult])
+  $stream.Dispose()
+  return (($res.Lines | ForEach-Object { $_.Text }) -join "`n")
+}
+
+while ($true) {
+  $line = [Console]::In.ReadLine()
+  if ($null -eq $line) { break }
+  if ($line.Trim() -eq '') { continue }
+  $id = 0
+  try {
+    $req = $line | ConvertFrom-Json
+    $id = $req.id
+    $data = $null
+    switch ($req.cmd) {
+      'fg' {
+        $h = [RxWin]::GetForegroundWindow(); $sb = New-Object Text.StringBuilder 512
+        [RxWin]::GetWindowText($h, $sb, 512) | Out-Null
+        $procId = 0; [RxWin]::GetWindowThreadProcessId($h, [ref]$procId) | Out-Null
+        $pname = ''; try { $pname = (Get-Process -Id $procId).ProcessName } catch {}
+        $data = @{ title = $sb.ToString(); process = $pname }
+      }
+      'scroll' {
+        [RxWin]::SetCursorPos([int]$req.x, [int]$req.y) | Out-Null
+        for ($i = 0; $i -lt [int]$req.clicks; $i++) { [RxWin]::mouse_event(0x0800, 0, 0, -120, [UIntPtr]::Zero); Start-Sleep -Milliseconds 15 }
+        $data = @{ done = $true }
+      }
+      'ocr' { $data = @{ text = (Do-Ocr $req.path) } }
+      'gpu' {
+        $smp = (Get-Counter '\GPU Engine(*)\Utilization Percentage' -ErrorAction SilentlyContinue).CounterSamples
+        $g = ($smp | Where-Object { $_.InstanceName -like '*engtype_3D*' } | Measure-Object -Property CookedValue -Sum).Sum
+        $e = ($smp | Where-Object { $_.InstanceName -like '*engtype_VideoEncode*' } | Measure-Object -Property CookedValue -Sum).Sum
+        $data = @{ gpu = [math]::Min(100, [math]::Round([double]$g)); enc = [math]::Min(100, [math]::Round([double]$e)) }
+      }
+      default { throw "unknown command" }
+    }
+    [Console]::Out.WriteLine((@{ id = $id; ok = $true; data = $data } | ConvertTo-Json -Compress -Depth 4))
+  } catch {
+    [Console]::Out.WriteLine((@{ id = $id; ok = $false; error = "$($_.Exception.Message)" } | ConvertTo-Json -Compress))
+  }
+  [Console]::Out.Flush()
+}

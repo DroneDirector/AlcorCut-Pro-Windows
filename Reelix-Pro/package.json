@@ -14,7 +14,8 @@
   },
   "dependencies": {
     "electron-updater": "^6.3.9",
-    "ffmpeg-static": "^5.2.0"
+    "ffmpeg-static": "^5.2.0",
+    "uiohook-napi": "^1.5.5"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -34,7 +35,9 @@
       "package.json"
     ],
     "asarUnpack": [
-      "node_modules/ffmpeg-static/**/*"
+      "node_modules/ffmpeg-static/**/*",
+      "node_modules/uiohook-napi/**/*",
+      "src/win/**/*"
     ],
     "npmRebuild": false,
     "win": {

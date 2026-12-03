@@ -1,0 +1,58 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><script src="look.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif}
+  canvas{position:fixed;inset:0;width:100%;height:100%}
+  #keys{position:fixed;left:50%;bottom:7%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:80%}
+  .k{padding:10px 18px;border-radius:12px;color:#fff;font-size:24px;font-weight:600;letter-spacing:.3px;
+     background:linear-gradient(180deg,rgba(var(--accent-rgb),.85),rgba(10,20,45,.9));border:1px solid rgba(255,255,255,.25);
+     box-shadow:0 8px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);animation:kin .18s ease-out;transition:opacity .4s,transform .4s}
+  .k.out{opacity:0;transform:translateY(10px)}
+  @keyframes kin{from{transform:translateY(12px) scale(.9);opacity:0}}
+</style></head>
+<body><canvas id="c"></canvas><div id="keys"></div>
+<script>
+  // Drawn ON the screen (not hidden from capture), so clicks, keys and the spotlight appear in recordings.
+  const c = document.getElementById('c'), x = c.getContext('2d');
+  let opts = { clicks: true, keys: true, spotlight: false, spotSize: 170, spotDim: 0.55 };
+  let mouse = null; const rings = [];
+  const rs = () => { c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; }; rs(); addEventListener('resize', rs);
+  const acc = () => getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb') || '31,95,214';
+  reelix.onOverlay((e) => {
+    if (e.type === 'opts') opts = { ...opts, ...e.opts };
+    else if (e.type === 'move') mouse = { x: e.x, y: e.y };
+    else if (e.type === 'click') { mouse = { x: e.x, y: e.y }; if (opts.clicks) rings.push({ x: e.x, y: e.y, t: performance.now(), right: e.button === 2 }); }
+    else if (e.type === 'key' && opts.keys) showKey(e.label);
+  });
+  let keyTimer = null, lastCombo = '';
+  function showKey(label) {
+    const box = document.getElementById('keys');
+    if (label === lastCombo && box.lastChild) { const n = box.lastChild; n.dataset.n = (+n.dataset.n || 1) + 1; n.textContent = `${label} ×${n.dataset.n}`; }
+    else { const d = document.createElement('div'); d.className = 'k'; d.textContent = label; box.append(d); while (box.children.length > 4) box.firstChild.remove(); }
+    lastCombo = label;
+    clearTimeout(keyTimer);
+    keyTimer = setTimeout(() => { [...box.children].forEach((n) => n.classList.add('out')); setTimeout(() => { box.innerHTML = ''; lastCombo = ''; }, 400); }, 1600);
+  }
+  (function draw(now) {
+    x.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); x.clearRect(0, 0, innerWidth, innerHeight);
+    const a = acc();
+    if (opts.spotlight && mouse) {
+      x.fillStyle = `rgba(0,0,0,${opts.spotDim})`; x.fillRect(0, 0, innerWidth, innerHeight);
+      x.globalCompositeOperation = 'destination-out';
+      const g = x.createRadialGradient(mouse.x, mouse.y, opts.spotSize * 0.7, mouse.x, mouse.y, opts.spotSize);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(mouse.x, mouse.y, opts.spotSize, 0, 7); x.fill();
+      x.globalCompositeOperation = 'source-over';
+    }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i], f = (now - r.t) / 550;
+      if (f >= 1) { rings.splice(i, 1); continue; }
+      x.strokeStyle = r.right ? `rgba(255,255,255,${1 - f})` : `rgba(${a},${1 - f})`;
+      x.lineWidth = 4 * (1 - f) + 1; x.beginPath(); x.arc(r.x, r.y, 10 + 30 * f, 0, 7); x.stroke();
+      x.fillStyle = `rgba(${a},${0.35 * (1 - f)})`; x.beginPath(); x.arc(r.x, r.y, 10 + 12 * f, 0, 7); x.fill();
+    }
+    requestAnimationFrame(draw);
+  })(0);
+</script>
+</body></html>

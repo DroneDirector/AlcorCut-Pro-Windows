@@ -16,14 +16,19 @@
   button:hover{transform:scale(1.1)}
   .pause{background:rgba(255,255,255,.12)} .stop{background:hsl(calc(var(--h) + 0) calc(100% * var(--sf)) calc(55.9% * var(--lf)))}
   svg{width:16px;height:16px;fill:#fff}
+  .wrap{display:flex;flex-direction:column}
+  .perf{-webkit-app-region:drag;margin:0 6px;padding:6px 12px;border-radius:14px;display:flex;flex-wrap:wrap;gap:4px 14px;color:#fff;font-size:11.5px;
+    background:rgba(8,20,48,.88);border:1px solid rgba(255,255,255,.12)}
+  .perf:empty{display:none}
+  .perf span{opacity:.6;margin-right:4px}.perf b{font-variant-numeric:tabular-nums}
 </style></head>
 <body>
-<div class="pill" id="pill">
+<div class="wrap"><div class="pill" id="pill">
   <div class="dot"></div><div class="time" id="t">00:00:00</div>
   <div class="meta" id="m">REC</div>
   <button class="pause" id="pb" title="Pause / resume"><svg viewBox="0 0 24 24" id="pi"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
   <button class="stop" id="sb" title="Stop"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
-</div>
+</div><div class="perf" id="pf"></div></div>
 <script>
   const f = (ms) => { const s = Math.floor(ms / 1000); return [s / 3600, (s % 3600) / 60, s % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':'); };
   document.getElementById('pb').onclick = () => reelix.hud('pause');
@@ -35,6 +40,12 @@
     document.getElementById('pi').innerHTML = p ? '<path d="M7 5l12 7-12 7z"/>' : '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
     const st = s.stats || {};
     document.getElementById('m').innerHTML = p ? 'PAUSED' : `${st.fps ? Math.round(st.fps) + ' fps' : 'REC'}<br>${st.size || ''}`;
+    const pf = s.perf, sh = s.perfShow, el = document.getElementById('pf');
+    if (!pf || !sh) { el.innerHTML = ''; return; }
+    const items = [['fps', 'FPS', pf.fps != null ? Math.round(pf.fps) : '–'], ['dropped', 'Dropped', pf.dropped ?? 0], ['bitrate', 'Bitrate', pf.bitrate || '–'], ['size', 'Size', pf.size || '–'],
+      ['cpu', 'CPU', pf.cpu != null ? pf.cpu + '%' : '–'], ['gpu', 'GPU', pf.gpu != null ? pf.gpu + '%' : '–'], ['encoder', 'Enc', pf.enc != null ? pf.enc + '%' : '–'],
+      ['ram', 'RAM', pf.ram != null ? pf.ram + '%' : '–'], ['disk', 'Free', pf.disk || '–'], ['speed', 'Speed', pf.speed || '–']];
+    el.innerHTML = items.filter(([k]) => sh[k]).map(([, l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('');
   });
 </script>
 </body></html>

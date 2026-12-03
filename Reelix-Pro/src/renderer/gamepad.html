@@ -16,7 +16,7 @@
     const key = [...pressed].sort((a, b) => a - b).join(',') + '|' + pads.map((p) => p.id).join(';');
     if (key !== lastSent) { lastSent = key; reelix.padInput({ pressed: [...pressed], pads: pads.map((p) => p.id) }); }
     if (cfg.enabled) {
-      for (const a of ['record', 'pause', 'screenshot', 'region', 'replay']) {
+      for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot']) {
         const combo = cfg[a] || [];
         const on = combo.length > 0 && combo.every((b) => pressed.has(b));
         if (on && !was[a]) reelix.padAction(a);

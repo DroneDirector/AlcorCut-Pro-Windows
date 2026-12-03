@@ -133,6 +133,7 @@ function uniquePath(dir, base, ext) {
  */
 function inputArgs(engine, geo, fps, cursor, single) {
   const w = even(geo.physW), h = even(geo.physH);
+  if (geo.file) return { args: ['-i', geo.file], pre: '', w: geo.physW, h: geo.physH };
   if (geo.windowTitle) {
     return { args: ['-f', 'gdigrab', '-framerate', String(single ? 30 : fps), '-draw_mouse', cursor ? '1' : '0', '-i', 'title=' + geo.windowTitle],
       pre: 'scale=trunc(iw/2)*2:trunc(ih/2)*2,', w: 1920, h: 1080, unknownSize: true };
@@ -147,11 +148,13 @@ function inputArgs(engine, geo, fps, cursor, single) {
 }
 
 /** Returns { filter, inputs[], outLabel, tmpFiles[] } */
-function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, firstExtraInput, finalFmt, cam }) {
+function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, firstExtraInput, finalFmt, cam, blur, idle }) {
   const parts = [];
   const inputs = [];
   const tmp = [];
   let chain = `[0:v]${pre}`;
+  // Pause on idle: drop frames while nothing on screen changes.
+  if (idle) chain += 'mpdecimate=hi=768:lo=320:frac=0.33,setpts=N/FRAME_RATE/TB,';
   if (outW && outH && (outW !== srcW || outH !== srcH)) {
     if (scaleMode === 'stretch') chain += `scale=${outW}:${outH}:flags=lanczos,setsar=1,`;
     else if (scaleMode === 'fill') chain += `scale=${outW}:${outH}:flags=lanczos:force_original_aspect_ratio=increase,crop=${outW}:${outH},setsar=1,`;
@@ -179,6 +182,23 @@ function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, first
   }
   chain = chain.replace(/,$/, '') || chain;
   if (chain.endsWith(']')) chain += 'null';
+  // Privacy blur areas (fractions of the picture): blurred before the watermark is drawn.
+  const areas = (blur || []).filter((b) => b && b.w > 0.005 && b.h > 0.005);
+  if (areas.length) {
+    // split the scaled picture off before the text, blur the areas, then continue the chain
+    const m = chain.match(/^(.*?)(,?drawtext=.*)?$/s);
+    let head = m[1], tail = m[2] ? m[2].replace(/^,/, '') : '';
+    if (!head || head.endsWith(']')) head += 'null';
+    parts.push(`${head}[bz0]`);
+    let cur = 'bz0';
+    areas.forEach((b, i) => {
+      const bx = even(b.x * outW), by = even(b.y * outH), bw = even(Math.min(b.w * outW, outW - bx)), bh = even(Math.min(b.h * outH, outH - by));
+      const rad = Math.max(6, Math.round(Math.min(bw, bh) / 6));
+      parts.push(`[${cur}]split[bzm${i}][bzc${i}]`, `[bzc${i}]crop=${bw}:${bh}:${bx}:${by},boxblur=${Math.min(rad, Math.floor(Math.min(bw, bh) / 2) - 1)}:3[bzb${i}]`, `[bzm${i}][bzb${i}]overlay=${bx}:${by}[bz${i + 1}]`);
+      cur = `bz${i + 1}`;
+    });
+    chain = `[${cur}]` + (tail || 'null');
+  }
   parts.push(`${chain}[${label}]`);
 
   if (wmOn && (wm.type === 'image' || wm.type === 'both') && wm.imagePath && fs.existsSync(wm.imagePath)) {
@@ -209,10 +229,10 @@ function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, first
 }
 
 // ---------- screenshots ----------
-async function screenshot({ geo, settings, dir }) {
-  const img = settings.image, fmt = IMAGE_FORMATS.find((f) => f.id === img.format) || IMAGE_FORMATS[0];
+async function screenshot({ geo, settings, dir, name, forceFormat }) {
+  const img = settings.image, fmt = IMAGE_FORMATS.find((f) => f.id === (forceFormat || img.format)) || IMAGE_FORMATS[0];
   const q = Math.max(1, Math.min(100, img.quality || 92));
-  const base = expandName(settings.storage.nameTemplate, { type: 'IMG', res: `${geo.physW}x${geo.physH}` });
+  const base = name || expandName(settings.storage.nameTemplate, { type: 'IMG', res: `${geo.physW}x${geo.physH}` });
   const out = uniquePath(dir, base, fmt.ext);
 
   const tryEngine = async (engine) => {
@@ -241,9 +261,27 @@ async function screenshot({ geo, settings, dir }) {
   };
 
   let r = await tryEngine(settings.video.engine || 'ddagrab');
-  if (r.code !== 0 && settings.video.engine !== 'gdigrab') r = await tryEngine('gdigrab');
+  if (r.code !== 0 && settings.video.engine !== 'gdigrab' && !geo.file && !geo.windowTitle) r = await tryEngine('gdigrab');
   if (r.code !== 0 || !fs.existsSync(out)) throw new Error('Screenshot failed: ' + r.err.slice(-400));
   return out;
+}
+
+function encoderArgs(v, enc, fps) {
+  const hw = /_(nvenc|amf|qsv)$/.test(enc);
+  const br = Math.max(1, v.bitrate || 50);
+  const cbr = v.rateControl === 'cbr';
+  const rate = ['-b:v', `${br}M`, '-maxrate', `${cbr ? br : Math.round(br * 1.5)}M`, '-bufsize', `${br * 2}M`];
+  if (cbr && !hw) rate.push('-minrate', `${br}M`);
+  const gop = String(fps * 2);
+  let a;
+  if (enc.endsWith('_nvenc')) a = ['-c:v', enc, '-preset', v.quality === 'max' ? 'p6' : 'p4', '-tune', 'hq', '-rc', cbr ? 'cbr' : 'vbr', ...rate, '-g', gop, '-bf', '2'];
+  else if (enc.endsWith('_amf')) a = ['-c:v', enc, '-quality', v.quality === 'max' ? 'quality' : 'balanced', '-rc', cbr ? 'cbr' : 'vbr_peak', ...rate, '-g', gop];
+  else if (enc.endsWith('_qsv')) a = ['-c:v', enc, '-preset', v.quality === 'max' ? 'slower' : 'medium', ...rate, '-g', gop];
+  else if (enc === 'libx264') a = ['-c:v', 'libx264', '-preset', v.quality === 'max' ? 'fast' : 'veryfast', ...rate, '-g', gop, ...(cbr ? ['-x264-params', 'nal-hrd=cbr'] : [])];
+  else if (enc === 'libx265') a = ['-c:v', 'libx265', '-preset', v.quality === 'max' ? 'fast' : 'ultrafast', ...rate, '-g', gop];
+  else a = ['-c:v', 'libaom-av1', '-cpu-used', '8', '-row-mt', '1', '-usage', 'realtime', ...rate, '-g', gop];
+  if (enc.startsWith('hevc') || enc === 'libx265') a.push('-tag:v', 'hvc1');
+  return a;
 }
 
 // ---------- video recorder (segments make pause/resume possible) ----------
@@ -261,26 +299,17 @@ class Recorder {
     const inp = inputArgs(v.engine || 'ddagrab', this.geo, fps, v.cursor !== false, false);
     const res = RESOLUTIONS.find((r) => r.id === v.resolution) || RESOLUTIONS[0];
     const outW = res.w || inp.w, outH = res.h || inp.h;
-    const { enc, note } = pickEncoder(v.codec || 'hevc', v.accel || 'auto', outW);
+    let { enc, note } = this.forceCpu ? { enc: CPU_ENCODERS[v.codec === 'av1' ? 'av1' : v.codec === 'h264' ? 'h264' : 'hevc'], note: '' } : pickEncoder(v.codec || 'hevc', v.accel || 'auto', outW);
+    if (this.forceCpu) note = 'The graphics card could not encode this format, so Reelix switched to CPU encoding.';
+    if (this.forceGdi) inp.args.length = 0, Object.assign(inp, inputArgs('gdigrab', this.geo, fps, v.cursor !== false, false));
     this.note = note; this.encoder = enc; this.outSize = `${outW}x${outH}`;
     const hw = /_(nvenc|amf|qsv)$/.test(enc);
+    const idle = !!v.idlePause && !(v.systemAudio || v.mic);
     const g = buildGraph({ pre: inp.pre, srcW: inp.w, srcH: inp.h, outW: res.w, outH: res.h, scaleMode: v.scaleMode, wm: this.s.watermark,
-      isVideo: true, firstExtraInput: 1, finalFmt: `format=${hw ? 'nv12' : 'yuv420p'}`, cam: this.s.webcam });
+      isVideo: true, firstExtraInput: 1, finalFmt: `format=${hw ? 'nv12' : 'yuv420p'}`, cam: this.s.webcam, blur: v.blurAreas, idle });
     this.tmpFiles = (this.tmpFiles || []).concat(g.tmpFiles);
-
-    const br = Math.max(1, v.bitrate || 50); // Mbps
-    const cbr = v.rateControl === 'cbr';
-    const rate = ['-b:v', `${br}M`, '-maxrate', `${cbr ? br : Math.round(br * 1.5)}M`, '-bufsize', `${br * 2}M`];
-    if (cbr && !hw) rate.push('-minrate', `${br}M`);
-    const gop = String(fps * 2);
-    let encArgs;
-    if (enc.endsWith('_nvenc')) encArgs = ['-c:v', enc, '-preset', v.quality === 'max' ? 'p6' : 'p4', '-tune', 'hq', '-rc', cbr ? 'cbr' : 'vbr', ...rate, '-g', gop, '-bf', '2'];
-    else if (enc.endsWith('_amf')) encArgs = ['-c:v', enc, '-quality', v.quality === 'max' ? 'quality' : 'balanced', '-rc', cbr ? 'cbr' : 'vbr_peak', ...rate, '-g', gop];
-    else if (enc.endsWith('_qsv')) encArgs = ['-c:v', enc, '-preset', v.quality === 'max' ? 'slower' : 'medium', ...rate, '-g', gop];
-    else if (enc === 'libx264') encArgs = ['-c:v', 'libx264', '-preset', v.quality === 'max' ? 'fast' : 'veryfast', ...rate, '-g', gop, ...(cbr ? ['-x264-params', 'nal-hrd=cbr'] : [])];
-    else if (enc === 'libx265') encArgs = ['-c:v', 'libx265', '-preset', v.quality === 'max' ? 'fast' : 'ultrafast', ...rate, '-g', gop];
-    else encArgs = ['-c:v', 'libaom-av1', '-cpu-used', '8', '-row-mt', '1', '-usage', 'realtime', ...rate, '-g', gop];
-    if (enc.startsWith('hevc') || enc === 'libx265') encArgs.push('-tag:v', 'hvc1');
+    this.fps = fps;
+    const encArgs = encoderArgs(v, enc, fps);
 
     return ['-hide_banner', '-loglevel', 'error', '-stats', '-y', '-thread_queue_size', '1024', ...inp.args, ...g.inputs,
       '-filter_complex', g.filter, '-map', g.outLabel, '-r', String(fps), ...encArgs, '-an', '-f', 'matroska', segPath];
@@ -297,10 +326,26 @@ class Recorder {
     p.stderr.on('data', (d) => {
       buf += d.toString();
       const m = buf.match(/frame=\s*(\d+).*?fps=\s*([\d.]+).*?size=\s*(\S+).*?bitrate=\s*(\S+).*?speed=\s*(\S+)/s);
-      if (m) { this.stats = { frame: +m[1], fps: +m[2], size: m[3], bitrate: m[4], speed: m[5] }; buf = ''; }
+      if (m) { const dr = buf.match(/drop=\s*(\d+)/); this.stats = { frame: +m[1], fps: +m[2], size: m[3], bitrate: m[4], speed: m[5], dropped: dr ? +dr[1] : (this.stats.dropped || 0) }; buf = ''; }
+      if (/error|failed|cannot|invalid/i.test(buf)) this.lastErr = buf.slice(-2000);
       if (buf.length > 8000) { this.lastErr = buf.slice(-2000); buf = buf.slice(-2000); }
     });
-    p.on('close', (code) => { if (this.proc === p) this.proc = null; this.lastCode = code; });
+    const started = Date.now();
+    p.on('close', (code) => {
+      if (this.proc === p) this.proc = null; this.lastCode = code;
+      // Any graphics card: if the capture or GPU encoder can't start, fall back automatically and keep recording.
+      if (code !== 0 && this.state === 'recording' && Date.now() - started < 6000 && !p.killedOnPurpose) {
+        const err = (this.lastErr || buf || '').toLowerCase();
+        if (!this.forceGdi && /ddagrab|d3d11|duplicat|dxgi/.test(err) && !this.forceCpu) this.forceGdi = true;
+        else if (!this.forceCpu) this.forceCpu = true;
+        else if (!this.forceGdi) this.forceGdi = true;
+        else return;
+        this.segments.pop();
+        this.onLog('restarting capture with fallback: ' + (this.forceCpu ? 'cpu ' : '') + (this.forceGdi ? 'gdi' : ''));
+        this._startSegment();
+        if (this.onFallback) this.onFallback(this.note);
+      }
+    });
     return p;
   }
 
@@ -310,6 +355,7 @@ class Recorder {
       if (!p) return resolve();
       const t = setTimeout(() => { try { p.kill(); } catch (_) {} }, 8000);
       p.once('close', () => { clearTimeout(t); resolve(); });
+      p.killedOnPurpose = true;
       try { p.stdin.write('q'); } catch (_) { try { p.kill(); } catch (__) {} }
     });
   }
@@ -317,37 +363,71 @@ class Recorder {
   start() { this.state = 'recording'; this._startSegment(); return { encoder: this.encoder, note: this.note, size: this.outSize }; }
   async pause() { if (this.state !== 'recording') return; this.state = 'paused'; await this._stopProc(); }
   resume() { if (this.state !== 'paused') return; this.state = 'recording'; this._startSegment(); }
-  setAudio(p) { this.audioPath = p; }
+  setAudio(a) { this.audio = a || {}; } // { sys: path, mic: path }
+  /** Auto-split: close the current part (finalised in the background) and continue in a new one. */
+  async rotate(newAudio) {
+    if (this.state !== 'recording') return null;
+    await this._stopProc();
+    const part = { segs: this.segments, audio: this.audio, n: (this.partNo = (this.partNo || 1)) };
+    this.partNo++;
+    this.segments = []; this.audio = newAudio || {};
+    this._startSegment();
+    return this._finalizePart(part, true);
+  }
 
   async stop() {
     if (this.state === 'recording') await this._stopProc();
     this.state = 'finishing';
+    const out = await this._finalizePart({ segs: this.segments, audio: this.audio, n: this.partNo || 1 }, !!this.partNo);
+    this.cleanup();
+    this.state = 'idle';
+    return out;
+  }
+
+  async _finalizePart(part, numbered) {
     const v = this.s.video;
     const ext = v.container || 'mp4';
-    const base = expandName(this.s.storage.nameTemplate, { type: 'VID', res: this.outSize });
+    let base = expandName(this.s.storage.nameTemplate, { type: 'VID', res: this.outSize });
+    if (!this.baseName) this.baseName = base;
+    base = numbered ? `${this.baseName}_part${part.n}` : this.baseName;
     const out = uniquePath(this.dir, base, ext);
-    const segs = this.segments.filter((f) => fs.existsSync(f) && fs.statSync(f).size > 1024);
+    const segs = part.segs.filter((f) => fs.existsSync(f) && fs.statSync(f).size > 1024);
     if (!segs.length) throw new Error('Recording failed - no video data. ' + (this.lastErr || ''));
-    const list = path.join(this.tmpDir, 'list.txt');
+    const list = path.join(this.tmpDir, `list_${part.n}.txt`);
     fs.writeFileSync(list, segs.map((f) => `file '${f.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
-    const hasAudio = this.audioPath && fs.existsSync(this.audioPath) && fs.statSync(this.audioPath).size > 512;
+    const ok = (p) => p && fs.existsSync(p) && fs.statSync(p).size > 512;
+    const sys = ok(part.audio && part.audio.sys) ? part.audio.sys : null, mic = ok(part.audio && part.audio.mic) ? part.audio.mic : null;
     const args = ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list];
-    if (hasAudio) args.push('-i', this.audioPath, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', `${this.s.video.audioBitrate || 192}k`, '-shortest');
-    else args.push('-map', '0:v');
-    args.push('-c:v', 'copy');
+    const ab = `${v.audioBitrate || 192}k`;
+    let fc = [], maps = ['-map', '0:v'], meta = [];
+    let idx = 1;
+    const si = sys ? idx++ : 0, mi = mic ? idx++ : 0;
+    if (sys) args.push('-i', sys);
+    if (mic) args.push('-i', mic);
+    const micChain = [v.micNoise ? 'afftdn=nr=18:nf=-35' : null, v.micLevel ? 'dynaudnorm=f=150:g=15' : null].filter(Boolean).join(',') || 'anull';
+    if (sys && mic) {
+      fc.push(`[${mi}:a]${micChain},asplit=2[m1][m2]`, `[${si}:a]asplit=2[s1][s2]`, `[s1][m1]amix=inputs=2:normalize=0:dropout_transition=0[mix]`);
+      maps.push('-map', '[mix]'); meta.push('-metadata:s:a:0', 'title=System + microphone');
+      if (v.separateTracks) { maps.push('-map', '[s2]', '-map', '[m2]'); meta.push('-metadata:s:a:1', 'title=System audio', '-metadata:s:a:2', 'title=Microphone'); }
+      else fc.push('[s2]anullsink', '[m2]anullsink');
+    } else if (mic) { fc.push(`[${mi}:a]${micChain}[ma]`); maps.push('-map', '[ma]'); meta.push('-metadata:s:a:0', 'title=Microphone'); }
+    else if (sys) { maps.push('-map', `${si}:a`); meta.push('-metadata:s:a:0', 'title=System audio'); }
+    if (fc.length) args.push('-filter_complex', fc.join(';'));
+    args.push(...maps, ...meta, '-c:v', 'copy');
+    if (sys || mic) args.push('-c:a', 'aac', '-b:a', ab, '-shortest');
     if (ext === 'mp4' || ext === 'mov') args.push('-movflags', '+faststart');
     args.push(out);
     const r = await run(args);
     if (r.code !== 0) throw new Error('Finalizing failed: ' + r.err.slice(-400));
-    this.cleanup();
-    this.state = 'idle';
+    [sys, mic].forEach((f) => f && fs.rm(f, { force: true }, () => {}));
+    segs.forEach((f) => fs.rm(f, { force: true }, () => {}));
     return out;
   }
 
   cleanup() {
     (this.tmpFiles || []).forEach((f) => fs.rm(f, { force: true }, () => {}));
     fs.rm(this.tmpDir, { recursive: true, force: true }, () => {});
-    if (this.audioPath) fs.rm(this.audioPath, { force: true }, () => {});
+    for (const f of Object.values(this.audio || {})) if (f) fs.rm(f, { force: true }, () => {});
   }
 }
 
@@ -394,6 +474,56 @@ class ReplayBuffer extends Recorder {
   async stop() { await this._stopProc(); this.cleanup(); this.state = 'idle'; }
 }
 
+// ---------- raw frame grab (no watermark), for scrolling capture / OCR / colour picker ----------
+async function grabFrame(geo, out, engine) {
+  const tryOne = async (eng) => {
+    const inp = inputArgs(eng, geo, 30, false, true);
+    const vf = (inp.pre || '') + 'format=rgb24';
+    return run(['-hide_banner', '-loglevel', 'error', '-y', ...inp.args, '-frames:v', '1', '-vf', vf.replace(/,format=rgb24$/, ',format=rgb24'), '-update', '1', out]);
+  };
+  let r = await tryOne(engine || 'ddagrab');
+  if (r.code !== 0 && !geo.windowTitle) r = await tryOne('gdigrab');
+  if (r.code !== 0 || !fs.existsSync(out)) throw new Error('Capture failed: ' + r.err.slice(-300));
+  return out;
+}
+/** Image sequence -> timelapse video. */
+async function imagesToVideo(dir, pattern, fps, out, settings) {
+  const { enc } = pickEncoder(settings.video.codec || 'hevc', settings.video.accel || 'auto', 1920);
+  const hw = /_(nvenc|amf|qsv)$/.test(enc);
+  const r = await run(['-hide_banner', '-loglevel', 'error', '-y', '-framerate', String(fps), '-i', path.join(dir, pattern),
+    '-vf', `scale=trunc(iw/2)*2:trunc(ih/2)*2,format=${hw ? 'nv12' : 'yuv420p'}`, ...encoderArgs(settings.video, enc, fps), '-movflags', '+faststart', out]);
+  if (r.code !== 0) throw new Error('Timelapse video failed: ' + r.err.slice(-300));
+  return out;
+}
+
+// ---------- auto-zoom: smooth zoom towards each click (re-encode after recording) ----------
+async function autoZoom(file, clicks, settings, size) {
+  if (!clicks || !clicks.length) return file;
+  const [W, H] = String(size || '1920x1080').split('x').map(Number);
+  const Z = Math.max(1.2, Math.min(3, settings.video.zoomLevel || 1.8));
+  const list = clicks.slice(0, 60);
+  const env = (c) => `clip((it-${(c.t - 0.35).toFixed(3)})/0.35,0,1)*clip((${(c.t + 2.2).toFixed(3)}-it)/0.35,0,1)`;
+  const mx = (arr) => arr.reduce((a, b) => (a ? `max(${a},${b})` : b), '');
+  const e = list.map(env);
+  const zoomE = `1+${(Z - 1).toFixed(3)}*${mx(e)}`;
+  const den = e.join('+');
+  const cx = `if(gt(${den},0.0001),(${list.map((c, i) => `${e[i]}*${c.x.toFixed(4)}`).join('+')})/(${den}),0.5)`;
+  const cy = `if(gt(${den},0.0001),(${list.map((c, i) => `${e[i]}*${c.y.toFixed(4)}`).join('+')})/(${den}),0.5)`;
+  const fps = settings.video.fps || 60;
+  const zp = `zoompan=z='${zoomE}':x='max(0,min(iw-iw/zoom,(${cx})*iw-iw/zoom/2))':y='max(0,min(ih-ih/zoom,(${cy})*ih-ih/zoom/2))':d=1:s=${W}x${H}:fps=${fps}`;
+  const { enc } = pickEncoder(settings.video.codec || 'hevc', settings.video.accel || 'auto', W);
+  const hw = /_(nvenc|amf|qsv)$/.test(enc);
+  const tmp = file.replace(/(\.[^.]+)$/, '.zoom$1');
+  const script = path.join(os.tmpdir(), `reelix_zoom_${Date.now()}.txt`);
+  fs.writeFileSync(script, `[0:v]${zp},format=${hw ? 'nv12' : 'yuv420p'}[v]`);
+  const r = await run(['-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-filter_complex_script', script, '-map', '[v]', '-map', '0:a?', '-c:a', 'copy',
+    ...encoderArgs(settings.video, enc, fps), ...(/\.(mp4|mov)$/i.test(file) ? ['-movflags', '+faststart'] : []), tmp]);
+  fs.rm(script, { force: true }, () => {});
+  if (r.code !== 0 || !fs.existsSync(tmp)) { fs.rm(tmp, { force: true }, () => {}); throw new Error('Auto-zoom failed: ' + r.err.slice(-300)); }
+  fs.renameSync(tmp, file);
+  return file;
+}
+
 // ---------- post tools ----------
 async function trim(file, start, end) {
   const ext = path.extname(file);
@@ -421,4 +551,4 @@ async function thumbnail(file, outPng) {
   return r.code === 0 ? outPng : null;
 }
 
-module.exports = { FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, trim, toGif, listWebcams, expandName, uniquePath, even };
+module.exports = { grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, trim, toGif, listWebcams, expandName, uniquePath, even };
