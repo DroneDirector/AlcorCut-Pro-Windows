@@ -1,20 +1,20 @@
 <!doctype html>
-<html><head><meta charset="utf-8">
+<html><head><meta charset="utf-8"><script src="look.js"></script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
 <style>
   html,body{margin:0;background:transparent;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;user-select:none;overflow:hidden}
   .pill{-webkit-app-region:drag;margin:6px;height:52px;border-radius:26px;display:flex;align-items:center;gap:12px;padding:0 10px 0 16px;
-    background:linear-gradient(180deg,rgba(60,120,210,.85),rgba(12,32,70,.92) 52%,rgba(8,22,52,.92));border:1px solid rgba(255,255,255,.12);
+    background:linear-gradient(180deg,hsl(calc(var(--h) - 3) calc(62% * var(--sf)) calc(52.9% * var(--lf)) / .85),hsl(calc(var(--h) + 0) calc(71% * var(--sf)) calc(16.1% * var(--lf)) / .92) 52%,hsl(calc(var(--h) + 2) calc(73% * var(--sf)) calc(11.8% * var(--lf)) / .92));border:1px solid rgba(255,255,255,.12);
     box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);color:#fff;animation:in .45s cubic-bezier(.2,1.4,.4,1)}
   @keyframes in{from{transform:translateY(-30px) scale(.8);opacity:0}}
-  .dot{width:12px;height:12px;border-radius:50%;background:#1e6bff;box-shadow:0 0 0 0 rgba(30,107,255,.7);animation:pulse 1.4s infinite}
-  .paused .dot{background:#1f5fd6;animation:none}
-  @keyframes pulse{70%{box-shadow:0 0 0 12px rgba(30,107,255,0)}100%{box-shadow:0 0 0 0 rgba(30,107,255,0)}}
+  .dot{width:12px;height:12px;border-radius:50%;background:hsl(calc(var(--h) + 0) calc(100% * var(--sf)) calc(55.9% * var(--lf)));box-shadow:0 0 0 0 hsl(calc(var(--h) + 0) calc(100% * var(--sf)) calc(55.9% * var(--lf)) / .7);animation:pulse 1.4s infinite}
+  .paused .dot{background:hsl(calc(var(--h) + 0) calc(75% * var(--sf)) calc(48.0% * var(--lf)));animation:none}
+  @keyframes pulse{70%{box-shadow:0 0 0 12px hsl(calc(var(--h) + 0) calc(100% * var(--sf)) calc(55.9% * var(--lf)) / 0)}100%{box-shadow:0 0 0 0 hsl(calc(var(--h) + 0) calc(100% * var(--sf)) calc(55.9% * var(--lf)) / 0)}}
   .time{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.5px;min-width:96px}
   .meta{font-size:11px;opacity:.6;flex:1;line-height:1.25}
   button{-webkit-app-region:no-drag;border:0;width:36px;height:36px;border-radius:50%;cursor:pointer;display:grid;place-items:center;transition:transform .15s,background .2s}
   button:hover{transform:scale(1.1)}
-  .pause{background:rgba(255,255,255,.12)} .stop{background:#1e6bff}
+  .pause{background:rgba(255,255,255,.12)} .stop{background:hsl(calc(var(--h) + 0) calc(100% * var(--sf)) calc(55.9% * var(--lf)))}
   svg{width:16px;height:16px;fill:#fff}
 </style></head>
 <body>

@@ -73,7 +73,7 @@ function ripple(e) {
 // ---------- theme / accent ----------
 function applyTheme(mode) {
   document.documentElement.classList.toggle('light', mode === 'light');
-  document.documentElement.style.setProperty('--accent', S.general.accent);
+  ReelixLook.apply(S.general.look || 'deep-blue');
 }
 
 // ---------- navigation ----------
@@ -179,6 +179,11 @@ async function loadCams() {
 }
 $('#refreshWin').onclick = loadWindows;
 
+function looks() {
+  const box = $('#looks');
+  box.innerHTML = ReelixLook.LOOKS.map((l) => `<button class="look ${S.general.look === l.id ? 'on' : ''}" data-l="${l.id}"><i style="background:linear-gradient(135deg,${ReelixLook.swatch(l)},${ReelixLook.swatch2(l)})"></i><span>${l.name}${l.id === 'deep-blue' ? ' <em>default</em>' : ''}</span></button>`).join('');
+  $$('#looks .look').forEach((b) => (b.onclick = () => { S.general.look = b.dataset.l; ReelixLook.apply(b.dataset.l); looks(); save(); }));
+}
 function swatches() {
   const cols = ['#1f5fd6', '#1e6bff', '#0b4fd1', '#1e3a8a', '#1d4ed8', '#1e40af', '#2563eb', '#1a4fb8'];
   $('#swatches').innerHTML = cols.map((c) => `<button style="background:${c}" data-c="${c}" class="${S.general.accent === c ? 'on' : ''}"></button>`).join('');
@@ -346,7 +351,7 @@ function drawSpark() {
   const c = $('#spark'), x = c.getContext('2d'); c.width = 240; c.height = 88; x.clearRect(0, 0, 240, 88);
   const mx = Math.max(...sparkData, 1); x.beginPath();
   sparkData.forEach((v, i) => { const px = (i / 59) * 240, py = 84 - (v / mx) * 76; i ? x.lineTo(px, py) : x.moveTo(px, py); });
-  const g = x.createLinearGradient(0, 0, 240, 0); g.addColorStop(0, getComputedStyle(document.documentElement).getPropertyValue('--accent2')); g.addColorStop(1, S.general.accent);
+  const g = x.createLinearGradient(0, 0, 240, 0); g.addColorStop(0, getComputedStyle(document.documentElement).getPropertyValue('--a')); g.addColorStop(1, getComputedStyle(document.documentElement).getPropertyValue('--a'));
   x.strokeStyle = g; x.lineWidth = 3; x.stroke();
 }
 api.on('captured', (d) => {
@@ -593,7 +598,7 @@ function buildSounds() {
 }
 function buildAll() {
   buildSounds();
-  buildResTiles(); buildFmtTiles(); buildDisplays(); swatches();
+  buildResTiles(); buildFmtTiles(); buildDisplays(); looks();
   segPaint.wm = seg('#wmType', 'watermark.type', wmPreview);
   seg('#targetSeg', 'video.target', () => { if (S.video.target === 'window') loadWindows(); });
   seg('#themeSeg', 'general.themeMode', async () => applyTheme(await api.theme()));

@@ -1,13 +1,13 @@
 <!doctype html>
-<html><head><meta charset="utf-8">
+<html><head><meta charset="utf-8"><script src="look.js"></script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
 <style>
   html,body{margin:0;height:100%;cursor:crosshair;overflow:hidden;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;user-select:none}
-  #shade{position:fixed;inset:0;background:rgba(6,4,20,.45);transition:background .2s}
-  #sel{position:fixed;display:none;border:2px solid var(--a);box-shadow:0 0 0 9999px rgba(6,4,20,.55),0 0 30px var(--a);border-radius:4px}
+  #shade{position:fixed;inset:0;background:hsl(calc(var(--h) + 29) calc(67% * var(--sf)) calc(4.7% * var(--lf)) / .45);transition:background .2s}
+  #sel{position:fixed;display:none;border:2px solid var(--a);box-shadow:0 0 0 9999px hsl(calc(var(--h) + 29) calc(67% * var(--sf)) calc(4.7% * var(--lf)) / .55),0 0 30px var(--a);border-radius:4px}
   #sel::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 33.2%,rgba(255,255,255,.18) 33.3% 33.4%,transparent 33.5% 66.5%,rgba(255,255,255,.18) 66.6% 66.7%,transparent 66.8%),repeating-linear-gradient(0deg,transparent 0 33.2%,rgba(255,255,255,.18) 33.3% 33.4%,transparent 33.5% 66.5%,rgba(255,255,255,.18) 66.6% 66.7%,transparent 66.8%)}
   #size{position:fixed;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.75);color:#fff;font-size:13px;display:none;pointer-events:none}
-  #help{position:fixed;left:50%;top:40px;transform:translateX(-50%);padding:12px 22px;border-radius:14px;background:rgba(15,10,35,.85);color:#fff;font-size:15px;border:1px solid rgba(255,255,255,.15);animation:drop .5s cubic-bezier(.2,1.4,.4,1)}
+  #help{position:fixed;left:50%;top:40px;transform:translateX(-50%);padding:12px 22px;border-radius:14px;background:hsl(calc(var(--h) + 33) calc(56% * var(--sf)) calc(8.8% * var(--lf)) / .85);color:#fff;font-size:15px;border:1px solid rgba(255,255,255,.15);animation:drop .5s cubic-bezier(.2,1.4,.4,1)}
   @keyframes drop{from{transform:translate(-50%,-40px);opacity:0}}
   kbd{background:rgba(255,255,255,.15);padding:1px 7px;border-radius:5px}
 </style></head>
@@ -16,7 +16,7 @@
 <div id="help">Drag to select an area • <kbd>Enter</kbd> full screen • <kbd>Esc</kbd> cancel</div>
 <script>
   const q = new URLSearchParams(location.search);
-  document.documentElement.style.setProperty('--a', q.get('accent') || '#2f8cff');
+  
   const sel = document.getElementById('sel'), size = document.getElementById('size'), shade = document.getElementById('shade');
   let start = null, rect = null;
   window.addEventListener('mousedown', (e) => { start = { x: e.clientX, y: e.clientY }; sel.style.display = 'block'; shade.style.background = 'transparent'; document.getElementById('help').style.display = 'none'; });
