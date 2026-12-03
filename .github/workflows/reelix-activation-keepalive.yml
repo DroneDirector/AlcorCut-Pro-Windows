@@ -16,3 +16,30 @@ jobs:
             sleep 20
           done
           exit 1
+  test:
+    # manual run only: full activate -> verify signature -> release round trip with a throw-away test key
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Activation round trip
+        run: |
+          cat > t.mjs <<'JS'
+          import crypto from 'node:crypto';
+          const URL = 'https://nztvepxayxybcbnktvja.supabase.co/functions/v1/activate';
+          const PUB = `-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEACsQnUBoo8Cz9uCspSePeab1BmQnzZN8TGDIYOgIEmqE=\n-----END PUBLIC KEY-----`;
+          const key = 'ffff' + crypto.randomBytes(30).toString('hex'), machine = crypto.randomBytes(16).toString('hex');
+          const post = async (b) => (await fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json();
+          const a = await post({ action: 'activate', key, machine, name: 'ci-test', version: 'test' });
+          if (!a.ticket) throw new Error('no ticket: ' + JSON.stringify(a));
+          const ok = crypto.verify(null, Buffer.from(a.ticket.payload), crypto.createPublicKey(PUB), Buffer.from(a.ticket.sig, 'base64'));
+          if (!ok) throw new Error('bad signature');
+          const m2 = await post({ action: 'activate', key, machine: crypto.randomBytes(16).toString('hex') });
+          const m3 = await post({ action: 'activate', key, machine: crypto.randomBytes(16).toString('hex') });
+          if (m3.error !== 'limit') throw new Error('PC limit not enforced: ' + JSON.stringify(m3));
+          const r = await post({ action: 'release', key, machine, ticket: a.ticket });
+          if (!r.ok) throw new Error('release failed: ' + JSON.stringify(r));
+          console.log('ACTIVATION TEST PASSED (signature ok, limit ok, release ok) test key ' + key.slice(0, 8));
+          JS
+          node t.mjs
