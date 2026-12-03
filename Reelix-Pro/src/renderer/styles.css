@@ -12,6 +12,7 @@
   --tx:#15132b; --tx2:rgba(21,19,43,.64); --tx3:rgba(21,19,43,.4); --shadow:0 18px 40px rgba(60,50,120,.14); --blob-op:.32;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);overflow:hidden;font-size:14px;transition:background .5s,color .5s}
 button{font:inherit;color:inherit}
 svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
