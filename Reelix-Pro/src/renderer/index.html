@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data: blob:; media-src 'self' file: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Reelix Pro</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="aurora"><i></i><i></i><i></i><i></i></div>
+
+<header class="titlebar">
+  <div class="brand"><img src="icon.png" alt=""><b>Reelix</b><span>Pro</span></div>
+  <div class="tb-status" id="tbStatus"></div>
+  <div class="tb-btns">
+    <button data-win="min" title="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+    <button data-win="max" title="Maximize"><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7"/></svg></button>
+    <button data-win="close" class="x" title="Close to tray"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+  </div>
+</header>
+
+<nav class="side">
+  <div class="nav-ind" id="navInd"></div>
+  <button class="nav active" data-page="home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" class="f"/></svg><span>Capture</span></button>
+  <button class="nav" data-page="video"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Video</span></button>
+  <button class="nav" data-page="image"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg><span>Screenshots</span></button>
+  <button class="nav" data-page="watermark"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/></svg><span>Watermark</span></button>
+  <button class="nav" data-page="storage"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span>Storage</span></button>
+  <button class="nav" data-page="gallery"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Gallery</span></button>
+  <button class="nav" data-page="general"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Settings</span></button>
+  <button class="nav" data-page="update"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg><span>Updates</span><em class="badge" id="updBadge" hidden>1</em></button>
+  <div class="side-foot" id="ver">v1.0.0</div>
+</nav>
+
+<main id="pages">
+  <!-- HOME -->
+  <section class="page active" data-page="home">
+    <div class="hero">
+      <div class="hero-left">
+        <h1>Capture <span class="grad">everything.</span></h1>
+        <p class="sub">Up to 5.1K recording, custom bitrate, auto-watermarks. Press <kbd id="hkRec">F9</kbd> anywhere to start.</p>
+        <div class="chips" id="chips"></div>
+        <div class="row gap">
+          <button class="btn ghost" id="btnRegionRec"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>Record region</button>
+          <button class="btn ghost" id="btnShot"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Screenshot <kbd id="hkShot">F8</kbd></button>
+          <button class="btn ghost" id="btnRegionShot"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="2.5"/></svg>Region shot</button>
+        </div>
+      </div>
+      <div class="rec-wrap">
+        <div class="rec-orbit"></div><div class="rec-orbit o2"></div>
+        <button class="rec-btn" id="recBtn"><span class="rec-core"></span></button>
+        <div class="rec-label" id="recLabel">Start recording</div>
+        <div class="rec-time" id="recTime">00:00:00</div>
+        <button class="btn small ghost" id="pauseBtn" hidden>Pause</button>
+      </div>
+    </div>
+    <div class="grid3">
+      <div class="card stat"><div class="k">Output</div><div class="v" id="stRes">Native</div><div class="s" id="stRes2"></div></div>
+      <div class="card stat"><div class="k">Bitrate</div><div class="v" id="stBr">60 Mbps</div><div class="s" id="stBr2"></div><canvas class="spark" id="spark"></canvas></div>
+      <div class="card stat"><div class="k">Free space</div><div class="v" id="stDisk">–</div><div class="s" id="stDisk2"></div><div class="meter"><i id="diskBar"></i></div></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Latest captures</h3><button class="link" data-goto="gallery">See all →</button></div>
+      <div class="strip" id="strip"></div>
+    </div>
+  </section>
+
+  <!-- VIDEO -->
+  <section class="page" data-page="video">
+    <h2>Video recording</h2>
+    <div class="card">
+      <h3>Source</h3>
+      <div class="seg" id="targetSeg"><button data-v="display">🖥 Display</button><button data-v="all">🖥🖥 All displays</button><button data-v="window">🗔 Window</button></div>
+      <div class="row gap mt" id="windowRow"><label class="field wide">Window<select data-bind="video.windowTitle" id="windowSel"></select></label><button class="btn ghost" id="refreshWin">Refresh</button></div>
+    </div>
+    <div class="card">
+      <h3>Resolution</h3>
+      <div class="tiles" id="resTiles"></div>
+      <div class="row gap mt">
+        <label class="field">Scale mode<select data-bind="video.scaleMode"><option value="fit">Fit (letterbox)</option><option value="fill">Fill (crop)</option><option value="stretch">Stretch</option></select></label>
+        <label class="field">Display<select data-bind="video.display" id="displaySel"></select></label>
+        <label class="field">Frame rate<select data-bind="video.fps" data-num><option>24</option><option>25</option><option>30</option><option>48</option><option>50</option><option>60</option><option>90</option><option>120</option><option>144</option></select></label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Bitrate</h3><div class="big-val"><b id="brVal">60</b> Mbps</div></div>
+      <input type="range" class="slider" min="1" max="400" step="1" data-bind="video.bitrate" data-num id="brSlider">
+      <div class="presets" id="brPresets">
+        <button data-br="8">8 · Light</button><button data-br="20">20 · Stream</button><button data-br="50">50 · High</button>
+        <button data-br="100">100 · 4K</button><button data-br="150">150 · 5.1K</button><button data-br="250">250 · Master</button>
+      </div>
+      <div class="row gap mt">
+        <label class="field">Rate control<select data-bind="video.rateControl"><option value="vbr">VBR (variable)</option><option value="cbr">CBR (constant)</option></select></label>
+        <label class="field">Estimated size<input readonly id="sizeEst"></label>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Encoder</h3>
+      <div class="row gap">
+        <label class="field">Codec<select data-bind="video.codec"><option value="h264">H.264 / AVC</option><option value="hevc">H.265 / HEVC</option><option value="av1">AV1</option></select></label>
+        <label class="field">Acceleration<select data-bind="video.accel" id="accelSel"></select></label>
+        <label class="field">Quality preset<select data-bind="video.quality"><option value="balanced">Balanced</option><option value="max">Maximum quality</option></select></label>
+        <label class="field">Container<select data-bind="video.container"><option value="mp4">MP4</option><option value="mkv">MKV (crash-safe)</option><option value="mov">MOV</option></select></label>
+      </div>
+      <div class="gpu-row" id="gpuRow"></div>
+      <p class="hint" id="encHint"></p>
+    </div>
+    <div class="card">
+      <h3>Capture & audio</h3>
+      <div class="row gap">
+        <label class="field">Capture engine<select data-bind="video.engine"><option value="ddagrab">Desktop Duplication (fast, GPU)</option><option value="gdigrab">GDI (max compatibility)</option></select></label>
+        <label class="field">Countdown length<select data-bind="video.countdown" data-num><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option></select></label>
+        <label class="field">Audio bitrate<select data-bind="video.audioBitrate" data-num><option>128</option><option>192</option><option>256</option><option>320</option></select></label>
+      </div>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" data-bind="video.systemAudio"><i></i>System audio</label>
+        <label class="tg"><input type="checkbox" data-bind="video.mic"><i></i>Microphone</label>
+        <label class="tg"><input type="checkbox" data-bind="video.cursor"><i></i>Show cursor</label>
+        <label class="tg"><input type="checkbox" data-bind="video.countdownEnabled"><i></i>Countdown before recording</label>
+        <label class="tg"><input type="checkbox" data-bind="video.showHud"><i></i>Floating recording HUD</label>
+      </div>
+      <div class="row gap mt"><label class="field">Auto-stop after<select data-bind="video.maxMinutes" data-num><option value="0">Never</option><option value="1">1 min</option><option value="5">5 min</option><option value="10">10 min</option><option value="30">30 min</option><option value="60">1 hour</option><option value="120">2 hours</option></select></label></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Webcam overlay</h3><label class="tg"><input type="checkbox" data-bind="webcam.enabled"><i></i>Enabled</label></div>
+      <div class="row gap">
+        <label class="field wide">Camera<select data-bind="webcam.device" id="camSel"></select></label>
+        <label class="field">Shape<select data-bind="webcam.shape"><option value="rounded">Rectangle</option><option value="circle">Circle</option></select></label>
+        <label class="field">Size<input type="range" class="slider" min="8" max="45" data-bind="webcam.size" data-num></label>
+      </div>
+      <div class="row gap mt"><div><span class="lbl">Position</span><div class="pos-grid corners" id="camPos" data-key="webcam.position"></div></div>
+        <div class="toggles"><label class="tg"><input type="checkbox" data-bind="webcam.mirror"><i></i>Mirror</label></div></div>
+    </div>
+    <div class="card replay-card">
+      <div class="card-h"><h3>Instant replay <span class="live" id="replayLive" hidden>● BUFFERING</span></h3><label class="tg"><input type="checkbox" data-bind="replay.enabled"><i></i>Enabled</label></div>
+      <p class="hint">Keeps the last moments in a rolling buffer — press <kbd id="hkReplay">Alt+F10</kbd> to save them after something cool happens. Video only.</p>
+      <div class="row gap"><label class="field">Length<select data-bind="replay.seconds" data-num><option value="15">15 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option></select></label>
+        <button class="btn" id="saveReplayBtn">Save replay now</button></div>
+    </div>
+  </section>
+
+  <!-- IMAGE -->
+  <section class="page" data-page="image">
+    <h2>Screenshots</h2>
+    <div class="card">
+      <h3>File format</h3>
+      <div class="tiles fmt" id="fmtTiles"></div>
+      <div class="mt" id="qualityBox">
+        <div class="card-h"><span class="lbl">Quality</span><div class="big-val"><b id="qVal">92</b></div></div>
+        <input type="range" class="slider" min="1" max="100" data-bind="image.quality" data-num>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Behaviour</h3>
+      <div class="row gap">
+        <label class="field">Delay<select data-bind="image.delay" data-num><option value="0">Instant</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option></select></label>
+      </div>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" data-bind="image.copyToClipboard"><i></i>Copy to clipboard</label>
+        <label class="tg"><input type="checkbox" data-bind="image.cursor"><i></i>Include cursor</label>
+      </div>
+    </div>
+  </section>
+
+  <!-- WATERMARK -->
+  <section class="page" data-page="watermark">
+    <div class="card-h"><h2>Automatic watermark</h2><label class="tg big"><input type="checkbox" data-bind="watermark.enabled"><i></i>Enabled</label></div>
+    <div class="wm-layout">
+      <div class="wm-preview card" id="wmPreview">
+        <div class="wm-scene"><div class="sun"></div><div class="mtn m1"></div><div class="mtn m2"></div><div class="sea"></div></div>
+        <div class="wm-text" id="wmText"></div>
+        <img class="wm-logo" id="wmLogo" alt="">
+        <div class="wm-off" id="wmOff">Watermark is off</div>
+      </div>
+      <div class="card wm-controls">
+        <div class="seg" id="wmType"><button data-v="text">Text</button><button data-v="image">Logo</button><button data-v="both">Both</button></div>
+        <div class="toggles">
+          <label class="tg"><input type="checkbox" data-bind="watermark.applyImages"><i></i>On screenshots</label>
+          <label class="tg"><input type="checkbox" data-bind="watermark.applyVideos"><i></i>On videos</label>
+        </div>
+        <div class="wm-text-opts">
+          <label class="field wide">Text<input data-bind="watermark.text" placeholder="© Your name"></label>
+          <div class="row gap">
+            <label class="field">Color<input type="color" data-bind="watermark.color"></label>
+            <label class="field">Size<input type="range" class="slider" min="1" max="10" step="0.5" data-bind="watermark.fontSize" data-num></label>
+          </div>
+          <div class="toggles">
+            <label class="tg"><input type="checkbox" data-bind="watermark.timestamp"><i></i>Date/time stamp</label>
+            <label class="tg"><input type="checkbox" data-bind="watermark.shadow"><i></i>Shadow</label>
+            <label class="tg"><input type="checkbox" data-bind="watermark.box"><i></i>Backdrop</label>
+          </div>
+        </div>
+        <div class="wm-img-opts">
+          <div class="row gap"><button class="btn ghost" id="pickLogo">Choose logo…</button><span class="path" id="logoPath">No logo selected</span></div>
+          <label class="field wide">Logo size<input type="range" class="slider" min="3" max="40" data-bind="watermark.imageScale" data-num></label>
+        </div>
+        <label class="field wide">Opacity<input type="range" class="slider" min="0.1" max="1" step="0.05" data-bind="watermark.opacity" data-num></label>
+        <label class="field wide">Margin<input type="range" class="slider" min="0" max="10" step="0.5" data-bind="watermark.margin" data-num></label>
+        <div class="row gap">
+          <div><span class="lbl" id="posLbl">Position</span><div class="pos-grid" id="posGrid" data-key="position"></div></div>
+          <div class="text-pos"><span class="lbl">Text position</span><div class="pos-grid" id="posGrid2" data-key="textPosition"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STORAGE -->
+  <section class="page" data-page="storage">
+    <h2>Storage</h2>
+    <div class="card folder">
+      <div class="f-ico v"></div>
+      <div class="f-body"><h3>Videos</h3><div class="path" id="vDir"></div><div class="meter"><i id="vBar"></i></div><div class="s" id="vFree"></div></div>
+      <div class="col"><button class="btn" data-pick="videoDir">Change…</button><button class="btn ghost" data-open="videoDir">Open</button></div>
+    </div>
+    <div class="card folder">
+      <div class="f-ico i"></div>
+      <div class="f-body"><h3>Screenshots</h3><div class="path" id="iDir"></div><div class="meter"><i id="iBar"></i></div><div class="s" id="iFree"></div></div>
+      <div class="col"><button class="btn" data-pick="imageDir">Change…</button><button class="btn ghost" data-open="imageDir">Open</button></div>
+    </div>
+    <div class="card">
+      <h3>File naming</h3>
+      <label class="field wide">Name template<input data-bind="storage.nameTemplate"></label>
+      <p class="hint">Tokens: <code>{date}</code> <code>{time}</code> <code>{type}</code> <code>{res}</code> — preview: <b id="namePrev"></b></p>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="storage.sortByDate"><i></i>Sort into monthly sub-folders</label></div>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section class="page" data-page="gallery">
+    <div class="card-h"><h2>Gallery</h2>
+      <div class="seg" id="galFilter"><button data-v="all" class="on">All</button><button data-v="video">Videos</button><button data-v="image">Images</button></div>
+    </div>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <!-- GENERAL -->
+  <section class="page" data-page="general">
+    <h2>Settings</h2>
+    <div class="card">
+      <h3>Hotkeys</h3>
+      <div class="hk-list">
+        <div class="hk"><span>Start / stop recording</span><button class="hk-btn" data-hk="record"></button></div>
+        <div class="hk"><span>Pause / resume</span><button class="hk-btn" data-hk="pause"></button></div>
+        <div class="hk"><span>Screenshot</span><button class="hk-btn" data-hk="screenshot"></button></div>
+        <div class="hk"><span>Region screenshot</span><button class="hk-btn" data-hk="region"></button></div>
+        <div class="hk"><span>Save instant replay</span><button class="hk-btn" data-hk="replay"></button></div>
+      </div>
+      <p class="hint">Click a hotkey, then press the new key or combination (e.g. Ctrl+Shift+R, Alt+F9). Esc cancels, Backspace clears.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Controller hotkeys</h3><label class="tg"><input type="checkbox" data-bind="gamepad.enabled"><i></i>Enabled</label></div>
+      <div class="pad-status" id="padStatus">No controller detected — press any button on it.</div>
+      <div class="hk-list">
+        <div class="hk"><span>Start / stop recording</span><button class="hk-btn pad" data-pad="record"></button></div>
+        <div class="hk"><span>Pause / resume</span><button class="hk-btn pad" data-pad="pause"></button></div>
+        <div class="hk"><span>Screenshot</span><button class="hk-btn pad" data-pad="screenshot"></button></div>
+        <div class="hk"><span>Region screenshot</span><button class="hk-btn pad" data-pad="region"></button></div>
+        <div class="hk"><span>Save instant replay</span><button class="hk-btn pad" data-pad="replay"></button></div>
+      </div>
+      <p class="hint">Click a slot, then hold the controller buttons you want (1–4 buttons) and release. Works with Xbox, PlayStation and most PC controllers, even while a game is focused.</p>
+    </div>
+    <div class="card">
+      <h3>Appearance</h3>
+      <div class="seg" id="themeSeg"><button data-v="dark">🌙 Dark</button><button data-v="light">☀️ Light</button><button data-v="system">🖥 System</button></div>
+    </div>
+    <div class="card">
+      <h3>Behaviour</h3>
+      <div class="toggles col">
+        <label class="tg"><input type="checkbox" data-bind="general.hideFromCapture"><i></i>Hide Reelix's window from recordings &amp; screenshots</label>
+        <label class="tg"><input type="checkbox" data-bind="general.minimizeOnRecord"><i></i>Minimize when recording starts</label>
+        <label class="tg"><input type="checkbox" data-bind="general.sounds"><i></i>Shutter &amp; start/stop sounds</label>
+        <label class="tg"><input type="checkbox" data-bind="general.notifications"><i></i>Windows notifications</label>
+        <label class="tg"><input type="checkbox" data-bind="general.startWithWindows"><i></i>Start with Windows (opens quietly in the tray)</label>
+        <label class="tg"><input type="checkbox" data-bind="general.minimizeToTray"><i></i>Minimize to system tray instead of taskbar</label>
+        <label class="tg"><input type="checkbox" data-bind="general.closeToTray"><i></i>Keep running in tray when closed</label>
+        <label class="tg"><input type="checkbox" data-bind="general.startMinimized"><i></i>Always start minimized to tray</label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>License</h3><span class="lic-badge" id="licBadge">Activated</span></div>
+      <p class="s" id="licInfo"></p>
+      <div class="row gap mt"><button class="btn ghost danger" id="deactBtn">Deactivate this PC</button></div>
+    </div>
+    <div class="card">
+      <h3>Accent</h3>
+      <div class="swatches" id="swatches"></div>
+      <div class="row gap mt"><button class="btn ghost danger" id="resetBtn">Reset all settings</button></div>
+    </div>
+  </section>
+
+  <!-- UPDATE -->
+  <section class="page" data-page="update">
+    <h2>Updates</h2>
+    <div class="card upd">
+      <div class="upd-orb" id="updOrb"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg></div>
+      <div class="upd-body">
+        <h3 id="updTitle">You're on version <span id="curVer"></span></h3>
+        <p class="sub" id="updSub">Delta updates download only the changed blocks of the app — usually a fraction of a full installer.</p>
+        <div class="progress" id="updProg" hidden><i id="updBar"></i></div>
+        <div class="s" id="updStats"></div>
+        <div class="notes" id="updNotes" hidden></div>
+        <div class="row gap mt">
+          <button class="btn" id="updCheck">Check for updates</button>
+          <button class="btn" id="updDl" hidden>Download update</button>
+          <button class="btn glow" id="updInstall" hidden>Restart &amp; install</button>
+        </div>
+      </div>
+    </div>
+    <div class="card"><div class="toggles"><label class="tg"><input type="checkbox" data-bind="general.autoUpdate"><i></i>Check for updates automatically on start</label></div></div>
+  </section>
+</main>
+
+<div class="modal" id="viewer" hidden>
+  <div class="modal-box">
+    <div class="modal-h"><b id="vTitle"></b><button class="icon-x" data-close>✕</button></div>
+    <div class="modal-media" id="vMedia"></div>
+    <div class="trim" id="trimBox" hidden>
+      <div class="trim-bar"><div class="trim-sel" id="trimSel"></div><input type="range" id="trimA" min="0" max="1000" value="0"><input type="range" id="trimB" min="0" max="1000" value="1000"></div>
+      <div class="row gap"><span class="s" id="trimInfo"></span></div>
+    </div>
+    <div class="row gap modal-actions" id="vActions"></div>
+  </div>
+</div>
+<div class="modal" id="editor" hidden>
+  <div class="modal-box wide">
+    <div class="modal-h"><b>Annotate</b>
+      <div class="ed-tools" id="edTools">
+        <button data-t="pen" class="on" title="Pen">✎</button><button data-t="arrow" title="Arrow">➜</button><button data-t="rect" title="Rectangle">▭</button>
+        <button data-t="ellipse" title="Ellipse">◯</button><button data-t="hl" title="Highlighter">▬</button><button data-t="text" title="Text">T</button>
+        <button data-t="blur" title="Pixelate / hide">▦</button><button data-t="crop" title="Crop">⛶</button>
+        <input type="color" id="edColor" value="#ff3b63"><input type="range" id="edSize" min="2" max="24" value="5">
+        <button id="edUndo" title="Undo">↶</button>
+      </div>
+      <button class="icon-x" data-close>✕</button></div>
+    <div class="ed-stage"><canvas id="edCanvas"></canvas></div>
+    <div class="row gap modal-actions"><button class="btn ghost" data-close>Cancel</button><button class="btn glow" id="edSave">Save as new PNG</button></div>
+  </div>
+</div>
+<div class="activate" id="activate" hidden>
+  <div class="act-box">
+    <div class="act-logo"><img src="icon.png" alt=""><div class="act-ring"></div></div>
+    <h1>Activate <span class="grad">Reelix Pro</span></h1>
+    <p class="sub">Enter the installation key you received with your purchase.</p>
+    <div class="act-field" id="actField">
+      <input id="actKey" spellcheck="false" autocomplete="off" maxlength="40" placeholder="RLX-XXXXX-XXXXX-XXXXX-XXXXX">
+    </div>
+    <div class="act-msg" id="actMsg"></div>
+    <button class="btn glow act-btn" id="actBtn">Activate</button>
+    <p class="hint">The key is checked on this PC, so no internet connection is needed.</p>
+  </div>
+</div>
+<div class="toasts" id="toasts"></div>
+<div class="flash" id="flash"></div>
+<script src="app.js"></script>
+</body></html>

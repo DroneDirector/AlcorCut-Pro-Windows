@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'">
+</head><body style="margin:0;background:transparent">
+<script>
+  // Polls every connected controller (Xbox, PlayStation, generic XInput/DirectInput) and fires
+  // an action when its full button combo becomes pressed. Also streams raw input for the binding UI.
+  let cfg = { enabled: false };
+  const was = {};
+  reelix.on('pad-config', (c) => { cfg = c || {}; });
+  let lastSent = '';
+  function loop() {
+    const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+    const pressed = new Set();
+    for (const p of pads) p.buttons.forEach((b, i) => { if (b.pressed || b.value > 0.6) pressed.add(i); });
+    const key = [...pressed].sort((a, b) => a - b).join(',') + '|' + pads.map((p) => p.id).join(';');
+    if (key !== lastSent) { lastSent = key; reelix.padInput({ pressed: [...pressed], pads: pads.map((p) => p.id) }); }
+    if (cfg.enabled) {
+      for (const a of ['record', 'pause', 'screenshot', 'region', 'replay']) {
+        const combo = cfg[a] || [];
+        const on = combo.length > 0 && combo.every((b) => pressed.has(b));
+        if (on && !was[a]) reelix.padAction(a);
+        was[a] = on;
+      }
+    }
+    setTimeout(loop, 16);
+  }
+  loop();
+</script>
+</body></html>

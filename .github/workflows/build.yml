@@ -3,6 +3,7 @@ name: Build Windows installer
 on:
   push:
     branches: [ main ]
+    paths-ignore: [ 'Reelix-Pro/**', '.github/workflows/reelix-pro.yml' ]
   workflow_dispatch:
     inputs:
       publish:

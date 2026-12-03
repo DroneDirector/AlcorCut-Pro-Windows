@@ -24,3 +24,8 @@ Windows-only parts are in `windows/` and `Main.kt`.
 ## Licences
 
 All third-party parts are free for commercial use; credits are listed in the app under Licences and in `src/main/resources/licenses`.
+
+## Other apps in this repository
+
+- [`Reelix-Pro/`](Reelix-Pro): Reelix Pro, a screen recorder and screenshot app for Windows (Electron + FFmpeg).
+  It's built by its own workflow (`reelix-pro.yml`) and released as `reelix-pro-v*`. Pushes that only touch `Reelix-Pro/` don't trigger the AlcorCut build.

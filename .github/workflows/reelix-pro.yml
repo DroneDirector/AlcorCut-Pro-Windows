@@ -1,0 +1,78 @@
+name: Reelix Pro - build and publish
+
+# Builds the Reelix Pro installer on Windows whenever something in Reelix-Pro/ changes.
+# A new version is published only when the version in Reelix-Pro/package.json is new,
+# so many changes can be collected and released together.
+#
+# Update channel: the release "reelix-pro-latest" holds latest.yml, the newest installer and
+# the blockmaps of every version, which the app uses for delta (differential) updates.
+#
+# Code signing switches on automatically once these repository secrets exist:
+#   WIN_CSC_LINK          base64 of the .pfx certificate (or a https link to it)
+#   WIN_CSC_KEY_PASSWORD  its password
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'Reelix-Pro/**', '.github/workflows/reelix-pro.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reelix-pro
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Reelix-Pro
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Reelix-Pro/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Build installer
+        env:
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: npx electron-builder --win nsis --x64 --publish never -c.win.signAndEditExecutable=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Reelix-Pro-installer
+          path: |
+            Reelix-Pro/dist/*.exe
+            Reelix-Pro/dist/*.blockmap
+            Reelix-Pro/dist/latest.yml
+      - name: Publish release + update channel
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          V=$(node -p "require('./package.json').version")
+          TAG="reelix-pro-v$V"
+          EXE="dist/Reelix-Pro-Setup-$V.exe"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Reelix Pro $V is already published - bump the version in Reelix-Pro/package.json to release."
+            exit 0
+          fi
+          gh release create "$TAG" "$EXE" "$EXE.blockmap" dist/latest.yml \
+            --title "Reelix Pro $V" --notes "Reelix Pro $V for Windows. Download Reelix-Pro-Setup-$V.exe to install." --latest=false
+          if ! gh release view reelix-pro-latest >/dev/null 2>&1; then
+            gh release create reelix-pro-latest --title "Reelix Pro - update channel" \
+              --notes "Used by Reelix Pro's in-app updater. Download installers from the reelix-pro-v* releases." --latest=false
+          fi
+          gh release upload reelix-pro-latest "$EXE" "$EXE.blockmap" dist/latest.yml --clobber
+          # keep every blockmap (needed for delta updates) but only the newest full installer
+          for a in $(gh release view reelix-pro-latest --json assets -q '.assets[].name'); do
+            case "$a" in
+              Reelix-Pro-Setup-*.exe) [ "$a" != "Reelix-Pro-Setup-$V.exe" ] && gh release delete-asset reelix-pro-latest "$a" -y || true ;;
+            esac
+          done
