@@ -401,3 +401,4 @@ body.recording .rec-waves i:nth-child(3){animation-delay:1.6s}
 .rec-btn::before{left:26%;right:26%;top:6%;height:26%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));z-index:3}
 .rec-core{inset:46px;background:radial-gradient(circle at 40% 35%,#ffffff 0%,#f2f9ff 55%,#bfe3ff 100%)}
 body.recording .rec-core{inset:47px;border-radius:12px}
+body.recording .rec-core{background:radial-gradient(circle at 40% 35%,#ffffff 0%,#f2f9ff 60%,#cfeaff 100%);box-shadow:0 0 22px #fff,0 0 50px #38e1ff}
