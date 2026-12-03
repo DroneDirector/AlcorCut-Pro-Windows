@@ -33,6 +33,19 @@ contextBridge.exposeInMainWorld('reelix', {
   desktopSources: invoke('desktop-sources'),
   studioGet: invoke('studio-get'),
   studioSave: invoke('studio-save'),
+  widgetOpen: invoke('widget-open'),
+  widgetClose: invoke('widget-close'),
+  widgetResize: invoke('widget-resize'),
+  widgetReload: invoke('widget-reload'),
+  widgetUpdate: invoke('widget-update'),
+  widgetInteract: invoke('widget-interact'),
+  projectList: invoke('project-list'),
+  projectCreate: invoke('project-create'),
+  projectSwitch: invoke('project-switch'),
+  projectRename: invoke('project-rename'),
+  projectDelete: invoke('project-delete'),
+  projectExport: invoke('project-export'),
+  projectImport: invoke('project-import'),
   pickMedia: invoke('pick-media'),
   streamPlan: invoke('stream-plan'),
   netTest: invoke('net-test'),
@@ -88,7 +101,7 @@ contextBridge.exposeInMainWorld('reelix', {
   padInput: (d) => ipcRenderer.send('pad-input', d),
   on: (ch, fn) => {
     const allowed = ['captured', 'toast', 'rec-state', 'rec-tick', 'update', 'encoders', 'log', 'win-state', 'audio-stop',
-      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation', 'ocr-result', 'window-shot', 'timelapse', 'fb-progress', 'audio-rotate', 'audio-start', 'stream-stats', 'stream-ended', 'studio-action', 'window-mode'];
+      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation', 'ocr-result', 'window-shot', 'timelapse', 'fb-progress', 'audio-rotate', 'audio-start', 'stream-stats', 'stream-ended', 'studio-action', 'window-mode', 'widget-frame', 'widget-error'];
     if (allowed.includes(ch)) ipcRenderer.on(ch, (_e, d) => fn(d));
   }
 });

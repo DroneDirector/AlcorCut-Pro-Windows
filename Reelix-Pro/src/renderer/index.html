@@ -141,6 +141,14 @@
       </div>
       <div class="row gap mt"><div><span class="lbl">Position</span><div class="pos-grid corners" id="camPos" data-key="webcam.position"></div></div>
         <div class="toggles"><label class="tg"><input type="checkbox" data-bind="webcam.mirror"><i></i>Mirror</label></div></div>
+      <div class="card-h mt"><span class="lbl">More cameras (optional)</span><button class="link" id="addCam">+ Add camera</button></div>
+      <div id="extraCams" class="extra-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Microphones</h3><span class="s">Turn on "Microphone" above to record them</span></div>
+      <div class="row gap"><label class="field wide">Main microphone<select data-bind="video.micDevice" id="micSel"></select></label></div>
+      <div class="card-h mt"><span class="lbl">More microphones (optional, mixed together)</span><button class="link" id="addMic">+ Add microphone</button></div>
+      <div id="extraMics" class="extra-list"></div>
     </div>
     <div class="card">
       <div class="card-h"><h3>Performance overlay</h3><div class="seg" id="perfSeg"><button data-v="off">Off</button><button data-v="on">On</button></div></div>
@@ -257,6 +265,16 @@
   <section class="page" data-page="live">
     <div class="live-top">
       <h2>Live studio</h2>
+      <div class="proj-bar" title="Each project remembers its own scenes, layers, graphics, audio mixer, devices, destinations and quality">
+        <span class="lbl">Project</span>
+        <select id="projSel"></select>
+        <button class="btn ghost sm" id="projNew" title="New project with an empty layout">New</button>
+        <button class="btn ghost sm" id="projDup" title="Copy this project">Duplicate</button>
+        <button class="btn ghost sm" id="projRen" title="Rename this project">Rename</button>
+        <button class="btn ghost sm" id="projDel" title="Delete a project">Delete</button>
+        <button class="btn ghost sm" id="projExp" title="Save this project to a file (stream keys are left out)">Export</button>
+        <button class="btn ghost sm" id="projImp" title="Load a project from a file">Import</button>
+      </div>
       <div class="live-status" id="liveStatus"><i></i><span>Offline</span></div>
       <div class="live-dest" id="liveDest"></div>
       <button class="btn" id="goLive">Go live</button>
@@ -275,7 +293,7 @@
       </div>
       <aside class="card live-col">
         <div class="card-h"><h3>Sources</h3>
-          <select id="addSource" class="mini-sel"><option value="">+ Add source…</option><option value="display">Screen / monitor</option><option value="window">Window</option><option value="camera">Camera</option><option value="image">Image</option><option value="media">Video file</option><option value="text">Text</option><option value="color">Colour / gradient</option></select>
+          <select id="addSource" class="mini-sel"><option value="">+ Add source…</option><option value="display">Screen / monitor</option><option value="window">Window</option><option value="camera">Camera</option><option value="image">Image</option><option value="media">Video file</option><option value="text">Text</option><option value="widget">Widget (chat, alerts, web page)</option><option value="color">Colour / gradient</option></select>
         </div>
         <div id="layerList" class="live-list"></div>
         <div id="props" class="props"></div>
@@ -419,6 +437,7 @@
     </div>
     <div class="card live-settings">
       <h3>Live stream</h3>
+      <p class="s">These settings belong to the live project <b id="liveProjName"></b>. Switch project on the Live page; each project remembers its own.</p>
       <div class="sub-h">Devices</div>
       <div class="row gap">
         <label class="field">Camera<select data-bind="live.camera" id="lsCam"></select></label>

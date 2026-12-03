@@ -2,7 +2,7 @@
 // The studio (renderer) composes the scene and sends a high-bitrate intermediate stream (Matroska, H.264 + Opus)
 // to FFmpeg here, which encodes one output per destination with that platform's own limits and pushes it over RTMP(S).
 'use strict';
-const { ipcMain, desktopCapturer, dialog, app } = require('electron');
+const { ipcMain, desktopCapturer, dialog, app, BrowserWindow, shell } = require('electron');
 const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -89,13 +89,166 @@ function start(cfg, settings) {
 }
 function stop() { if (!ff) return; ff.stopping = true; try { ff.stdin.end(); } catch (_) {} setTimeout(() => { if (ff) try { ff.kill(); } catch (_) {} }, 6000); }
 
+// ---------------- live stream projects (like OBS scene collections + profiles) ----------------
+// Each project keeps its own studio document (scenes, layers, graphics, mixer) AND its own live settings
+// (canvas, devices, filters, destinations, quality). The active project's live settings live in settings.live;
+// they are written back into the project file whenever you switch away.
+const projects = (() => {
+  let ctx, dir, idxFile, idx;
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const file = (id) => path.join(dir, id + '.json');
+  const writeIdx = () => fs.writeFileSync(idxFile, JSON.stringify(idx, null, 2));
+  const read = (id) => { try { return JSON.parse(fs.readFileSync(file(id), 'utf8')); } catch (_) { return { studio: null, live: null }; } };
+  const write = (id, p) => fs.writeFileSync(file(id), JSON.stringify({ studio: p.studio || null, live: ctx.sealLive(p.live || ctx.settings().live) }));
+  const entry = (id) => idx.list.find((p) => p.id === id);
+  const touch = (id) => { const e = entry(id); if (e) { e.updated = Date.now(); writeIdx(); } };
+  const uniqueName = (n) => { let name = String(n || 'Project').trim().slice(0, 60) || 'Project', i = 2; const base = name; while (idx.list.some((p) => p.name.toLowerCase() === name.toLowerCase())) name = `${base} (${i++})`; return name; };
+  const list = () => ({ active: idx.active, list: idx.list.map((p) => ({ ...p })) });
+  function storeActiveLive() { const p = read(idx.active); p.live = ctx.settings().live; write(idx.active, p); }
+  function activate(id) {
+    const p = read(id);
+    const settings = ctx.setLive(p.live ? ctx.unsealLive(p.live) : ctx.settings().live);
+    idx.active = id; touch(id);
+    return { ...list(), settings, studio: p.studio };
+  }
+  function init(c) {
+    ctx = c; dir = path.join(app.getPath('userData'), 'live-projects'); idxFile = path.join(dir, 'projects.json');
+    fs.mkdirSync(dir, { recursive: true });
+    try { idx = JSON.parse(fs.readFileSync(idxFile, 'utf8')); } catch (_) { idx = null; }
+    if (!idx || !Array.isArray(idx.list) || !idx.list.length) {
+      // first run (or upgrade from 1.0.0): turn the single studio into the first project
+      let studio = null; const old = path.join(app.getPath('userData'), 'studio.json');
+      try { studio = JSON.parse(fs.readFileSync(old, 'utf8')); } catch (_) {}
+      const id = uid(); idx = { active: id, list: [{ id, name: 'My stream', created: Date.now(), updated: Date.now() }] };
+      write(id, { studio, live: ctx.settings().live }); writeIdx();
+    }
+    if (!entry(idx.active)) { idx.active = idx.list[0].id; writeIdx(); }
+
+    ipcMain.handle('studio-get', () => read(idx.active).studio);
+    // the renderer passes the project id with every save, so a late save can never land in another project
+    ipcMain.handle('studio-save', (_e, doc, id) => { id = id || idx.active; if (!entry(id)) return false; const p = read(id); p.studio = doc; write(id, p); return true; });
+    ipcMain.handle('project-list', () => list());
+    ipcMain.handle('project-create', (_e, name, fromId) => {
+      if (isLive()) return { error: 'End the live stream first.' };
+      storeActiveLive();
+      const src = fromId ? read(fromId) : { studio: null, live: null };
+      const id = uid(); idx.list.push({ id, name: uniqueName(name), created: Date.now(), updated: Date.now() });
+      // a new empty project starts from the current devices/destinations so you don't have to type your stream keys again
+      write(id, { studio: src.studio, live: src.live ? ctx.unsealLive(src.live) : ctx.settings().live }); writeIdx();
+      return activate(id);
+    });
+    ipcMain.handle('project-switch', (_e, id) => {
+      if (isLive()) return { error: 'End the live stream before switching project.' };
+      if (!entry(id)) return { error: 'That project no longer exists.' };
+      if (id !== idx.active) storeActiveLive();
+      return activate(id);
+    });
+    ipcMain.handle('project-rename', (_e, id, name) => { const e = entry(id); if (!e) return list(); e.name = '\0'; e.name = uniqueName(name); touch(id); return list(); });
+    ipcMain.handle('project-delete', (_e, id) => {
+      if (id === idx.active) return { error: 'Switch to another project before deleting this one.' };
+      if (idx.list.length < 2) return { error: 'You need at least one project.' };
+      idx.list = idx.list.filter((p) => p.id !== id); writeIdx(); try { fs.unlinkSync(file(id)); } catch (_) {}
+      return list();
+    });
+    // export / import a project as a single file to move it to another PC or share a layout. Stream keys are never exported.
+    ipcMain.handle('project-export', async (_e, id) => {
+      const e = entry(id); if (!e) return null;
+      if (id === idx.active) storeActiveLive();
+      const p = read(id), live = ctx.unsealLive(p.live || ctx.settings().live);
+      for (const d of Object.values(live.dest || {})) if (d) d.key = '';
+      const r = await dialog.showSaveDialog({ defaultPath: e.name.replace(/[\\/:*?"<>|]/g, '_') + '.reelixlive', filters: [{ name: 'Reelix Pro live project', extensions: ['reelixlive'] }] });
+      if (r.canceled) return null;
+      fs.writeFileSync(r.filePath, JSON.stringify({ app: 'Reelix Pro', type: 'live-project', version: 1, name: e.name, studio: p.studio, live }, null, 2));
+      return r.filePath;
+    });
+    ipcMain.handle('project-import', async () => {
+      if (isLive()) return { error: 'End the live stream first.' };
+      const r = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'Reelix Pro live project', extensions: ['reelixlive', 'json'] }] });
+      if (r.canceled) return null;
+      let j; try { j = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); } catch (_) { return { error: 'That file could not be read.' }; }
+      if (!j || j.type !== 'live-project') return { error: 'That is not a Reelix Pro live project.' };
+      storeActiveLive();
+      // keep this PC's stream keys for platforms the imported project doesn't carry
+      const live = merge(ctx.defaults(), j.live || {}), cur = ctx.settings().live;
+      for (const k of Object.keys(live.dest || {})) if (!live.dest[k].key && cur.dest[k]) live.dest[k].key = cur.dest[k].key;
+      const id = uid(); idx.list.push({ id, name: uniqueName(j.name || 'Imported project'), created: Date.now(), updated: Date.now() });
+      write(id, { studio: j.studio || null, live }); writeIdx();
+      return activate(id);
+    });
+    app.on('before-quit', () => { try { storeActiveLive(); } catch (_) {} });
+  }
+  return { init };
+})();
+function merge(a, b) { for (const k of Object.keys(b || {})) a[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) ? merge(a[k] || {}, b[k]) : b[k]; return a; }
+const isLive = () => !!ff;
+
+// ---------------- widgets (like OBS "Browser source") ----------------
+// A hidden offscreen browser renders any web page (Twitch/YouTube chat, StreamElements/Streamlabs alerts,
+// follower goals, tickers...) with a transparent background; each painted frame is sent to the studio as raw pixels.
+const widgets = (() => {
+  const wins = new Map();   // layer id -> { win, css, key }
+  const PART = 'persist:reelix-widgets';   // logins (e.g. Twitch to chat) are remembered between sessions
+  const BASE_CSS = 'html,body{background-color:rgba(0,0,0,0)!important;margin:0 auto;overflow:hidden}';
+  let send = () => {};
+  function safeUrl(u) { try { const x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x.toString() : null; } catch (_) { return null; } }
+  function applyCss(w) { const wc = w.win.webContents; if (w.cssKey) wc.removeInsertedCSS(w.cssKey).catch(() => {}); wc.insertCSS((w.transparent ? BASE_CSS : '') + '\n' + (w.css || '')).then((k) => (w.cssKey = k)).catch(() => {}); }
+  function open(id, o) {
+    close(id);
+    const url = safeUrl(o.url); if (!url) return { error: 'Enter a web address that starts with https://' };
+    const width = Math.max(32, Math.min(3840, Math.round(o.w || 800))), height = Math.max(32, Math.min(2160, Math.round(o.h || 600)));
+    const win = new BrowserWindow({ show: false, width, height, frame: false, transparent: true, backgroundColor: '#00000000', useContentSize: true,
+      webPreferences: { offscreen: true, partition: PART, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+    const w = { win, css: o.css || '', transparent: o.transparent !== false };
+    wins.set(id, w);
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    win.webContents.setFrameRate(Math.max(1, Math.min(60, o.fps || 30)));
+    win.webContents.setAudioMuted(!o.audio);   // widget sounds play to your speakers, so "Desktop audio" carries them into the stream
+    win.webContents.on('did-finish-load', () => applyCss(w));
+    win.webContents.on('did-fail-load', (_e, code, desc, u, main) => { if (main && code !== -3) send('widget-error', { id, error: desc || 'Could not load the page' }); });
+    win.webContents.on('paint', (_e, _dirty, img) => {
+      const sz = img.getSize(); if (!sz.width || !sz.height) return;
+      send('widget-frame', { id, w: sz.width, h: sz.height, data: img.toBitmap() });   // BGRA
+    });
+    win.loadURL(url).catch(() => {});
+    if (o.refreshMin > 0) w.timer = setInterval(() => { if (!win.isDestroyed()) win.webContents.reload(); }, o.refreshMin * 60000);
+    return { ok: true };
+  }
+  function close(id) { const w = wins.get(id); if (!w) return; clearInterval(w.timer); wins.delete(id); if (!w.win.isDestroyed()) w.win.destroy(); }
+  function init(c) {
+    send = c.send;
+    ipcMain.handle('widget-open', (_e, id, o) => open(id, o || {}));
+    ipcMain.handle('widget-close', (_e, id) => { close(id); return true; });
+    ipcMain.handle('widget-resize', (_e, id, ww, hh) => { const w = wins.get(id); if (w && !w.win.isDestroyed()) w.win.setContentSize(Math.max(32, Math.round(ww)), Math.max(32, Math.round(hh))); return true; });
+    ipcMain.handle('widget-reload', (_e, id) => { const w = wins.get(id); if (w && !w.win.isDestroyed()) w.win.webContents.reloadIgnoringCache(); return true; });
+    ipcMain.handle('widget-update', (_e, id, o) => {
+      const w = wins.get(id); if (!w || w.win.isDestroyed()) return false;
+      if ('css' in o) w.css = o.css; if ('transparent' in o) w.transparent = o.transparent; if ('css' in o || 'transparent' in o) applyCss(w);
+      if ('audio' in o) w.win.webContents.setAudioMuted(!o.audio);
+      if ('fps' in o) w.win.webContents.setFrameRate(Math.max(1, Math.min(60, o.fps || 30)));
+      return true;
+    });
+    // "Interact": open the same page in a normal window (same login session) to sign in, scroll or click
+    ipcMain.handle('widget-interact', (_e, url) => {
+      url = safeUrl(url); if (!url) return false;
+      const iw = new BrowserWindow({ width: 520, height: 760, title: 'Widget — sign in or interact', autoHideMenuBar: true,
+        webPreferences: { partition: PART, sandbox: true, contextIsolation: true, nodeIntegration: false } });
+      iw.webContents.setWindowOpenHandler(({ url: u }) => { if (/^https:\/\//.test(u)) shell.openExternal(u); return { action: 'deny' }; });
+      iw.loadURL(url).catch(() => {});
+      iw.on('closed', () => { for (const w of wins.values()) if (!w.win.isDestroyed()) w.win.webContents.reload(); });
+      return true;
+    });
+    app.on('before-quit', () => { for (const id of [...wins.keys()]) close(id); });
+  }
+  return { init, closeAll: () => { for (const id of [...wins.keys()]) close(id); } };
+})();
+
 function init(ctx) {
+  widgets.init(ctx);
   send = ctx.send;
-  const STUDIO = () => path.join(app.getPath('userData'), 'studio.json');
+  projects.init(ctx);
   ipcMain.handle('desktop-sources', async () => (await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 180 }, fetchWindowIcons: false }))
     .filter((s) => s.name !== 'Reelix Pro').map((s) => ({ id: s.id, name: s.name, type: s.id.startsWith('screen') ? 'screen' : 'window', thumb: s.thumbnail.toDataURL() })));
-  ipcMain.handle('studio-get', () => { try { return JSON.parse(fs.readFileSync(STUDIO(), 'utf8')); } catch (_) { return null; } });
-  ipcMain.handle('studio-save', (_e, s) => { fs.writeFileSync(STUDIO(), JSON.stringify(s)); return true; });
+
   ipcMain.handle('pick-media', async (_e, kind) => {
     const filters = kind === 'image' ? [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'] }] : [{ name: 'Video', extensions: ['mp4', 'webm', 'mov', 'mkv'] }];
     const r = await dialog.showOpenDialog({ properties: ['openFile'], filters }); return r.canceled ? null : r.filePaths[0];
@@ -127,4 +280,4 @@ function init(ctx) {
   ipcMain.handle('stream-stop', () => { stop(); return true; });
   app.on('before-quit', stop);
 }
-module.exports = { init, PLATFORMS, isLive: () => !!ff };
+module.exports = { init, PLATFORMS, isLive };

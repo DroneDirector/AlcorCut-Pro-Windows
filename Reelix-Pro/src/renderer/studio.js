@@ -16,7 +16,15 @@ window.ReelixStudio = (function () {
     return { scenes: [scene, { id: uid(), name: 'Starting soon', layers: [] }, { id: uid(), name: 'Be right back', layers: [] }], current: scene.id, audio: [] };
   }
   let saveT = 0;
-  function save() { clearTimeout(saveT); saveT = setTimeout(() => api.studioSave(D), 400); onChange(); }
+  let projectId = null;
+  function save() { clearTimeout(saveT); const id = projectId, doc = D; saveT = setTimeout(() => { saveT = 0; api.studioSave(doc, id); }, 400); onChange(); }
+  async function flush() { if (saveT) { clearTimeout(saveT); saveT = 0; await api.studioSave(D, projectId); } }
+  function ensureAudio() {
+    if (!D.audio) D.audio = [];
+    if (D.audio.length) return;
+    D.audio.push({ id: uid(), kind: 'desktop', name: 'Desktop audio', vol: 1, muted: !S.desktopAudio, monitor: false, filters: { gain: 0, noise: false, echo: false, gate: false, gateDb: -45, comp: false, eq: { low: 0, mid: 0, high: 0 }, delay: 0 } });
+    D.audio.push({ id: uid(), kind: 'mic', deviceId: S.mic || '', name: 'Microphone', vol: 1, muted: false, monitor: !!S.monitor, filters: { gain: S.micGain || 0, noise: S.micNoise !== false, echo: false, gate: !!S.micGate, gateDb: S.gateDb ?? -45, comp: S.micComp !== false, eq: { low: 0, mid: 0, high: 0 }, delay: 0 } });
+  }
   const scene = (id) => D.scenes.find((s) => s.id === (id || D.current));
   const layer = (id) => { for (const s of D.scenes) { const l = s.layers.find((x) => x.id === id); if (l) return l; } return null; };
 
@@ -42,6 +50,11 @@ window.ReelixStudio = (function () {
         m.stream = st; m.el = video(st);
       } else if (l.type === 'media') {
         const v = document.createElement('video'); v.src = fileUrl(l.src.path); v.loop = l.src.loop !== false; v.muted = !l.src.audio; v.playsInline = true; v.play().catch(() => {}); m.el = v;
+      } else if (l.type === 'widget') {
+        const c = document.createElement('canvas'); c.width = Math.round(l.w); c.height = Math.round(l.h);
+        m.el = c; m.cx = c.getContext('2d'); m.ww = Math.round(l.w); m.wh = Math.round(l.h);
+        const r = await api.widgetOpen(l.id, widgetOpts(l));
+        if (r && r.error) throw new Error(r.error);
       } else if (l.type === 'image') {
         const im = new Image(); im.src = fileUrl(l.src.path); await im.decode().catch(() => {}); m.el = im;
       }
@@ -49,8 +62,19 @@ window.ReelixStudio = (function () {
     } catch (e) { m.error = e.message; }
     return m;
   }
+  const widgetOpts = (l) => ({ url: l.src.url, w: l.w, h: l.h, css: l.src.css || '', transparent: l.src.transparent !== false, audio: !!l.src.audio, fps: l.src.fps || 30, refreshMin: l.src.refreshMin || 0 });
+  // frames from the offscreen browser arrive as BGRA pixels; swap to RGBA into the layer's canvas
+  api.on('widget-frame', ({ id, w, h, data }) => {
+    const m = media.get(id); if (!m || !m.cx) return;
+    if (m.el.width !== w || m.el.height !== h) { m.el.width = w; m.el.height = h; m.img = null; }
+    if (!m.img) m.img = m.cx.createImageData(w, h);
+    const src = new Uint32Array(data.buffer, data.byteOffset, (data.byteLength / 4) | 0), dst = new Uint32Array(m.img.data.buffer), n = Math.min(src.length, dst.length);
+    for (let i = 0; i < n; i++) { const p = src[i]; dst[i] = (p & 0xff00ff00) | ((p & 0xff) << 16) | ((p >>> 16) & 0xff); }
+    m.cx.putImageData(m.img, 0, 0);
+  });
+  api.on('widget-error', ({ id, error }) => { const m = media.get(id); if (m) m.error = error; onChange('widget-error'); });
   function video(st) { const v = document.createElement('video'); v.srcObject = st; v.muted = true; v.playsInline = true; v.play().catch(() => {}); return v; }
-  function closeMedia(id) { const m = media.get(id); if (!m) return; if (m.stream) m.stream.getTracks().forEach((t) => t.stop()); if (m.el && m.el.pause) m.el.pause(); media.delete(id); }
+  function closeMedia(id) { const m = media.get(id); if (!m) return; if (m.cx) api.widgetClose(id); if (m.stream) m.stream.getTracks().forEach((t) => t.stop()); if (m.el && m.el.pause) m.el.pause(); media.delete(id); }
   const fileUrl = (p) => 'file:///' + String(p).replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/').replace(/^([A-Za-z])%3A/, '$1:');
 
   function textCanvas(l) {
@@ -112,6 +136,9 @@ window.ReelixStudio = (function () {
     if (l.type === 'text') { src = textCanvas(l); sw = src.width; sh = src.height; }
     else {
       const m = media.get(l.id); if (!m) { openMedia(l); return; } if (!m.ready || !m.el) return;
+      if (l.type === 'widget' && (m.ww !== Math.round(l.w) || m.wh !== Math.round(l.h))) {   // the page re-lays out to the layer's size
+        m.ww = Math.round(l.w); m.wh = Math.round(l.h); clearTimeout(m.rt); m.rt = setTimeout(() => api.widgetResize(l.id, m.ww, m.wh), 250);
+      }
       src = m.el; sw = src.videoWidth || src.naturalWidth || src.width; sh = src.videoHeight || src.naturalHeight || src.height;
       if (!sw || !sh) return;
       if (l.filters.chroma.on) { m.keyer = m.keyer || keyer(); src = m.keyer(src, sw, sh, l.filters.chroma); }
@@ -295,15 +322,23 @@ window.ReelixStudio = (function () {
   return {
     async init(el, settings, changed) {
       canvas = el; ctx = canvas.getContext('2d', { alpha: false, desynchronized: true }); S = settings.live; onChange = changed || onChange;
+      projectId = (await api.projectList()).active;
       D = (await api.studioGet()) || defaultDoc();
       if (!D.scenes || !D.scenes.length) D = defaultDoc();
-      setCanvasSize(); bindEditing();
-      if (!D.audio.length) {
-        D.audio.push({ id: uid(), kind: 'desktop', name: 'Desktop audio', vol: 1, muted: !S.desktopAudio, monitor: false, filters: { gain: 0, noise: false, echo: false, gate: false, gateDb: -45, comp: false, eq: { low: 0, mid: 0, high: 0 }, delay: 0 } });
-        D.audio.push({ id: uid(), kind: 'mic', deviceId: S.mic || '', name: 'Microphone', vol: 1, muted: false, monitor: !!S.monitor, filters: { gain: S.micGain || 0, noise: S.micNoise !== false, echo: false, gate: !!S.micGate, gateDb: S.gateDb ?? -45, comp: S.micComp !== false, eq: { low: 0, mid: 0, high: 0 }, delay: 0 } });
-      }
+      setCanvasSize(); bindEditing(); ensureAudio();
       save();
     },
+    // switch to another live project: close every source, load its layout + settings, reopen
+    async load(id, doc, settings) {
+      for (const k of [...media.keys()]) closeMedia(k); for (const k of [...chans.keys()]) closeChannel(k);
+      projectId = id; S = settings.live; selected = null; transition = null;
+      D = doc && doc.scenes && doc.scenes.length ? doc : defaultDoc();
+      if (!D.scenes.some((x) => x.id === D.current)) D.current = D.scenes[0].id;
+      ensureAudio(); setCanvasSize(); setMonitorDevice(S.monitorDevice);
+      for (const a of D.audio) await openChannel(a);
+      save();
+    },
+    flush, get projectId() { return projectId; },
     async startAudio() { for (const a of D.audio) await openChannel(a); },
     stopAll() { clearInterval(timer); for (const id of [...media.keys()]) closeMedia(id); for (const id of [...chans.keys()]) closeChannel(id); },
     resume() { setCanvasSize(); },
@@ -329,6 +364,8 @@ window.ReelixStudio = (function () {
       save();
     },
     reopen(id) { closeMedia(id); const l = layer(id); if (l) openMedia(l); },
+    widgetUpdate(id, o) { const l = layer(id); if (l) { Object.assign(l.src, o); save(); api.widgetUpdate(id, o); } },
+    widgetError(id) { const m = media.get(id); return m && m.error; },
     // audio
     addAudio(kind, deviceId, name) { const a = { id: uid(), kind, deviceId, name, vol: 1, muted: false, monitor: false, filters: { gain: 0, noise: kind === 'mic', echo: false, gate: false, gateDb: -45, comp: kind === 'mic', eq: { low: 0, mid: 0, high: 0 }, delay: 0 } }; D.audio.push(a); save(); openChannel(a); return a; },
     removeAudio(id) { closeChannel(id); D.audio = D.audio.filter((a) => a.id !== id); save(); },

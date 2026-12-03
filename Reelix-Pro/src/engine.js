@@ -211,19 +211,23 @@ function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, first
     parts.push(`[${label}][logo]overlay=x=${x}:y=${y}:shortest=1:format=auto[wmo]`);
     label = 'wmo';
   }
-  if (cam && cam.enabled && cam.device) {
-    const idx = firstExtraInput + (inputs.includes('-i') ? 1 : 0);
-    inputs.push('-f', 'dshow', '-rtbufsize', '256M', '-i', `video=${cam.device}`);
-    const cw = even((cam.size || 22) / 100 * outW);
+  // one or more webcams, each with its own size, corner, shape and mirror
+  const camList = (Array.isArray(cam) ? cam : [cam]).filter((c) => c && c.enabled && c.device);
+  const usedDev = new Set();
+  camList.forEach((c, n) => {
+    if (usedDev.has(c.device)) return; usedDev.add(c.device);       // a camera can only be opened once
+    const idx = firstExtraInput + inputs.filter((a) => a === '-i').length;
+    inputs.push('-f', 'dshow', '-rtbufsize', '256M', '-i', `video=${c.device}`);
+    const cw = even((c.size || 22) / 100 * outW);
     const cm = Math.round(0.025 * Math.min(outW, outH));
     let camChain = `[${idx}:v]scale=${cw}:-2:flags=lanczos,format=rgba`;
-    if (cam.shape === 'circle') camChain += `,crop='min(iw,ih)':'min(iw,ih)',geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(lte(hypot(X-W/2,Y-H/2),W/2),255,0)'`;
-    if (cam.mirror) camChain += ',hflip';
-    parts.push(camChain + '[cam]');
-    const { x, y } = posExpr(cam.position || 'bl', cm, 'overlay');
-    parts.push(`[${label}][cam]overlay=x=${x}:y=${y}:eof_action=pass:format=auto[camo]`);
-    label = 'camo';
-  }
+    if (c.shape === 'circle') camChain += `,crop='min(iw,ih)':'min(iw,ih)',geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(lte(hypot(X-W/2,Y-H/2),W/2),255,0)'`;
+    if (c.mirror) camChain += ',hflip';
+    parts.push(camChain + `[cam${n}]`);
+    const { x, y } = posExpr(c.position || 'bl', cm, 'overlay');
+    parts.push(`[${label}][cam${n}]overlay=x=${x}:y=${y}:eof_action=pass:format=auto[camo${n}]`);
+    label = `camo${n}`;
+  });
   if (finalFmt) { parts.push(`[${label}]${finalFmt}[vout]`); label = 'vout'; }
   return { filter: parts.join(';'), inputs, outLabel: `[${label}]`, tmpFiles: tmp, outW, outH };
 }
@@ -306,7 +310,7 @@ class Recorder {
     const hw = /_(nvenc|amf|qsv)$/.test(enc);
     const idle = !!v.idlePause && !(v.systemAudio || v.mic);
     const g = buildGraph({ pre: inp.pre, srcW: inp.w, srcH: inp.h, outW: res.w, outH: res.h, scaleMode: v.scaleMode, wm: this.s.watermark,
-      isVideo: true, firstExtraInput: 1, finalFmt: `format=${hw ? 'nv12' : 'yuv420p'}`, cam: this.s.webcam, blur: v.blurAreas, idle });
+      isVideo: true, firstExtraInput: 1, finalFmt: `format=${hw ? 'nv12' : 'yuv420p'}`, cam: this.s.webcam && this.s.webcam.enabled ? [this.s.webcam, ...(this.s.webcam.extra || []).map((c) => ({ ...c, enabled: c.enabled !== false }))] : null, blur: v.blurAreas, idle });
     this.tmpFiles = (this.tmpFiles || []).concat(g.tmpFiles);
     this.fps = fps;
     const encArgs = encoderArgs(v, enc, fps);

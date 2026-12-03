@@ -171,14 +171,78 @@ async function loadWindows() {
   $('#windowSel').innerHTML = '<option value="">— choose a window —</option>' + list.map((n) => `<option>${n.replace(/</g, '&lt;')}</option>`).join('');
   $('#windowSel').value = cur || '';
 }
-let camsLoaded = false;
+let camsLoaded = false, camList = [], micList = [];
+const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 async function loadCams() {
   if (camsLoaded) return; camsLoaded = true;
-  const cams = await api.listWebcams();
-  $('#camSel').innerHTML = cams.length ? cams.map((c) => `<option>${c.replace(/</g, '&lt;')}</option>`).join('') : '<option value="">No webcam found</option>';
+  const cams = await api.listWebcams(); camList = cams;
+  $('#camSel').innerHTML = cams.length ? cams.map((c) => `<option>${escH(c)}</option>`).join('') : '<option value="">No webcam found</option>';
   if (!S.webcam.device && cams[0]) { S.webcam.device = cams[0]; save(); }
   $('#camSel').value = S.webcam.device;
+  try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); st.getTracks().forEach((t) => t.stop()); } catch (_) {}
+  micList = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId !== 'communications');
+  $('#micSel').innerHTML = '<option value="">Default microphone</option>' + micList.filter((d) => d.deviceId !== 'default').map((d, i) => `<option value="${escH(d.deviceId)}">${escH(d.label || 'Microphone ' + (i + 1))}</option>`).join('');
+  $('#micSel').value = S.video.micDevice || '';
+  paintExtraCams(); paintExtraMics();
 }
+// ---- optional extra cameras / microphones for normal recordings ----
+function paintExtraCams() {
+  const box = $('#extraCams'); if (!box) return; const list = S.webcam.extra || (S.webcam.extra = []);
+  box.innerHTML = list.length ? '' : '<div class="s">Only the camera above is used.</div>';
+  list.forEach((c, i) => {
+    const r = document.createElement('div'); r.className = 'extra-row';
+    r.innerHTML = `<label class="field wide">Camera ${i + 2}<select data-x="device">${camList.map((d) => `<option>${escH(d)}</option>`).join('')}</select></label>
+      <label class="field">Corner<select data-x="position"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></label>
+      <label class="field">Shape<select data-x="shape"><option value="rounded">Rectangle</option><option value="circle">Circle</option></select></label>
+      <label class="field">Size<input type="range" class="slider" min="8" max="45" data-x="size" value="${c.size || 18}"></label>
+      <label class="tg"><input type="checkbox" data-x="mirror" ${c.mirror ? 'checked' : ''}><i></i>Mirror</label>
+      <label class="tg"><input type="checkbox" data-x="enabled" ${c.enabled !== false ? 'checked' : ''}><i></i>On</label>
+      <button class="btn ghost small" data-x="del">Remove</button>`;
+    $$('select', r).forEach((el) => (el.value = c[el.dataset.x] || ''));
+    $$('[data-x]', r).forEach((el) => {
+      if (el.dataset.x === 'del') { el.onclick = () => { list.splice(i, 1); save(); paintExtraCams(); }; return; }
+      paintSlider(el);
+      el.addEventListener(el.type === 'range' ? 'input' : 'change', () => { c[el.dataset.x] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value; paintSlider(el); save(); });
+    });
+    box.append(r);
+  });
+  if (list.length && list.some((c) => c.device === S.webcam.device)) box.insertAdjacentHTML('beforeend', '<p class="hint">A camera can only be used once; duplicates are skipped.</p>');
+}
+$('#addCam').onclick = () => {
+  const list = S.webcam.extra || (S.webcam.extra = []), used = new Set([S.webcam.device, ...list.map((c) => c.device)]);
+  const free = camList.find((d) => !used.has(d));
+  if (!free) { toast(camList.length ? 'All connected cameras are already in use.' : 'No camera found.', 'error'); return; }
+  const corners = ['br', 'tr', 'tl', 'bl'].filter((p) => p !== S.webcam.position && !list.some((c) => c.position === p));
+  list.push({ enabled: true, device: free, size: 18, position: corners[0] || 'tr', shape: 'rounded', mirror: false });
+  if (!S.webcam.enabled) { S.webcam.enabled = true; bindAll(); }
+  save(); paintExtraCams();
+};
+function paintExtraMics() {
+  const box = $('#extraMics'); if (!box) return; const list = S.video.extraMics || (S.video.extraMics = []);
+  box.innerHTML = list.length ? '' : '<div class="s">Only the main microphone is recorded.</div>';
+  list.forEach((m, i) => {
+    const r = document.createElement('div'); r.className = 'extra-row';
+    r.innerHTML = `<label class="field wide">Microphone ${i + 2}<select data-x="deviceId">${micList.filter((d) => d.deviceId !== 'default').map((d, n) => `<option value="${escH(d.deviceId)}">${escH(d.label || 'Microphone ' + (n + 1))}</option>`).join('')}</select></label>
+      <label class="field">Volume<input type="range" class="slider" min="0" max="2" step="0.05" data-x="vol" value="${m.vol ?? 1}"></label>
+      <label class="tg"><input type="checkbox" data-x="enabled" ${m.enabled !== false ? 'checked' : ''}><i></i>On</label>
+      <button class="btn ghost small" data-x="del">Remove</button>`;
+    $$('select', r).forEach((el) => (el.value = m.deviceId || ''));
+    $$('[data-x]', r).forEach((el) => {
+      if (el.dataset.x === 'del') { el.onclick = () => { list.splice(i, 1); save(); paintExtraMics(); }; return; }
+      paintSlider(el);
+      el.addEventListener(el.type === 'range' ? 'input' : 'change', () => { m[el.dataset.x] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value; paintSlider(el); save(); });
+    });
+    box.append(r);
+  });
+}
+$('#addMic').onclick = () => {
+  const list = S.video.extraMics || (S.video.extraMics = []), used = new Set([S.video.micDevice, ...list.map((m) => m.deviceId)]);
+  const free = micList.find((d) => d.deviceId !== 'default' && !used.has(d.deviceId));
+  if (!free) { toast(micList.length ? 'All connected microphones are already in use.' : 'No microphone found.', 'error'); return; }
+  list.push({ enabled: true, deviceId: free.deviceId, vol: 1 });
+  if (!S.video.mic) { S.video.mic = true; bindAll(); }
+  save(); paintExtraMics();
+};
 $('#refreshWin').onclick = loadWindows;
 
 function looks() {
@@ -209,7 +273,7 @@ function refresh() {
   if (REC === 'idle') { $('#stBr').textContent = S.video.bitrate + ' Mbps'; $('#stBr2').textContent = `${S.video.rateControl.toUpperCase()} · ${fmtBytes(perMin)}/min`; }
   const chips = [r.w ? r.label : `Native ${W}×${H}`, `${S.video.fps} fps`, `${S.video.bitrate} Mbps`, S.video.codec.toUpperCase(), S.video.container.toUpperCase(),
     S.video.target === 'window' ? 'Window' : S.video.target === 'all' ? 'All displays' : 'Display ' + (S.video.display + 1),
-    S.video.systemAudio ? 'System audio' : null, S.video.mic ? 'Mic' : null, S.webcam.enabled ? 'Webcam' : null,
+    S.video.systemAudio ? 'System audio' : null, S.video.mic ? ((S.video.extraMics || []).filter((m) => m.enabled !== false).length ? `${1 + S.video.extraMics.filter((m) => m.enabled !== false).length} mics` : 'Mic') : null, S.webcam.enabled ? ((S.webcam.extra || []).filter((c) => c.enabled !== false).length ? `${1 + S.webcam.extra.filter((c) => c.enabled !== false).length} webcams` : 'Webcam') : null,
     S.watermark.enabled ? 'Watermark' : null, S.replay.enabled ? `Replay ${S.replay.seconds}s` : null, `${S.image.format.toUpperCase()}`].filter(Boolean);
   $('#chips').innerHTML = chips.map((c, i) => `<span class="chip" style="animation-delay:${i * 0.03}s">${c}</span>`).join('');
   $('#hkRec').textContent = pretty(S.hotkeys.record); $('#hkShot').textContent = pretty(S.hotkeys.screenshot); $('#hkReplay').textContent = pretty(S.hotkeys.replay);
@@ -375,7 +439,23 @@ async function openAudioSources() {
     ds.getVideoTracks().forEach((t) => t.stop());
     if (ds.getAudioTracks().length) src.sys = new MediaStream(ds.getAudioTracks());
   }
-  if (S.video.mic) src.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: !!S.video.micNoise, autoGainControl: false } });
+  if (S.video.mic) {
+    const opts = (id) => ({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: !!S.video.micNoise, autoGainControl: false } });
+    const main = await navigator.mediaDevices.getUserMedia(opts(S.video.micDevice)).catch(() => navigator.mediaDevices.getUserMedia(opts('')));
+    const extras = [];
+    for (const m of (S.video.extraMics || []).filter((x) => x.enabled !== false && x.deviceId && x.deviceId !== S.video.micDevice)) {
+      try { extras.push({ st: await navigator.mediaDevices.getUserMedia(opts(m.deviceId)), vol: m.vol ?? 1 }); }
+      catch (e) { toast('A microphone could not be opened and is skipped.', 'error'); }
+    }
+    if (!extras.length) src.mic = main;
+    else {
+      // mix every microphone into one track (it then goes through the same noise removal / levelling as the main mic)
+      const ac = new AudioContext({ sampleRate: 48000 }), out = ac.createMediaStreamDestination();
+      ac.createMediaStreamSource(main).connect(out);
+      for (const x of extras) { const g = ac.createGain(); g.gain.value = x.vol; ac.createMediaStreamSource(x.st).connect(g).connect(out); }
+      src.mic = out.stream; src._raw = [main, ...extras.map((x) => x.st)]; src._ac = ac;
+    }
+  }
   return src;
 }
 function recordSources(gen) {
@@ -395,7 +475,11 @@ async function startAudio(gen) {
 function stopAudio(keepSources) {
   audioRecs.forEach((r) => { if (r.state !== 'inactive') r.stop(); });
   audioRecs = [];
-  if (!keepSources && audioSrc) { Object.values(audioSrc).forEach((st) => st && st.getTracks().forEach((t) => t.stop())); audioSrc = null; }
+  if (!keepSources && audioSrc) {
+    for (const st of [audioSrc.sys, audioSrc.mic, ...(audioSrc._raw || [])]) if (st) st.getTracks().forEach((t) => t.stop());
+    if (audioSrc._ac) audioSrc._ac.close().catch(() => {});
+    audioSrc = null;
+  }
 }
 api.on('audio-stop', () => { if (audioRecs.length) stopAudio(false); else ['sys', 'mic'].forEach((k) => api.audioClosedKind(k, audioGen)); });
 api.on('audio-rotate', (d) => { stopAudio(true); audioGen = d.gen; recordSources(d.gen); });
@@ -870,7 +954,7 @@ $('#shareGo').onclick = async () => {
 api.on('fb-progress', (pc) => { $('#shareBar').style.width = pc + '%'; $('#shareInfo').textContent = `Uploading… ${pc}%`; });
 
 $('#licBtn').onclick = async () => { const t = $('#licText'); if (t.hidden) t.textContent = await api.licenses(); t.hidden = !t.hidden; };
-window.__reelixSettings = () => S; window.__reelixSave = () => save(); window.__reelixAsk = (o) => ask(o); window.__reelixToast = (t, k, ms) => toast(t, k, ms);
+window.__reelixReplaceSettings = (n) => { S = n; bindAll(); }; window.__reelixSettings = () => S; window.__reelixSave = () => save(); window.__reelixAsk = (o) => ask(o); window.__reelixToast = (t, k, ms) => toast(t, k, ms);
 // ---------- boot ----------
 function buildSounds() {
   const fill = (sel, names) => { sel.innerHTML = '<option value="-1">Off</option>' + names.map((n, i) => `<option value="${i}">${i + 1}. ${n}</option>`).join(''); };

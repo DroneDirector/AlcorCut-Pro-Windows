@@ -18,13 +18,66 @@
   // ---------- start the studio the first time the Live page opens ----------
   async function ensure() {
     if (started) return; started = true;
-    await ST.init($('#studioCanvas'), getS(), (what) => { if (what === 'transform') renderProps(true); else renderAll(); });
+    await ST.init($('#studioCanvas'), getS(), (what) => {
+      if (what === 'transform') return renderProps(true);
+      const typing = (sel) => $(sel).contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+      renderScenes(); renderLayers();
+      if (!typing('#props') || what === 'widget-error') renderProps();
+      if (!typing('#mixer')) renderMixer();
+    });
     try { const s = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); s.getTracks().forEach((t) => t.stop()); } catch (_) {}
     await ST.startAudio();
     renderAll(); paintDest();
     meterTimer = setInterval(meters, 60);
   }
   document.querySelector('.nav[data-page="live"]').addEventListener('click', ensure);
+
+  // ---------- projects: each remembers its own layout, graphics, mixer, devices, destinations and quality ----------
+  let P = { active: null, list: [] };
+  async function loadProjects() { P = await api.projectList(); paintProjects(); }
+  function paintProjects() {
+    const sel = $('#projSel'); if (!sel) return;
+    sel.innerHTML = [...P.list].sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    sel.value = P.active; $('#projDel').disabled = P.list.length < 2;
+    const nm = $('#liveProjName'); if (nm) { const a = P.list.find((p) => p.id === P.active); nm.textContent = a ? a.name : ''; }
+  }
+  const liveNow = () => ST.live && ST.live.on;
+  async function applyProject(r) {
+    if (!r) return; if (r.error) { window.__reelixToast(r.error, 'error'); paintProjects(); return; }
+    P = { active: r.active, list: r.list };
+    window.__reelixReplaceSettings(r.settings);
+    if (started) { await ST.load(r.active, r.studio, r.settings); renderAll(); paintDest(); }
+    paintProjects(); paintSettings(); fillDevices();
+    const a = P.list.find((p) => p.id === P.active); window.__reelixToast(`Project "${a ? a.name : ''}" loaded`, 'ok', 2200);
+  }
+  async function beforeChange() { if (liveNow()) { window.__reelixToast('End the live stream first.', 'error'); paintProjects(); return false; } if (started) await ST.flush(); return true; }
+  $('#projSel').onchange = async (e) => { const id = e.target.value; if (id === P.active) return; if (!(await beforeChange())) return; applyProject(await api.projectSwitch(id)); };
+  $('#projNew').onclick = async () => {
+    if (!(await beforeChange())) return;
+    const n = await window.__reelixAsk({ title: 'New live project', text: 'Starts with an empty layout. Your devices, destinations and quality are copied from the current project, and you can change them for this project.', input: `Stream ${P.list.length + 1}` });
+    if (n) applyProject(await api.projectCreate(n, null));
+  };
+  $('#projDup').onclick = async () => {
+    if (!(await beforeChange())) return;
+    const cur = P.list.find((p) => p.id === P.active);
+    const n = await window.__reelixAsk({ title: 'Duplicate project', input: (cur ? cur.name : 'Project') + ' copy' });
+    if (n) applyProject(await api.projectCreate(n, P.active));
+  };
+  $('#projRen').onclick = async () => {
+    const cur = P.list.find((p) => p.id === P.active); if (!cur) return;
+    const n = await window.__reelixAsk({ title: 'Rename project', input: cur.name });
+    if (n && n !== cur.name) { P = await api.projectRename(cur.id, n); paintProjects(); }
+  };
+  $('#projDel').onclick = async () => {
+    const others = P.list.filter((p) => p.id !== P.active); if (!others.length) return;
+    const pick = await choose('Delete which project?', others.map((p) => ({ id: p.id, name: p.name })));
+    if (!pick) return;
+    if (!(await window.__reelixAsk({ title: `Delete the project "${pick.name}"?`, text: 'Are you sure? Its scenes, layers and settings are removed. Your image and video files are not deleted.', ok: 'Delete', danger: true }))) return;
+    const r = await api.projectDelete(pick.id); if (r.error) window.__reelixToast(r.error, 'error'); else { P = r; paintProjects(); }
+  };
+  $('#projExp').onclick = async () => { if (started) await ST.flush(); const f = await api.projectExport(P.active); if (f) window.__reelixToast('Project saved (stream keys left out)', 'ok'); };
+  $('#projImp').onclick = async () => { if (!(await beforeChange())) return; applyProject(await api.projectImport()); };
+  loadProjects();
 
   function renderAll() { renderScenes(); renderLayers(); renderProps(); renderMixer(); }
 
@@ -51,7 +104,7 @@
   });
 
   // ---------- sources ----------
-  const ICON = { display: 'S', window: 'W', camera: 'C', image: 'I', media: 'V', text: 'T', color: 'B' };
+  const ICON = { display: 'S', window: 'W', camera: 'C', image: 'I', media: 'V', text: 'T', color: 'B', widget: 'Wg' };
   function renderLayers() {
     const box = $('#layerList'), sc = ST.scene(); box.innerHTML = '';
     if (!sc.layers.length) box.innerHTML = '<div class="s">No sources yet. Use "+ Add source".</div>';
@@ -86,6 +139,31 @@
       const l = ST.addLayer(t, { name: p.split(/[\\/]/).pop(), src: { path: p, loop: true, audio: false } }); setTimeout(() => { ST.fit(l.id, 'fit'); renderProps(); }, 600);
     } else if (t === 'text') {
       ST.addLayer('text', { name: 'Text', x: Math.round(W * 0.05), y: Math.round(H * 0.05), w: Math.round(W * 0.4), h: Math.round(H * 0.1), src: { text: 'Live now', size: Math.round(H / 14), color: '#ffffff', outline: '#000000', bg: '', font: 'Segoe UI', bold: true } });
+    } else if (t === 'widget') {
+      const kind = await choose('Add a widget', [
+        { id: 'twitch', name: 'Twitch chat: see what your followers write' },
+        { id: 'youtube', name: 'YouTube live chat' },
+        { id: 'url', name: 'Alerts, goals, chat box from StreamElements, Streamlabs and others (paste its widget link)' },
+        { id: 'web', name: 'Any web page' },
+      ]);
+      if (!kind) return;
+      let url = '', name = 'Widget';
+      if (kind.id === 'twitch') {
+        const ch = await window.__reelixAsk({ title: 'Twitch chat', text: 'Your Twitch channel name (as in twitch.tv/yourname).', input: '' });
+        if (!ch) return; const c = ch.trim().replace(/^.*twitch\.tv\//i, '').replace(/[^A-Za-z0-9_]/g, '');
+        url = `https://www.twitch.tv/popout/${c}/chat?popout=&darkpopout`; name = 'Twitch chat';
+      } else if (kind.id === 'youtube') {
+        const v = await window.__reelixAsk({ title: 'YouTube live chat', text: 'Paste the link of your live stream (or its video ID). You find it in YouTube Studio → Go live → Share.', input: '' });
+        if (!v) return; const m = String(v).match(/(?:v=|youtu\.be\/|live\/)([A-Za-z0-9_-]{11})/) || String(v).trim().match(/^([A-Za-z0-9_-]{11})$/);
+        if (!m) { window.__reelixToast('That does not look like a YouTube video link.', 'error'); return; }
+        url = `https://www.youtube.com/live_chat?is_popout=1&v=${m[1]}`; name = 'YouTube chat';
+      } else {
+        const u = await window.__reelixAsk({ title: kind.id === 'url' ? 'Widget link' : 'Web page', text: kind.id === 'url' ? 'In StreamElements / Streamlabs, open the overlay or widget and copy its URL (the one made for OBS "Browser source"), then paste it here.' : 'Web address (https://…)', input: 'https://' });
+        if (!u || !/^https?:\/\/./i.test(u.trim())) return; url = u.trim(); name = kind.id === 'url' ? 'Alerts / widget' : (() => { try { return new URL(url).hostname; } catch (_) { return 'Web page'; } })();
+      }
+      const chat = kind.id === 'twitch' || kind.id === 'youtube';
+      ST.addLayer('widget', { name, x: chat ? Math.round(W * 0.72) : 0, y: chat ? Math.round(H * 0.08) : 0, w: chat ? Math.round(W * 0.26) : W, h: chat ? Math.round(H * 0.6) : H,
+        src: { url, css: '', transparent: true, audio: kind.id === 'url', fps: 30, refreshMin: 0, kind: kind.id } });
     } else if (t === 'color') {
       ST.addLayer('color', { name: 'Background', src: { color: '#0b2556', color2: '#1f5fd6' } }); ST.moveLayer(ST.selected, -999);
     }
@@ -122,6 +200,18 @@
       <p class="hint">Tip: {time} and {date} show the live clock and date.</p>`;
     if (l.type === 'color') typeBox = `<div class="sub-h">Colour</div><div class="row gap"><label class="field sm">Colour<input type="color" data-p="src.color" value="${l.src.color}"></label><label class="field sm">Gradient to<input type="color" data-p="src.color2" value="${l.src.color2 || l.src.color}"></label></div>`;
     if (l.type === 'media') typeBox = `<div class="toggles"><label class="tg"><input type="checkbox" data-c="src.loop" ${l.src.loop !== false ? 'checked' : ''}><i></i>Loop</label></div>`;
+    if (l.type === 'widget') {
+      const er = ST.widgetError(l.id);
+      typeBox = `<div class="sub-h">Widget</div>${er ? `<p class="hint">Could not load: ${esc(er)}</p>` : ''}
+      <label class="field wide">Web address<input data-w="url" value="${esc(l.src.url || '')}"></label>
+      <div class="row gap"><label class="field sm">Frame rate<select data-w="fps"><option value="10">10</option><option value="15">15</option><option value="30">30</option><option value="60">60</option></select></label>
+        <label class="field sm">Reload every<select data-w="refreshMin"><option value="0">Never</option><option value="5">5 min</option><option value="15">15 min</option><option value="60">1 hour</option></select></label></div>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-wc="transparent" ${l.src.transparent !== false ? 'checked' : ''}><i></i>Transparent background</label>
+        <label class="tg"><input type="checkbox" data-wc="audio" ${l.src.audio ? 'checked' : ''}><i></i>Play widget sounds (alerts), heard in the stream through Desktop audio</label></div>
+      <label class="field wide">Custom CSS (optional, changes how the page looks)<textarea data-w="css" class="big-text small" placeholder="e.g. body { font-size: 22px; }">${esc(l.src.css || '')}</textarea></label>
+      <div class="row gap"><button class="btn ghost small" id="wReload">Reload page</button><button class="btn ghost small" id="wInteract">Interact / sign in</button></div>
+      <p class="hint">Chat shows what your viewers and followers write. "Interact / sign in" opens the page in a window so you can log in, scroll or click. Logins are remembered.</p>`;
+    }
     if (l.type === 'camera' || l.type === 'display' || l.type === 'window') typeBox = `<button class="btn ghost small" id="pReopen">Reconnect source</button>`;
     box.innerHTML = `
       <div class="sub-h">${esc(l.name)}</div>
@@ -150,6 +240,21 @@
     const fl = $('[data-flip]', box); if (fl) fl.onclick = () => { l.flipH = !l.flipH; ST.save(); };
     $$('[data-key]', box).forEach((b) => (b.onclick = () => { set('filters.chroma.color', b.dataset.key); renderProps(); }));
     const ro = $('#pReopen'); if (ro) ro.onclick = () => ST.reopen(l.id);
+    if (l.type === 'widget') {
+      $$('select[data-w]', box).forEach((s) => (s.value = String(l.src[s.dataset.w] || (s.dataset.w === 'fps' ? 30 : 0))));
+      let wt = 0;
+      $$('[data-w]', box).forEach((i) => (i.oninput = i.onchange = () => {
+        const k = i.dataset.w, v = i.tagName === 'SELECT' ? +i.value : i.value;
+        clearTimeout(wt); wt = setTimeout(() => {
+          if (k === 'url') { if (!/^https?:\/\/./i.test(v)) return; l.src.url = v.trim(); ST.save(); ST.reopen(l.id); }
+          else if (k === 'refreshMin') { l.src.refreshMin = v; ST.save(); ST.reopen(l.id); }
+          else ST.widgetUpdate(l.id, { [k]: v });
+        }, k === 'url' ? 900 : 300);
+      }));
+      $$('[data-wc]', box).forEach((i) => (i.onchange = () => ST.widgetUpdate(l.id, { [i.dataset.wc]: i.checked })));
+      $('#wReload').onclick = () => api.widgetReload(l.id);
+      $('#wInteract').onclick = () => api.widgetInteract(l.src.url);
+    }
   }
   const get = (o, p) => p.split('.').reduce((a, k) => (a ? a[k] : undefined), o);
 

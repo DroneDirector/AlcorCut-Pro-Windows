@@ -1,7 +1,7 @@
 // Reelix Pro - main process
 'use strict';
 const { app, BrowserWindow, ipcMain, dialog, shell, screen, globalShortcut, Tray, Menu, nativeImage,
-  clipboard, Notification, desktopCapturer, session, nativeTheme } = require('electron');
+  clipboard, Notification, desktopCapturer, session, nativeTheme, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
@@ -31,13 +31,13 @@ function defaults() {
       engine: 'ddagrab', scaleMode: 'fit', cursor: true, quality: 'balanced', display: 0, systemAudio: true, mic: false,
       micDevice: '', audioBitrate: 192, countdownEnabled: false, countdown: 3, showHud: false, target: 'display', windowTitle: '', maxMinutes: 0,
       showClicks: false, showKeys: false, spotlight: false, spotSize: 170, autoZoom: false, zoomLevel: 1.8, idlePause: false,
-      splitMinutes: 0, splitGB: 0, separateTracks: false, micNoise: true, micLevel: true, blurAreas: [] },
+      splitMinutes: 0, splitGB: 0, separateTracks: false, micNoise: true, micLevel: true, blurAreas: [], extraMics: [] },
     scroll: { clicks: 5, delay: 450, maxSteps: 40 },
     timelapse: { interval: 5, makeVideo: true, fps: 30 },
     schedules: [],
     history: { ocr: true },
     facebook: { appId: '', token: '', userName: '', pages: [], groups: [] },
-    webcam: { enabled: false, device: '', size: 22, position: 'bl', shape: 'rounded', mirror: true },
+    webcam: { enabled: false, device: '', size: 22, position: 'bl', shape: 'rounded', mirror: true, extra: [] },
     replay: { enabled: false, seconds: 60 },
     live: {
       canvas: { w: 1920, h: 1080, fps: 60 },
@@ -70,7 +70,26 @@ function defaults() {
 function merge(a, b) { for (const k of Object.keys(b || {})) a[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) ? merge(a[k] || {}, b[k]) : b[k]; return a; }
 let settings = defaults();
 try { settings = merge(defaults(), JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8'))); } catch (_) {}
-function saveSettings() { fs.mkdirSync(path.dirname(SETTINGS_FILE()), { recursive: true }); fs.writeFileSync(SETTINGS_FILE(), JSON.stringify(settings, null, 2)); }
+// Secrets (stream keys, Facebook token) are stored encrypted with Windows DPAPI via safeStorage:
+// they only decrypt for the same Windows user on the same PC.
+function seal(v) {
+  if (!v || typeof v !== 'string' || v.startsWith('enc:')) return v;
+  try { if (safeStorage.isEncryptionAvailable()) return 'enc:' + safeStorage.encryptString(v).toString('base64'); } catch (_) {}
+  return v;
+}
+function unseal(v) {
+  if (typeof v !== 'string' || !v.startsWith('enc:')) return v;
+  try { return safeStorage.decryptString(Buffer.from(v.slice(4), 'base64')); } catch (_) { return ''; }
+}
+function mapLiveKeys(live, fn) { const c = JSON.parse(JSON.stringify(live || {})); for (const d of Object.values(c.dest || {})) if (d && 'key' in d) d.key = fn(d.key); return c; }
+const sealLive = (live) => mapLiveKeys(live, seal);
+const unsealLive = (live) => mapLiveKeys(live, unseal);
+function saveSettings() {
+  fs.mkdirSync(path.dirname(SETTINGS_FILE()), { recursive: true });
+  const out = { ...settings, live: sealLive(settings.live), facebook: { ...settings.facebook, token: seal(settings.facebook.token) } };
+  fs.writeFileSync(SETTINGS_FILE(), JSON.stringify(out, null, 2));
+}
+function unsealSettings() { settings.live = unsealLive(settings.live); settings.facebook.token = unseal(settings.facebook.token); }
 
 function outDir(kind) {
   let d = kind === 'video' ? settings.storage.videoDir : settings.storage.imageDir;
@@ -633,6 +652,7 @@ function ipc() {
 // ---------------- boot ----------------
 app.whenReady().then(async () => {
   license = new License(app.getPath('userData'));
+  unsealSettings(); saveSettings();   // decrypt for use; re-save so older plain-text keys become encrypted
   // System-audio loopback for recordings (renderer asks for getDisplayMedia, we hand it the screen + loopback audio)
   session.defaultSession.setDisplayMediaRequestHandler((_req, cb) => {
     desktopCapturer.getSources({ types: ['screen'] }).then((s) => cb({ video: s[0], audio: 'loopback' })).catch(() => cb({}));
@@ -644,7 +664,8 @@ app.whenReady().then(async () => {
     recording: () => !!recorder && recorder.state === 'recording', partElapsed,
     startRecording: () => startRecording(), stopRecording: () => stopRecording(),
   });
-  stream.init({ send, settings: () => settings, outDir });
+  stream.init({ send, settings: () => settings, outDir, defaults: () => defaults().live, sealLive, unsealLive,
+    setLive: (live) => { settings.live = merge(defaults().live, live || {}); saveSettings(); return settings; } });
   createMain();
   tray = new Tray(nativeImage.createFromPath(R('tray.png')));
   tray.on('click', () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); });
