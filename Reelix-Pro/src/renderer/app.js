@@ -180,7 +180,7 @@ async function loadCams() {
 $('#refreshWin').onclick = loadWindows;
 
 function swatches() {
-  const cols = ['#2f8cff', '#7c3aed', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#a855f7'];
+  const cols = ['#2f8cff', '#1e6bff', '#0b4fd1', '#1e3a8a', '#0ea5e9', '#06b6d4', '#38bdf8', '#60a5fa'];
   $('#swatches').innerHTML = cols.map((c) => `<button style="background:${c}" data-c="${c}" class="${S.general.accent === c ? 'on' : ''}"></button>`).join('');
   $$('#swatches button').forEach((b) => (b.onclick = () => { S.general.accent = b.dataset.c; swatches(); applyTheme(document.documentElement.classList.contains('light') ? 'light' : 'dark'); save(); }));
 }
@@ -319,14 +319,16 @@ $('#saveReplayBtn').onclick = () => api.replaySave();
 $$('#brPresets button').forEach((b) => (b.onclick = () => { S.video.bitrate = +b.dataset.br; $('#brSlider').value = S.video.bitrate; paintSlider($('#brSlider')); save(); }));
 
 const fmtT = (ms) => { const s = Math.floor(ms / 1000); return [s / 3600, (s % 3600) / 60, s % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':'); };
+let REC_WAS = false;
 api.on('rec-state', (d) => {
+  if (d.state === 'recording') REC_WAS = true;
   REC = d.state;
   document.body.classList.toggle('recording', d.state === 'recording' || d.state === 'paused');
   $('#recLabel').textContent = d.state === 'idle' ? 'Start recording' : d.state === 'finishing' ? 'Saving…' : 'Stop recording';
   $('#pauseBtn').hidden = d.state === 'idle' || d.state === 'finishing';
   $('#tbStatus').textContent = d.state === 'recording' ? `● REC  ${d.info ? d.info.size + ' · ' + d.info.encoder : ''}` : d.state === 'finishing' ? 'Finalizing video…' : '';
-  if (d.state === 'recording') { tone([660, 880]); if (d.audio) startAudio(); }
-  if (d.state === 'idle') { tone([880, 520]); $('#recTime').textContent = '00:00:00'; sparkData.length = 0; refresh(); }
+  if (d.state === 'recording') { ReelixFx.record(); if (S.general.recordSound >= 0) ReelixSounds.playRecord(S.general.recordSound, true, S.general.soundVolume); if (d.audio) startAudio(); }
+  if (d.state === 'idle') { if (REC_WAS && S.general.recordSound >= 0) ReelixSounds.playRecord(S.general.recordSound, false, S.general.soundVolume); $('#recTime').textContent = '00:00:00'; sparkData.length = 0; REC_WAS = false; refresh(); }
 });
 api.on('rec-tick', (s) => {
   $('#recTime').textContent = fmtT(s.elapsed);
@@ -348,7 +350,7 @@ function drawSpark() {
   x.strokeStyle = g; x.lineWidth = 3; x.stroke();
 }
 api.on('captured', (d) => {
-  if (d.type === 'image') { flash(); shutter(); }
+  if (d.type === 'image') { ReelixFx.screenshot(); if (S.general.captureSound >= 0) ReelixSounds.playCapture(S.general.captureSound, S.general.soundVolume); }
   toast(`${d.type === 'image' ? 'Screenshot' : 'Video'} saved: ${d.file.split(/[\\/]/).pop()}`, 'ok');
   loadRecent();
 });
@@ -558,8 +560,7 @@ $('#actBtn').onclick = async () => {
   const r = await api.activate(key);
   $('#actBtn').disabled = false;
   if (r.ok) {
-    field.classList.add('good'); msg.className = 'act-msg ok'; msg.textContent = 'Activated, welcome to Reelix Pro!'; tone([523, 659, 784, 1046], 0.14);
-    flash(); $('#activate').classList.add('done');
+    field.classList.add('good'); msg.className = 'act-msg ok'; msg.textContent = 'Activated, welcome to Reelix Pro!';  $('#activate').classList.add('done');
     setTimeout(() => { $('#activate').classList.remove('done'); showLicense(r.status); }, 800);
     return;
   }
@@ -582,7 +583,16 @@ $('#deactBtn').onclick = async () => { showLicense(await api.deactivate()); toas
 api.on('need-activation', () => { showLicense({ active: false }); toast('Activate Reelix Pro to start capturing', 'info'); });
 
 // ---------- boot ----------
+function buildSounds() {
+  const fill = (sel, names) => { sel.innerHTML = '<option value="-1">Off</option>' + names.map((n, i) => `<option value="${i}">${i + 1}. ${n}</option>`).join(''); };
+  fill($('#capSoundSel'), ReelixSounds.capture); fill($('#recSoundSel'), ReelixSounds.record);
+  $('#capSoundSel').value = S.general.captureSound; $('#recSoundSel').value = S.general.recordSound;
+  $('#capSoundTry').onclick = () => { const i = +$('#capSoundSel').value; if (i >= 0) ReelixSounds.playCapture(i, S.general.soundVolume); ReelixFx.screenshot(); };
+  $('#recSoundTry').onclick = () => { const i = +$('#recSoundSel').value; if (i >= 0) { ReelixSounds.playRecord(i, true, S.general.soundVolume); setTimeout(() => ReelixSounds.playRecord(i, false, S.general.soundVolume), 900); } };
+  ['#capSoundSel', '#recSoundSel'].forEach((id) => $(id).addEventListener('change', () => (id === '#capSoundSel' ? $('#capSoundTry') : $('#recSoundTry')).click()));
+}
 function buildAll() {
+  buildSounds();
   buildResTiles(); buildFmtTiles(); buildDisplays(); swatches();
   segPaint.wm = seg('#wmType', 'watermark.type', wmPreview);
   seg('#targetSeg', 'video.target', () => { if (S.video.target === 'window') loadWindows(); });

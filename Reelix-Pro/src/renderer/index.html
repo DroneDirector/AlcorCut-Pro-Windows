@@ -47,7 +47,8 @@
       </div>
       <div class="rec-wrap">
         <div class="rec-orbit"></div><div class="rec-orbit o2"></div>
-        <button class="rec-btn" id="recBtn"><span class="rec-core"></span></button>
+        <div class="rec-waves"><i></i><i></i><i></i></div>
+        <button class="rec-btn" id="recBtn"><span class="rec-caustic"></span><span class="rec-core"></span></button>
         <div class="rec-label" id="recLabel">Start recording</div>
         <div class="rec-time" id="recTime">00:00:00</div>
         <button class="btn small ghost" id="pauseBtn" hidden>Pause</button>
@@ -259,6 +260,16 @@
       <p class="hint">Click a slot, then hold the controller buttons you want (1–4 buttons) and release. Works with Xbox, PlayStation and most PC controllers, even while a game is focused.</p>
     </div>
     <div class="card">
+      <h3>Sounds</h3>
+      <div class="row gap">
+        <label class="field">Screenshot sound<select data-bind="general.captureSound" data-num id="capSoundSel"></select></label>
+        <button class="btn ghost small" id="capSoundTry">▶ Play</button>
+        <label class="field">Record sound<select data-bind="general.recordSound" data-num id="recSoundSel"></select></label>
+        <button class="btn ghost small" id="recSoundTry">▶ Play</button>
+      </div>
+      <label class="field wide mt">Volume<input type="range" class="slider" min="0" max="1" step="0.05" data-bind="general.soundVolume" data-num></label>
+    </div>
+    <div class="card">
       <h3>Appearance</h3>
       <div class="seg" id="themeSeg"><button data-v="dark">🌙 Dark</button><button data-v="light">☀️ Light</button><button data-v="system">🖥 System</button></div>
     </div>
@@ -267,8 +278,7 @@
       <div class="toggles col">
         <label class="tg"><input type="checkbox" data-bind="general.hideFromCapture"><i></i>Hide Reelix's window from recordings &amp; screenshots</label>
         <label class="tg"><input type="checkbox" data-bind="general.minimizeOnRecord"><i></i>Minimize when recording starts</label>
-        <label class="tg"><input type="checkbox" data-bind="general.sounds"><i></i>Shutter &amp; start/stop sounds</label>
-        <label class="tg"><input type="checkbox" data-bind="general.notifications"><i></i>Windows notifications</label>
+                <label class="tg"><input type="checkbox" data-bind="general.notifications"><i></i>Windows notifications</label>
         <label class="tg"><input type="checkbox" data-bind="general.startWithWindows"><i></i>Start with Windows (opens quietly in the tray)</label>
         <label class="tg"><input type="checkbox" data-bind="general.minimizeToTray"><i></i>Minimize to system tray instead of taskbar</label>
         <label class="tg"><input type="checkbox" data-bind="general.closeToTray"><i></i>Keep running in tray when closed</label>
@@ -327,7 +337,7 @@
         <button data-t="pen" class="on" title="Pen">✎</button><button data-t="arrow" title="Arrow">➜</button><button data-t="rect" title="Rectangle">▭</button>
         <button data-t="ellipse" title="Ellipse">◯</button><button data-t="hl" title="Highlighter">▬</button><button data-t="text" title="Text">T</button>
         <button data-t="blur" title="Pixelate / hide">▦</button><button data-t="crop" title="Crop">⛶</button>
-        <input type="color" id="edColor" value="#ff3b63"><input type="range" id="edSize" min="2" max="24" value="5">
+        <input type="color" id="edColor" value="#1e6bff"><input type="range" id="edSize" min="2" max="24" value="5">
         <button id="edUndo" title="Undo">↶</button>
       </div>
       <button class="icon-x" data-close>✕</button></div>
@@ -350,5 +360,5 @@
 </div>
 <div class="toasts" id="toasts"></div>
 <div class="flash" id="flash"></div>
-<script src="app.js"></script>
+<script src="sounds.js"></script><script src="fx.js"></script><script src="app.js"></script>
 </body></html>

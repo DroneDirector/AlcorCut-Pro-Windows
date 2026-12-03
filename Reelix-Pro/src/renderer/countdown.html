@@ -11,7 +11,7 @@
 <body><div id="wrap"></div>
 <script>
   const q = new URLSearchParams(location.search); let s = +q.get('s') || 3;
-  document.documentElement.style.setProperty('--a', q.get('accent') || '#7c3aed');
+  document.documentElement.style.setProperty('--a', q.get('accent') || '#2f8cff');
   const show = () => { if (s <= 0) return; document.getElementById('wrap').innerHTML = `<div class="ring"></div><div class="n">${s}</div>`; s--; setTimeout(show, 1000); };
   show();
 </script>

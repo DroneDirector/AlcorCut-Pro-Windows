@@ -16,7 +16,7 @@
 <div id="help">Drag to select an area • <kbd>Enter</kbd> full screen • <kbd>Esc</kbd> cancel</div>
 <script>
   const q = new URLSearchParams(location.search);
-  document.documentElement.style.setProperty('--a', q.get('accent') || '#7c3aed');
+  document.documentElement.style.setProperty('--a', q.get('accent') || '#2f8cff');
   const sel = document.getElementById('sel'), size = document.getElementById('size'), shade = document.getElementById('shade');
   let start = null, rect = null;
   window.addEventListener('mousedown', (e) => { start = { x: e.clientX, y: e.clientY }; sel.style.display = 'block'; shade.style.background = 'transparent'; document.getElementById('help').style.display = 'none'; });

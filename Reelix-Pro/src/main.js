@@ -37,7 +37,7 @@ function defaults() {
     hotkeys: { record: 'F9', pause: 'F10', screenshot: 'F8', region: 'CommandOrControl+Shift+F8', replay: 'Alt+F10' },
     // Gamepad combos are lists of standard-mapping button indices, e.g. [4,5,0] = LB + RB + A
     gamepad: { enabled: false, record: [8, 0], pause: [8, 1], screenshot: [8, 3], region: [8, 2], replay: [8, 5] },
-    general: { hideOnCapture: true, minimizeOnRecord: true, hideFromCapture: true, sounds: true, notifications: true,
+    general: { hideOnCapture: true, minimizeOnRecord: true, hideFromCapture: true, captureSound: -1, recordSound: -1, soundVolume: 0.7, notifications: true,
       autoUpdate: true, startMinimized: false, startWithWindows: false, minimizeToTray: false, closeToTray: true,
       themeMode: 'dark', accent: '#2f8cff' }
   };
@@ -182,7 +182,6 @@ async function startRecording(region) {
   if (!activated()) { needActivation(); return; }
   if (region === true) { region = await selectRegion(); if (!region) return; }
   const geo = geoFor(region || null);
-  if (settings.general.minimizeOnRecord && win && win.isVisible()) win.minimize();
   if (settings.video.countdownEnabled) await countdown(settings.video.countdown || 3);
   await stopReplay();
   recorder = new engine.Recorder({ geo, settings: JSON.parse(JSON.stringify(settings)), dir: outDir('video'), onLog: (l) => send('log', l) });
@@ -197,6 +196,8 @@ async function startRecording(region) {
   send('rec-state', { state: 'recording', info, audio: wantAudio });
   if (info.note) send('toast', { kind: 'info', text: info.note });
   if (settings.video.showHud) createHud();
+  // let the start effect play, then get out of the way (the window is hidden from recordings anyway)
+  if (settings.general.minimizeOnRecord && win && win.isVisible()) setTimeout(() => { if (recorder && win.isVisible()) win.minimize(); }, 1100);
   clearTimeout(autoStopTimer);
   if (settings.video.maxMinutes > 0) autoStopTimer = setInterval(() => { if (recorder && elapsed() >= settings.video.maxMinutes * 60000) { clearInterval(autoStopTimer); stopRecording(); } }, 1000);
   updateTray();
