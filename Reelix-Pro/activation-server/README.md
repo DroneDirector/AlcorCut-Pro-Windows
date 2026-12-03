@@ -1,13 +1,14 @@
 # Reelix Pro activation server
 
-Limits how many PCs one installation key can be used on (default 2). Runs as a free Supabase project.
+Limits how many PCs one installation key can be used on (default 2). Runs on a free Supabase project
+(`reelix-pro-activation`, https://nztvepxayxybcbnktvja.supabase.co/functions/v1/activate).
 
-1. Create a Supabase project. In the SQL editor run `schema.sql`, then the output of `node activation-server/seed-keys.js`.
-2. Deploy the function: `supabase functions deploy activate --no-verify-jwt`.
-3. Set secrets: `ACTIVATION_PRIVATE_KEY` = contents of `keys/activation-private.pem` (kept out of git), optional `MAX_PCS`.
-4. Put the function URL in `ACTIVATION_URL` in `src/license.js` and release an update.
+- Keys register themselves on first activation (only their SHA-256 fingerprints are stored), so new key batches need no server change.
+- If the server can't be reached, the app activates anyway and registers the PC the next time it starts with internet.
+- `.github/workflows/reelix-activation-keepalive.yml` pings the server daily so the free project isn't paused for inactivity.
+- The signing key is stored in the `app_secrets` table (service role only); a local copy is in `keys/` (not in git).
 
 Block a key: `update license_keys set revoked = true where hash = '<hash>';`
 Give one key more PCs: `update license_keys set max_pcs = 5 where hash = '<hash>';`
 See a key's PCs: `select * from activations where key_hash = '<hash>';`
-After `npm run keys -- N`, run `seed-keys.js` again so the new keys work online.
+Change the default for all keys: set the function secret `MAX_PCS`.

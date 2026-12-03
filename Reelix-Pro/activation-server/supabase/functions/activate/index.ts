@@ -1,7 +1,9 @@
 // Reelix Pro activation server - Supabase Edge Function.
-// POST { action: 'activate', key, machine, name, version } -> { ticket } | { error: 'unknown'|'revoked'|'limit', max }
+// POST { action: 'activate', key, machine, name, version } -> { ticket } | { error: 'revoked'|'limit', max }
 // POST { action: 'release',  key, machine, ticket }          -> { ok: true }
-// Secrets: ACTIVATION_PRIVATE_KEY (Ed25519 PKCS#8 PEM), MAX_PCS (default 2).
+// POST { action: 'ping' }                                    -> { ok: true }   (daily keep-alive)
+// key = SHA-256 fingerprint of an installation key (the app only sends fingerprints of keys it already accepted).
+// The signing key lives in public.app_secrets (service role only). MAX_PCS env var overrides the default of 2.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -11,7 +13,8 @@ const HEX64 = /^[0-9a-f]{64}$/, MACHINE = /^[0-9a-f]{32}$/;
 let signKey: CryptoKey | null = null;
 async function key() {
   if (signKey) return signKey;
-  const pem = Deno.env.get('ACTIVATION_PRIVATE_KEY')!.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const { data } = await db.from('app_secrets').select('value').eq('name', 'activation_private_key').single();
+  const pem = String(data!.value).replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
   const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
   signKey = await crypto.subtle.importKey('pkcs8', der, { name: 'Ed25519' }, false, ['sign']);
   return signKey;
@@ -25,11 +28,12 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   let b: any; try { b = await req.json(); } catch { return json({ error: 'bad' }, 400); }
+  if (b.action === 'ping') { await db.from('license_keys').select('hash').limit(1); return json({ ok: true }); }
+
   const k = String(b.key || ''), m = String(b.machine || '');
   if (!HEX64.test(k) || !MACHINE.test(m)) return json({ error: 'bad' }, 400);
 
-  const { data: lic } = await db.from('license_keys').select('hash, revoked, max_pcs').eq('hash', k).maybeSingle();
-  if (!lic) return json({ error: 'unknown' }, 404);
+  let { data: lic } = await db.from('license_keys').select('hash, revoked, max_pcs').eq('hash', k).maybeSingle();
 
   if (b.action === 'release') {
     const t = b.ticket || {};
@@ -40,6 +44,11 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
   if (b.action !== 'activate') return json({ error: 'bad' }, 400);
+
+  if (!lic) {   // first use of this key: register it
+    await db.from('license_keys').upsert({ hash: k }, { onConflict: 'hash', ignoreDuplicates: true });
+    lic = { hash: k, revoked: false, max_pcs: null };
+  }
   if (lic.revoked) return json({ error: 'revoked' }, 403);
 
   const max = lic.max_pcs ?? MAX_PCS;

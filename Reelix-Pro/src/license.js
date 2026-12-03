@@ -16,7 +16,7 @@ const PEPPER = 'reelix-pro/activation/v1';
 // When ACTIVATION_URL is set, the first activation on a PC asks the Pixel Norma activation server, which counts
 // the PCs per key and answers with an Ed25519-signed ticket. The ticket is checked offline with PUBLIC_KEY,
 // so after activation Reelix Pro works without internet. Leave the URL empty to use offline-only activation.
-const ACTIVATION_URL = '';   // e.g. 'https://<project>.supabase.co/functions/v1/activate'
+const ACTIVATION_URL = 'https://nztvepxayxybcbnktvja.supabase.co/functions/v1/activate';
 const PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEACsQnUBoo8Cz9uCspSePeab1BmQnzZN8TGDIYOgIEmqE=
 -----END PUBLIC KEY-----`;
@@ -85,18 +85,21 @@ class License {
     const key = hashKey(r.body), machine = machineId();
     let res;
     try { res = await post('activate', { key, machine, name: os.hostname(), version: appVersion || '' }); }
-    catch (_) { return { ok: false, reason: 'offline' }; }
+    catch (_) { res = null; }
+    // server unreachable (no internet, or the server is asleep): activate now and register this PC later
+    if (!res || res.status >= 500 || (!res.ticket && !res.error)) { const a = this.activate(input, null, true); return a.ok ? { ...a, pending: true } : a; }
     if (res.error === 'limit') return { ok: false, reason: 'limit', max: res.max };
     if (res.error === 'revoked') return { ok: false, reason: 'revoked' };
     if (res.error === 'unknown') return { ok: false, reason: 'unknown' };
     if (!res.ticket || !verifyTicket(res.ticket, key, machine)) return { ok: false, reason: 'server' };
     return this.activate(input, res.ticket);
   }
-  activate(input, ticket) {
+  activate(input, ticket, pending) {
     const r = this.check(input);
     if (!r.ok) return r;
     const rec = { key: hashKey(r.body), hint: format(r.body).slice(-5), machine: machineId(), date: new Date().toISOString() };
     if (ticket) rec.ticket = ticket;
+    if (pending) rec.pending = true;
     rec.seal = crypto.createHmac('sha256', PEPPER).update(rec.key + rec.machine).digest('hex');
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     fs.writeFileSync(this.file, JSON.stringify(rec, null, 2));
@@ -113,6 +116,19 @@ class License {
     } catch (_) { return { active: false }; }
   }
   deactivate() { try { fs.rmSync(this.file, { force: true }); } catch (_) {} return { active: false }; }
+  /** A PC activated while the server was unreachable registers itself here (called at start-up).
+   *  -> 'ok' | 'none' | 'offline' | 'limit' | 'revoked' (the last two deactivate this PC) */
+  async syncPending(appVersion) {
+    if (!ACTIVATION_URL) return 'none';
+    let rec; try { rec = JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch (_) { return 'none'; }
+    if (!rec.pending || rec.ticket) return 'none';
+    let res; try { res = await post('activate', { key: rec.key, machine: rec.machine, name: os.hostname(), version: appVersion || '' }); } catch (_) { return 'offline'; }
+    if (res.error === 'limit' || res.error === 'revoked') { this.deactivate(); return res.error; }
+    if (!res.ticket || !verifyTicket(res.ticket, rec.key, rec.machine)) return 'offline';
+    rec.ticket = res.ticket; delete rec.pending;
+    fs.writeFileSync(this.file, JSON.stringify(rec, null, 2));
+    return 'ok';
+  }
   /** Frees this PC's place on the server too, so the key can be used on another PC. */
   async deactivateAsync() {
     try {

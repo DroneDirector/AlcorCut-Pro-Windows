@@ -699,7 +699,11 @@ function ipc() {
 // ---------------- boot ----------------
 app.whenReady().then(async () => {
   license = new License(app.getPath('userData'));
-  unsealSettings(); saveSettings();   // decrypt for use; re-save so older plain-text keys become encrypted
+  unsealSettings(); saveSettings();
+  // a PC activated while the activation server was unreachable registers itself now
+  setTimeout(() => license.syncPending(app.getVersion()).then((r) => {
+    if (r === 'limit' || r === 'revoked') { registerHotkeys(); updateTray(); send('toast', { kind: 'error', text: r === 'limit' ? 'This installation key is already used on the maximum number of PCs. Deactivate it on another PC (Settings → License) and enter it again here.' : 'This key has been blocked. Please contact the seller.' }); needActivation(); }
+  }).catch(() => {}), 8000);   // decrypt for use; re-save so older plain-text keys become encrypted
   // System-audio loopback for recordings (renderer asks for getDisplayMedia, we hand it the screen + loopback audio)
   session.defaultSession.setDisplayMediaRequestHandler((_req, cb) => {
     desktopCapturer.getSources({ types: ['screen'] }).then((s) => cb({ video: s[0], audio: 'loopback' })).catch(() => cb({}));
