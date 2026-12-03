@@ -5,3 +5,5 @@ build/
 local.properties
 out/
 native-build/
+
+!Reelix-Pro/build/
