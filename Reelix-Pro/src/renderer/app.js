@@ -201,9 +201,9 @@ function refresh() {
   $('#stRes2').textContent = `${W}×${H} · ${S.video.fps} fps · ${S.video.codec.toUpperCase()}`;
   if (REC === 'idle') { $('#stBr').textContent = S.video.bitrate + ' Mbps'; $('#stBr2').textContent = `${S.video.rateControl.toUpperCase()} · ${fmtBytes(perMin)}/min`; }
   const chips = [r.w ? r.label : `Native ${W}×${H}`, `${S.video.fps} fps`, `${S.video.bitrate} Mbps`, S.video.codec.toUpperCase(), S.video.container.toUpperCase(),
-    S.video.target === 'window' ? '🗔 Window' : S.video.target === 'all' ? '🖥 All displays' : '🖥 Display ' + (S.video.display + 1),
-    S.video.systemAudio ? '🔊 System audio' : null, S.video.mic ? '🎙 Mic' : null, S.webcam.enabled ? '📷 Webcam' : null,
-    S.watermark.enabled ? '💧 Watermark' : null, S.replay.enabled ? `⏪ Replay ${S.replay.seconds}s` : null, `📸 ${S.image.format.toUpperCase()}`].filter(Boolean);
+    S.video.target === 'window' ? 'Window' : S.video.target === 'all' ? 'All displays' : 'Display ' + (S.video.display + 1),
+    S.video.systemAudio ? 'System audio' : null, S.video.mic ? 'Mic' : null, S.webcam.enabled ? 'Webcam' : null,
+    S.watermark.enabled ? 'Watermark' : null, S.replay.enabled ? `Replay ${S.replay.seconds}s` : null, `${S.image.format.toUpperCase()}`].filter(Boolean);
   $('#chips').innerHTML = chips.map((c, i) => `<span class="chip" style="animation-delay:${i * 0.03}s">${c}</span>`).join('');
   $('#hkRec').textContent = pretty(S.hotkeys.record); $('#hkShot').textContent = pretty(S.hotkeys.screenshot); $('#hkReplay').textContent = pretty(S.hotkeys.replay);
   $$('[data-hk]').forEach((b) => { if (!b.classList.contains('listening')) b.textContent = pretty(S.hotkeys[b.dataset.hk]) || 'Not set'; });
@@ -299,7 +299,7 @@ $$('[data-pad]').forEach((b) => b.addEventListener('click', () => {
 }));
 api.on('pad-input', (d) => {
   const st = $('#padStatus');
-  if (d.pads.length) { st.textContent = '🎮 ' + d.pads.map((p) => p.replace(/\(.*?\)/g, '').trim()).join(', ') + ' connected'; st.classList.add('ok'); }
+  if (d.pads.length) { st.textContent = '' + d.pads.map((p) => p.replace(/\(.*?\)/g, '').trim()).join(', ') + ' connected'; st.classList.add('ok'); }
   else { st.textContent = 'No controller detected — press any button on it.'; st.classList.remove('ok'); }
   if (!padListen) return;
   if (d.pressed.length > padMax.length) { padMax = d.pressed.slice(0, 4).sort((a, b) => a - b); padListen.textContent = padName(padMax) + ' …'; }
