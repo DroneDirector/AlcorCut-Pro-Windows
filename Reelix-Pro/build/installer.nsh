@@ -90,7 +90,11 @@ Var rxKeepBox
 !macroend
 
 Function un.rxKeepPage
-  !insertmacro MUI_HEADER_TEXT "Your settings and projects" "Choose what happens to your personal Reelix Pro data."
+  ; page header (set directly: the MUI header macro isn't available where this file is included)
+  GetDlgItem $1 $HWNDPARENT 1037
+  SendMessage $1 0x000C 0 "STR:Your settings and projects"
+  GetDlgItem $1 $HWNDPARENT 1038
+  SendMessage $1 0x000C 0 "STR:Choose what happens to your personal Reelix Pro data."
   nsDialogs::Create 1018
   Pop $0
   ${If} $0 == error
