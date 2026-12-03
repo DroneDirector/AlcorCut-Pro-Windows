@@ -34,5 +34,19 @@ module.exports = {
   scroll: (x, y, clicks) => call('scroll', { x, y, clicks }, 8000),
   gpu: () => call('gpu', {}, 6000).catch(() => null),
   ocr: (p) => call('ocr', { path: p }, 60000).then((d) => d.text || ''),
-  stop: () => { if (ps) { try { ps.kill(); } catch (_) {} } },
+  ocrBoxes: (p) => call('ocrboxes', { path: p }, 60000).then((d) => d.words || []),
+  apps: () => call('apps', {}, 10000).then((d) => d.apps || []).catch(() => []),
+  rootPid: (name) => call('rootpid', { name }, 10000).then((d) => d.pid || 0).catch(() => 0),
+  /** Capture one app's sound (mode 'include') or everything except one app ('exclude') to a WAV file. */
+  appAudio(pid, mode, out) {
+    if (process.platform !== 'win32') return null;
+    const script = path.join(__dirname, 'appaudio.ps1').replace('app.asar', 'app.asar.unpacked');
+    const p = spawn('powershell.exe', ['-NoProfile', '-NoLogo', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-ProcessId', String(pid), '-Mode', mode, '-Out', out], { windowsHide: true });
+    let err = '';
+    const done = new Promise((res) => p.on('close', () => res()));
+    readline.createInterface({ input: p.stdout }).on('line', (l) => { if (l.startsWith('error:')) err = l.slice(6).trim(); });
+    const cmd = (c) => { try { p.stdin.write(c + '\n'); } catch (_) {} };
+    return { pause: () => cmd('pause'), resume: () => cmd('resume'),
+      end() { cmd('stop'); setTimeout(() => { try { p.kill(); } catch (_) {} }, 8000); return done; }, done, error: () => err };
+  },
 };

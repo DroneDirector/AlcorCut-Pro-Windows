@@ -10,6 +10,10 @@ const { License } = require('./license');
 const features = require('./features');
 const stream = require('./stream');
 const crash = require('./crash');
+const extras = require('./extras');
+const i18n = require('./renderer/i18n');
+const tr = (t) => i18n.translator(settings.general.language, app.getLocale())(t);
+const winHelper = require('./win/helper');
 crash.init({ userData: app.getPath('userData'), settings: () => settings });
 let license = null;
 const activated = () => !!(license && license.status().active);
@@ -31,7 +35,16 @@ function defaults() {
       engine: 'ddagrab', scaleMode: 'fit', cursor: true, quality: 'balanced', display: 0, systemAudio: true, mic: false,
       micDevice: '', audioBitrate: 192, countdownEnabled: false, countdown: 3, showHud: false, target: 'display', windowTitle: '', maxMinutes: 0,
       showClicks: false, showKeys: false, spotlight: false, spotSize: 170, autoZoom: false, zoomLevel: 1.8, idlePause: false,
-      splitMinutes: 0, splitGB: 0, separateTracks: false, micNoise: true, micLevel: true, blurAreas: [], extraMics: [] },
+      splitMinutes: 0, splitGB: 0, separateTracks: false, micNoise: true, micLevel: true, blurAreas: [], extraMics: [],
+      hdr: false, appAudio: { mode: 'all', app: '' } },
+    presets: [],
+    repeat: { seconds: 5, count: 0 },
+    draw: { color: '#3d8bff', size: 6, fade: false },
+    guide: { delay: 250 },
+    subtitles: { model: 'base', lang: 'auto', burn: false },
+    youtube: { clientId: '', clientSecret: '', token: '', channel: '', privacy: 'unlisted' },
+    redact: { auto: false, emails: true, phones: true, cards: true, ibans: true, ips: true, urls: false, style: 'blur' },
+    beautify: { bg: 'ocean', padding: 64, radius: 18, shadow: true },
     scroll: { clicks: 5, delay: 450, maxSteps: 40 },
     timelapse: { interval: 5, makeVideo: true, fps: 30 },
     schedules: [],
@@ -52,19 +65,19 @@ function defaults() {
       },
     },
     perf: { enabled: false, show: { fps: true, dropped: true, bitrate: true, size: true, cpu: true, gpu: true, encoder: false, ram: true, disk: false, speed: false } },
-    image: { format: 'png', quality: 92, cursor: false, delay: 0, copyToClipboard: true },
+    image: { format: 'png', quality: 92, cursor: false, delay: 0, copyToClipboard: true, beautify: false },
     watermark: { enabled: false, applyImages: true, applyVideos: true, type: 'text', text: '© DroneDirector', timestamp: false,
       color: '#ffffff', opacity: 0.8, fontSize: 3, bold: true, shadow: true, box: false, imagePath: '', imageScale: 12,
       position: 'br', textPosition: 'bl', margin: 3 },
     storage: { videoDir: path.join(app.getPath('videos'), 'Reelix Pro'), imageDir: path.join(app.getPath('pictures'), 'Reelix Pro'),
       nameTemplate: 'Reelix_{date}_{time}', sortByDate: false, cloudDir: '', autoCloud: false },
     hotkeys: { record: 'F9', pause: 'F10', screenshot: 'F8', region: 'CommandOrControl+Shift+F8', replay: 'Alt+F10',
-      ocr: 'CommandOrControl+Shift+T', scrollShot: 'CommandOrControl+Shift+S', windowShot: 'Alt+F8', picker: '', ruler: '', timelapse: '', live: '', micMute: '' },
+      ocr: 'CommandOrControl+Shift+T', scrollShot: 'CommandOrControl+Shift+S', windowShot: 'Alt+F8', picker: '', ruler: '', timelapse: '', live: '', micMute: '', marker: 'CommandOrControl+Shift+M', draw: 'CommandOrControl+Shift+D', guide: 'CommandOrControl+Shift+G', repeatShot: '' },
     // Gamepad combos are lists of standard-mapping button indices, e.g. [4,5,0] = LB + RB + A
     gamepad: { enabled: false, record: [8, 0], pause: [8, 1], screenshot: [8, 3], region: [8, 2], replay: [8, 5], ocr: [], scrollShot: [], windowShot: [] },
     general: { hideOnCapture: true, minimizeOnRecord: true, hideFromCapture: true, captureSound: -1, recordSound: -1, soundVolume: 0.7, notifications: true,
       autoUpdate: true, startMinimized: false, startWithWindows: false, minimizeToTray: false, closeToTray: true,
-      themeMode: 'dark', look: 'deep-blue', windowMode: 'windowed', accent: '#1f5fd6' }
+      themeMode: 'dark', look: 'deep-blue', windowMode: 'windowed', accent: '#1f5fd6', language: 'auto' }
   };
 }
 function merge(a, b) { for (const k of Object.keys(b || {})) a[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) ? merge(a[k] || {}, b[k]) : b[k]; return a; }
@@ -86,10 +99,10 @@ const sealLive = (live) => mapLiveKeys(live, seal);
 const unsealLive = (live) => mapLiveKeys(live, unseal);
 function saveSettings() {
   fs.mkdirSync(path.dirname(SETTINGS_FILE()), { recursive: true });
-  const out = { ...settings, live: sealLive(settings.live), facebook: { ...settings.facebook, token: seal(settings.facebook.token) } };
+  const out = { ...settings, live: sealLive(settings.live), facebook: { ...settings.facebook, token: seal(settings.facebook.token) }, youtube: { ...settings.youtube, token: seal(settings.youtube.token), clientSecret: seal(settings.youtube.clientSecret) } };
   fs.writeFileSync(SETTINGS_FILE(), JSON.stringify(out, null, 2));
 }
-function unsealSettings() { settings.live = unsealLive(settings.live); settings.facebook.token = unseal(settings.facebook.token); }
+function unsealSettings() { settings.live = unsealLive(settings.live); settings.facebook.token = unseal(settings.facebook.token); settings.youtube.token = unseal(settings.youtube.token); settings.youtube.clientSecret = unseal(settings.youtube.clientSecret); }
 
 function outDir(kind) {
   let d = kind === 'video' ? settings.storage.videoDir : settings.storage.imageDir;
@@ -178,7 +191,7 @@ function send(ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch
 function createHud() {
   const d = screen.getAllDisplays()[Math.min(settings.video.display || 0, screen.getAllDisplays().length - 1)];
   hud = new BrowserWindow({
-    width: settings.perf.enabled ? 460 : 340, height: settings.perf.enabled ? 112 : 64, x: d.workArea.x + Math.round(d.workArea.width / 2 - (settings.perf.enabled ? 230 : 170)), y: d.workArea.y + 18,
+    width: settings.perf.enabled ? 500 : 384, height: settings.perf.enabled ? 112 : 64, x: d.workArea.x + Math.round(d.workArea.width / 2 - (settings.perf.enabled ? 250 : 192)), y: d.workArea.y + 18,
     frame: false, transparent: true, resizable: false, alwaysOnTop: true, skipTaskbar: true, focusable: true, show: false, hasShadow: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
   });
@@ -234,7 +247,7 @@ async function captured(type, file, fg) {
 }
 function notify(title, body, file) {
   if (!settings.general.notifications || !Notification.isSupported()) return;
-  const n = new Notification({ title, body, icon: R('icon.png'), silent: true });
+  const n = new Notification({ title: tr(title), body: tr(body), icon: R('icon.png'), silent: true });
   if (file) n.on('click', () => shell.showItemInFolder(file));
   n.show();
 }
@@ -246,9 +259,10 @@ async function doScreenshot(region) {
   const wasVisible = win && win.isVisible() && !settings.general.hideFromCapture && settings.general.hideOnCapture;
   if (region === true) { region = await selectRegion(); if (!region) return null; await sleep(120); }
   if (wasVisible) { win.hide(); await sleep(280); }
-  if (settings.image.delay) await sleep(settings.image.delay * 1000);
+  if (settings.image.delay) { if (settings.image.delay >= 3) await countdown(settings.image.delay); else await sleep(settings.image.delay * 1000); }
   try {
     const file = await engine.screenshot({ geo: geoFor(region || null), settings, dir: outDir('image') });
+    await extras.afterScreenshot(file);
     if (settings.image.copyToClipboard) { const img = nativeImage.createFromPath(file); if (!img.isEmpty()) clipboard.writeImage(img); }
     captured('image', file, await fgP);
     return file;
@@ -266,11 +280,14 @@ async function startRecording(region) {
   recorder = new engine.Recorder({ geo, settings: JSON.parse(JSON.stringify(settings)), dir: outDir('video'), onLog: (l) => send('log', l) });
   const info = recorder.start();
   recStart = Date.now(); pausedTotal = 0; pausedAt = 0;
+  recorder.onPart = (file, marks) => extras.saveMarkers(file, marks);
   recorder.onFallback = (note) => send('toast', { kind: 'info', text: note || 'Switched to a compatible capture mode.' });
   partStart = 0; recFg = features.foreground();
   const wantAudio = settings.video.systemAudio || settings.video.mic;
+  appPid = appAudioOn() ? await winHelper.rootPid(settings.video.appAudio.app) : 0;
+  if (appAudioOn() && !appPid) send('toast', { kind: 'info', text: `${settings.video.appAudio.app} is not running, so all sound is recorded.` });
   if (wantAudio) recorder.setAudio(openAudio(++audioGen));
-  send('rec-state', { state: 'recording', info, audio: wantAudio, gen: audioGen, sys: !!settings.video.systemAudio, mic: !!settings.video.mic });
+  send('rec-state', { state: 'recording', info, audio: wantAudio, gen: audioGen, sys: !!settings.video.systemAudio && !(appAudioOn() && appPid), mic: !!settings.video.mic });
   if (info.note) send('toast', { kind: 'info', text: info.note });
   features.startOverlay(settings.video.display || 0, captureRectDip(region || null));
   startPerf();
@@ -285,8 +302,9 @@ async function startRecording(region) {
 }
 async function pauseRecording() {
   if (!recorder) return;
-  if (recorder.state === 'recording') { pausedAt = Date.now(); await recorder.pause(); }
-  else if (recorder.state === 'paused') { pausedTotal += Date.now() - pausedAt; pausedAt = 0; recorder.resume(); }
+  const appCap = audioOut[audioGen] && audioOut[audioGen].sys && audioOut[audioGen].sys.pause ? audioOut[audioGen].sys : null;
+  if (recorder.state === 'recording') { pausedAt = Date.now(); if (appCap) appCap.pause(); await recorder.pause(); }
+  else if (recorder.state === 'paused') { pausedTotal += Date.now() - pausedAt; pausedAt = 0; recorder.resume(); if (appCap) appCap.resume(); }
   broadcastState();
 }
 async function stopRecording() {
@@ -297,7 +315,7 @@ async function stopRecording() {
   clearInterval(splitTimer); stopPerf();
   const clicks = features.takeClicks();
   features.stopOverlay();
-  if (Object.keys(audioOut).length) { send('audio-stop'); await waitAudioClosed(audioGen); }
+  if (Object.keys(audioOut).length) { endAppAudio(audioGen); send('audio-stop'); await waitAudioClosed(audioGen); }
   try {
     let file = await r.stop();
     if (settings.video.autoZoom && clicks.length) {
@@ -318,30 +336,54 @@ let autoStopTimer = null, replay = null, splitTimer = null, partStart = 0, recFg
 // ---------------- audio: system + microphone as separate files, per part ----------------
 const audioOut = {};          // gen -> { sys: stream, mic: stream }
 const audioWaits = {};        // gen -> resolve
+const appAudioOn = () => settings.video.systemAudio && settings.video.appAudio && settings.video.appAudio.mode !== 'all' && settings.video.appAudio.app;
+let appPid = 0;
 function openAudio(gen) {
   const files = {}, streams = {};
   for (const k of ['sys', 'mic']) {
     if ((k === 'sys' && !settings.video.systemAudio) || (k === 'mic' && !settings.video.mic)) continue;
+    if (k === 'sys' && appAudioOn() && appPid) {
+      // one app only / everything except one app: captured here (Windows process loopback), not by the renderer
+      files.sys = path.join(recorder.tmpDir, `sys_${gen}.wav`);
+      const cap = winHelper.appAudio(appPid, settings.video.appAudio.mode === 'only' ? 'include' : 'exclude', files.sys);
+      if (cap) {
+        streams.sys = cap;
+        cap.done.then(() => { const e = cap.error(); if (e) send('toast', { kind: 'error', text: e }); });
+        continue;
+      }
+    }
     files[k] = path.join(recorder.tmpDir, `${k}_${gen}.webm`);
     streams[k] = fs.createWriteStream(files[k]);
   }
   audioOut[gen] = streams;
   return files;
 }
+function endAppAudio(gen) { const st = audioOut[gen]; if (st && st.sys && st.sys.pause) closeAudio(gen, 'sys'); }
 function waitAudioClosed(gen) {
   return new Promise((res) => {
     const streams = audioOut[gen];
-    if (!streams || !Object.keys(streams).length) { delete audioOut[gen]; return res(); }
+    if (!streams || !Object.keys(streams).filter((x) => x !== '_pending').length) { delete audioOut[gen]; return res(); }
     audioWaits[gen] = res;
     setTimeout(() => closeAudio(gen), 5000);
   });
 }
 function closeAudio(gen, kind) {
   const streams = audioOut[gen]; if (!streams) return;
-  for (const k of kind ? [kind] : Object.keys(streams)) { if (streams[k]) { streams[k].end(); delete streams[k]; } }
-  if (!Object.keys(streams).length) { delete audioOut[gen]; const r = audioWaits[gen]; delete audioWaits[gen]; if (r) setTimeout(r, 120); }
+  const pending = streams._pending || (streams._pending = []);
+  for (const k of kind ? [kind] : Object.keys(streams).filter((x) => x !== '_pending')) { if (streams[k]) { const p = streams[k].end(); if (p && p.then) pending.push(p); delete streams[k]; } }
+  if (!Object.keys(streams).filter((x) => x !== '_pending').length) {
+    delete audioOut[gen]; const r = audioWaits[gen]; delete audioWaits[gen];
+    Promise.all(pending).then(() => { if (r) setTimeout(r, 120); });
+  }
 }
 function partElapsed() { return elapsed() - partStart; }
+function addMarker() {
+  if (!recorder || recorder.state !== 'recording') return send('toast', { kind: 'info', text: 'Markers can be added while recording.' });
+  const t = partElapsed() / 1000; recorder.addMarker(t);
+  const n = recorder.markers.length, mm = Math.floor(t / 60), ss = String(Math.floor(t % 60)).padStart(2, '0');
+  if (hud && !hud.isDestroyed()) hud.webContents.send('hud-marker', n);
+  notify('Marker added', `Marker ${n} at ${mm}:${ss}`);
+}
 // ---------------- auto-split ----------------
 let splitting = false;
 async function checkSplit() {
@@ -355,7 +397,7 @@ async function checkSplit() {
   try {
     const old = audioGen, hasAudio = !!audioOut[old];
     const newFiles = hasAudio ? openAudio(++audioGen) : {};
-    if (hasAudio) { send('audio-rotate', { gen: audioGen }); await waitAudioClosed(old); }
+    if (hasAudio) { endAppAudio(old); send('audio-rotate', { gen: audioGen }); await waitAudioClosed(old); }
     const clicks = features.takeClicks();
     partStart = elapsed();
     const file = await recorder.rotate(newFiles);
@@ -420,7 +462,7 @@ function registerHotkeys() {
   const h = settings.hotkeys, bad = [];
   const reg = (acc, fn) => { if (!acc) return; try { if (!globalShortcut.register(acc, fn)) bad.push(acc); } catch (_) { bad.push(acc); } };
   if (hotkeysSuspended || !activated()) return bad;
-  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse', 'live', 'micMute']) reg(h[a], () => runAction(a));
+  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse', 'live', 'micMute', 'marker', 'draw', 'guide', 'repeatShot']) reg(h[a], () => runAction(a));
   return bad;
 }
 function updateTray() {
@@ -428,23 +470,23 @@ function updateTray() {
   const rec = !!recorder;
   tray.setToolTip(rec ? 'Reelix Pro - recording' : 'Reelix Pro');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Open Reelix', click: () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } },
+    { label: tr('Open Reelix'), click: () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } },
     { type: 'separator' },
-    { label: rec ? 'Stop recording' : 'Start recording', accelerator: settings.hotkeys.record, click: () => (rec ? stopRecording() : startRecording()) },
-    { label: 'Record region…', enabled: !rec, click: () => startRecording(true) },
-    { label: 'Pause / resume', enabled: rec, click: () => pauseRecording() },
-    { label: 'Screenshot', accelerator: settings.hotkeys.screenshot, click: () => doScreenshot().catch(() => {}) },
-    { label: 'Screenshot region…', click: () => doScreenshot(true).catch(() => {}) },
-    { label: 'Scrolling screenshot…', click: () => runAction('scrollShot') },
-    { label: 'Copy text from screen…', click: () => runAction('ocr') },
-    { label: 'Colour picker', click: () => runAction('picker') },
-    { label: 'Screen ruler', click: () => runAction('ruler') },
-    { label: 'Save instant replay', enabled: !!replay, accelerator: settings.hotkeys.replay, click: () => saveReplay() },
+    { label: tr(rec ? 'Stop recording' : 'Start recording'), accelerator: settings.hotkeys.record, click: () => (rec ? stopRecording() : startRecording()) },
+    { label: tr('Record region…'), enabled: !rec, click: () => startRecording(true) },
+    { label: tr('Pause / resume'), enabled: rec, click: () => pauseRecording() },
+    { label: tr('Screenshot'), accelerator: settings.hotkeys.screenshot, click: () => doScreenshot().catch(() => {}) },
+    { label: tr('Screenshot region…'), click: () => doScreenshot(true).catch(() => {}) },
+    { label: tr('Scrolling screenshot…'), click: () => runAction('scrollShot') },
+    { label: tr('Copy text from screen…'), click: () => runAction('ocr') },
+    { label: tr('Colour picker'), click: () => runAction('picker') },
+    { label: tr('Screen ruler'), click: () => runAction('ruler') },
+    { label: tr('Save instant replay'), enabled: !!replay, accelerator: settings.hotkeys.replay, click: () => saveReplay() },
     { type: 'separator' },
-    { label: 'Open videos folder', click: () => shell.openPath(outDir('video')) },
-    { label: 'Open screenshots folder', click: () => shell.openPath(outDir('image')) },
+    { label: tr('Open videos folder'), click: () => shell.openPath(outDir('video')) },
+    { label: tr('Open screenshots folder'), click: () => shell.openPath(outDir('image')) },
     { type: 'separator' },
-    { label: 'Quit', click: () => { quitting = true; app.quit(); } }
+    { label: tr('Quit'), click: () => { quitting = true; app.quit(); } }
   ]));
 }
 
@@ -478,6 +520,10 @@ function runAction(a) {
   else if (a === 'ruler') features.tool('ruler');
   else if (a === 'timelapse') features.timelapseToggle();
   else if (a === 'live' || a === 'micMute') send('studio-action', a);
+  else if (a === 'marker') addMarker();
+  else if (a === 'draw') extras.drawToggle();
+  else if (a === 'guide') extras.guideToggle();
+  else if (a === 'repeatShot') extras.repeatToggle();
 }
 
 // ---------------- start with Windows ----------------
@@ -542,7 +588,7 @@ function ipc() {
   }));
   ipcMain.handle('license-status', () => license.status());
   ipcMain.handle('license-activate', async (_e, key) => {
-    const r = license.activate(key);
+    const r = await license.activateAsync(key, app.getVersion());
     if (r.ok) { registerHotkeys(); updateTray(); startReplay(); return { ok: true, status: license.status() }; }
     // A key from a newer batch needs the newer app version that knows it.
     if (r.reason === 'unknown' && app.isPackaged) {
@@ -553,7 +599,7 @@ function ipc() {
     }
     return r;
   });
-  ipcMain.handle('license-deactivate', () => { const s = license.deactivate(); registerHotkeys(); stopReplay(); updateTray(); return s; });
+  ipcMain.handle('license-deactivate', async () => { const s = await license.deactivateAsync(); registerHotkeys(); stopReplay(); updateTray(); return s; });
   ipcMain.handle('save-settings', (_e, s) => {
     // arrays (gamepad combos) must replace, not merge
     if (s && s.gamepad) for (const k of Object.keys(s.gamepad)) if (Array.isArray(s.gamepad[k])) settings.gamepad[k] = s.gamepad[k];
@@ -603,8 +649,9 @@ function ipc() {
   ipcMain.handle('gif', async (_e, f, o) => { try { const g = await engine.toGif(f, o); send('captured', { type: 'image', file: g }); return g; } catch (e) { return { error: e.message }; } });
   ipcMain.handle('save-edited', async (_e, orig, dataUrl, opt) => {
     const b64 = String(dataUrl).split(',')[1]; const ext = path.extname(orig);
+    if (opt && opt.replace && /\.png$/i.test(orig)) { fs.writeFileSync(orig, Buffer.from(b64, 'base64')); send('captured', { type: 'image', file: orig, replaced: true }); return orig; }
     const out = opt && opt.windowShot ? engine.uniquePath(outDir('image'), engine.expandName(settings.storage.nameTemplate, { type: 'WIN', res: '' }), 'png')
-      : engine.uniquePath(path.dirname(orig), path.basename(orig, ext) + '_edited', 'png');
+      : engine.uniquePath(path.dirname(orig), path.basename(orig, ext) + '_' + ((opt && opt.suffix) || 'edited'), 'png');
     if (opt && opt.windowShot) { fs.writeFileSync(out, Buffer.from(b64, 'base64')); fs.rm(orig, { force: true }, () => {}); captured('image', out); return out; }
     fs.writeFileSync(out, Buffer.from(b64, 'base64'));
     if (settings.image.copyToClipboard) clipboard.writeImage(nativeImage.createFromPath(out));
@@ -642,7 +689,7 @@ function ipc() {
   ipcMain.on('audio-closed2', (_e, kind, gen) => closeAudio(gen, kind));
   ipcMain.on('win', (_e, a) => { if (!win) return; if (a === 'min') win.minimize(); else if (a === 'max') { if (settings.general.windowMode !== 'windowed') { settings.general.windowMode = 'windowed'; saveSettings(); applyWindowMode('windowed'); } else (win.isMaximized() ? win.unmaximize() : win.maximize()); } else if (a === 'close') win.close(); });
   ipcMain.handle('window-mode', (_e, m) => { settings.general.windowMode = m; saveSettings(); applyWindowMode(m); return m; });
-  ipcMain.on('hud', (_e, a) => { if (a === 'stop') stopRecording(); else if (a === 'pause') pauseRecording(); });
+  ipcMain.on('hud', (_e, a) => { if (a === 'stop') stopRecording(); else if (a === 'pause') pauseRecording(); else if (a === 'marker') addMarker(); });
   ipcMain.handle('update-check', () => autoUpdater.checkForUpdates().catch((e) => send('update', { state: 'error', message: String(e.message || e).split('\n')[0] })));
   ipcMain.handle('update-download', () => autoUpdater.downloadUpdate().catch(() => {}));
   ipcMain.handle('update-install', () => { quitting = true; autoUpdater.quitAndInstall(false, true); });
@@ -664,6 +711,8 @@ app.whenReady().then(async () => {
     recording: () => !!recorder && recorder.state === 'recording', partElapsed,
     startRecording: () => startRecording(), stopRecording: () => stopRecording(),
   });
+  extras.init({ app, win: () => win, settings: () => settings, saveSettings, send, notify, outDir, captured, doScreenshot, recording: () => !!recorder,
+    displayFor: () => screen.getAllDisplays()[settings.video.display || 0] || screen.getPrimaryDisplay(), seal, unseal, license: () => license, activated });
   stream.init({ send, settings: () => settings, outDir, defaults: () => defaults().live, sealLive, unsealLive,
     setLive: (live) => { settings.live = merge(defaults().live, live || {}); saveSettings(); return settings; } });
   createMain();

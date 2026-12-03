@@ -20,12 +20,14 @@
   .perf{-webkit-app-region:drag;margin:0 6px;padding:6px 12px;border-radius:14px;display:flex;flex-wrap:wrap;gap:4px 14px;color:#fff;font-size:11.5px;
     background:rgba(8,20,48,.88);border:1px solid rgba(255,255,255,.12)}
   .perf:empty{display:none}
+  .flash{animation:fl .6s}@keyframes fl{30%{box-shadow:0 0 0 4px rgba(120,180,255,.9),0 10px 30px rgba(0,0,0,.45)}}
   .perf span{opacity:.6;margin-right:4px}.perf b{font-variant-numeric:tabular-nums}
 </style></head>
 <body>
 <div class="wrap"><div class="pill" id="pill">
   <div class="dot"></div><div class="time" id="t">00:00:00</div>
   <div class="meta" id="m">REC</div>
+  <button class="pause" id="mb" title="Add marker"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
   <button class="pause" id="pb" title="Pause / resume"><svg viewBox="0 0 24 24" id="pi"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
   <button class="stop" id="sb" title="Stop"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
 </div><div class="perf" id="pf"></div></div>
@@ -33,6 +35,8 @@
   const f = (ms) => { const s = Math.floor(ms / 1000); return [s / 3600, (s % 3600) / 60, s % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':'); };
   document.getElementById('pb').onclick = () => reelix.hud('pause');
   document.getElementById('sb').onclick = () => reelix.hud('stop');
+  document.getElementById('mb').onclick = () => reelix.hud('marker');
+  reelix.on('hud-marker', (n) => { const p = document.getElementById('pill'); p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); document.getElementById('m').textContent = 'Marker ' + n; });
   reelix.on('rec-tick', (s) => {
     document.getElementById('t').textContent = f(s.elapsed);
     const p = s.state === 'paused';
@@ -48,4 +52,5 @@
     el.innerHTML = items.filter(([k]) => sh[k]).map(([, l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('');
   });
 </script>
+<script src="i18n.js"></script>
 </body></html>

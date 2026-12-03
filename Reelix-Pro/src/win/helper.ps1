@@ -44,6 +44,23 @@ function Do-Ocr($path) {
   return (($res.Lines | ForEach-Object { $_.Text }) -join "`n")
 }
 
+function Do-OcrBoxes($path) {
+  if (-not $script:ocrReady) { Init-Ocr }
+  $file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($path)) ([Windows.Storage.StorageFile])
+  $stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+  $decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+  $bmp = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+  $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+  if ($null -eq $engine) { throw 'No OCR language installed in Windows' }
+  $res = Await ($engine.RecognizeAsync($bmp)) ([Windows.Media.Ocr.OcrResult])
+  $stream.Dispose()
+  $li = 0
+  foreach ($ln in $res.Lines) {
+    foreach ($w in $ln.Words) { $r = $w.BoundingRect; @{ t = $w.Text; l = $li; x = [int]$r.X; y = [int]$r.Y; w = [int]$r.Width; h = [int]$r.Height } }
+    $li++
+  }
+}
+
 while ($true) {
   $line = [Console]::In.ReadLine()
   if ($null -eq $line) { break }
@@ -67,6 +84,19 @@ while ($true) {
         $data = @{ done = $true }
       }
       'ocr' { $data = @{ text = (Do-Ocr $req.path) } }
+      'ocrboxes' { $data = @{ words = @(Do-OcrBoxes $req.path) } }
+      'apps' {
+        # apps with a window (for "record only this app's sound")
+        $data = @{ apps = @(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.Id -ne $PID } | Sort-Object ProcessName -Unique | ForEach-Object { @{ name = $_.ProcessName; title = $_.MainWindowTitle } }) }
+      }
+      'rootpid' {
+        # the top process of an app (e.g. the main Discord.exe), so its child processes are included too
+        $procs = @(Get-CimInstance Win32_Process -Filter ("Name='" + ($req.name -replace "'", "''") + ".exe'"))
+        $ids = $procs | ForEach-Object { $_.ProcessId }
+        $root = $procs | Where-Object { $ids -notcontains $_.ParentProcessId } | Select-Object -First 1
+        if (-not $root) { $root = $procs | Select-Object -First 1 }
+        $data = @{ pid = if ($root) { [int]$root.ProcessId } else { 0 } }
+      }
       'gpu' {
         $smp = (Get-Counter '\GPU Engine(*)\Utilization Percentage' -ErrorAction SilentlyContinue).CounterSamples
         $g = ($smp | Where-Object { $_.InstanceName -like '*engtype_3D*' } | Measure-Object -Property CookedValue -Sum).Sum
@@ -75,7 +105,7 @@ while ($true) {
       }
       default { throw "unknown command" }
     }
-    [Console]::Out.WriteLine((@{ id = $id; ok = $true; data = $data } | ConvertTo-Json -Compress -Depth 4))
+    [Console]::Out.WriteLine((@{ id = $id; ok = $true; data = $data } | ConvertTo-Json -Compress -Depth 6))
   } catch {
     [Console]::Out.WriteLine((@{ id = $id; ok = $false; error = "$($_.Exception.Message)" } | ConvertTo-Json -Compress))
   }

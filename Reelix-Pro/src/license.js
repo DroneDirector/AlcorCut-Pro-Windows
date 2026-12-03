@@ -12,6 +12,31 @@ const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford base32: no I, 
 const PREFIX = 'RLX';
 const PEPPER = 'reelix-pro/activation/v1';
 
+// ---- online activation (limits how many PCs one key can be used on) ----
+// When ACTIVATION_URL is set, the first activation on a PC asks the Pixel Norma activation server, which counts
+// the PCs per key and answers with an Ed25519-signed ticket. The ticket is checked offline with PUBLIC_KEY,
+// so after activation Reelix Pro works without internet. Leave the URL empty to use offline-only activation.
+const ACTIVATION_URL = '';   // e.g. 'https://<project>.supabase.co/functions/v1/activate'
+const PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEACsQnUBoo8Cz9uCspSePeab1BmQnzZN8TGDIYOgIEmqE=
+-----END PUBLIC KEY-----`;
+function verifyTicket(t, keyHash, machine) {
+  try {
+    if (!t || !t.payload || !t.sig) return false;
+    const ok = crypto.verify(null, Buffer.from(t.payload, 'utf8'), crypto.createPublicKey(PUBLIC_KEY), Buffer.from(t.sig, 'base64'));
+    const p = JSON.parse(t.payload);
+    return ok && p.key === keyHash && p.machine === machine;
+  } catch (_) { return false; }
+}
+async function post(action, body) {
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch(ACTIVATION_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...body }), signal: ctl.signal });
+    const j = await r.json().catch(() => ({}));
+    return { status: r.status, ...j };
+  } finally { clearTimeout(to); }
+}
+
 function normalize(input) {
   let s = String(input || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
   if (s.startsWith(PREFIX)) s = s.slice(PREFIX.length);
@@ -51,10 +76,27 @@ class License {
     if (!this.hashes.has(hashKey(body))) return { ok: false, reason: 'unknown' };
     return { ok: true, body };
   }
-  activate(input) {
+  get online() { return !!ACTIVATION_URL; }
+  /** Online activation: the server checks how many PCs already use this key. */
+  async activateAsync(input, appVersion) {
+    if (!ACTIVATION_URL) return this.activate(input);
+    const r = this.check(input);
+    if (!r.ok) return r;
+    const key = hashKey(r.body), machine = machineId();
+    let res;
+    try { res = await post('activate', { key, machine, name: os.hostname(), version: appVersion || '' }); }
+    catch (_) { return { ok: false, reason: 'offline' }; }
+    if (res.error === 'limit') return { ok: false, reason: 'limit', max: res.max };
+    if (res.error === 'revoked') return { ok: false, reason: 'revoked' };
+    if (res.error === 'unknown') return { ok: false, reason: 'unknown' };
+    if (!res.ticket || !verifyTicket(res.ticket, key, machine)) return { ok: false, reason: 'server' };
+    return this.activate(input, res.ticket);
+  }
+  activate(input, ticket) {
     const r = this.check(input);
     if (!r.ok) return r;
     const rec = { key: hashKey(r.body), hint: format(r.body).slice(-5), machine: machineId(), date: new Date().toISOString() };
+    if (ticket) rec.ticket = ticket;
     rec.seal = crypto.createHmac('sha256', PEPPER).update(rec.key + rec.machine).digest('hex');
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     fs.writeFileSync(this.file, JSON.stringify(rec, null, 2));
@@ -64,11 +106,21 @@ class License {
     try {
       const rec = JSON.parse(fs.readFileSync(this.file, 'utf8'));
       const sealOk = rec.seal === crypto.createHmac('sha256', PEPPER).update(rec.key + rec.machine).digest('hex');
-      const ok = sealOk && rec.machine === machineId() && this.hashes.has(rec.key);
-      return ok ? { active: true, hint: rec.hint, date: rec.date } : { active: false };
+      let ok = sealOk && rec.machine === machineId() && this.hashes.has(rec.key);
+      // with online activation on, a ticket from the server is needed (activations made before it stay valid)
+      if (ok && ACTIVATION_URL && rec.ticket) ok = verifyTicket(rec.ticket, rec.key, rec.machine);
+      return ok ? { active: true, hint: rec.hint, date: rec.date, online: !!rec.ticket } : { active: false };
     } catch (_) { return { active: false }; }
   }
   deactivate() { try { fs.rmSync(this.file, { force: true }); } catch (_) {} return { active: false }; }
+  /** Frees this PC's place on the server too, so the key can be used on another PC. */
+  async deactivateAsync() {
+    try {
+      const rec = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+      if (ACTIVATION_URL && rec.ticket) await post('release', { key: rec.key, machine: rec.machine, ticket: rec.ticket }).catch(() => {});
+    } catch (_) {}
+    return this.deactivate();
+  }
 }
 
 module.exports = { License, generate, normalize, hashKey, format, checkChar, ALPHABET, PREFIX };

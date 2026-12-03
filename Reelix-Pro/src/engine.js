@@ -131,7 +131,7 @@ function uniquePath(dir, base, ext) {
 /**
  * geo: { displayIndex, physX, physY, physW, physH, relX, relY } capture area in physical pixels
  */
-function inputArgs(engine, geo, fps, cursor, single) {
+function inputArgs(engine, geo, fps, cursor, single, hdr) {
   const w = even(geo.physW), h = even(geo.physH);
   if (geo.file) return { args: ['-i', geo.file], pre: '', w: geo.physW, h: geo.physH };
   if (geo.windowTitle) {
@@ -144,6 +144,8 @@ function inputArgs(engine, geo, fps, cursor, single) {
   }
   const opts = [`output_idx=${geo.displayIndex}`, `framerate=${single ? 30 : fps}`, `draw_mouse=${cursor ? 1 : 0}`, 'dup_frames=1',
     `offset_x=${geo.relX}`, `offset_y=${geo.relY}`, `video_size=${w}x${h}`];
+  // HDR: with Windows HDR on, Desktop Duplication hands over 10-bit BT.2020 / PQ frames
+  if (hdr) { opts.push('output_fmt=10bit'); return { args: ['-f', 'lavfi', '-i', `ddagrab=${opts.join(':')}`], pre: 'hwdownload,format=x2bgr10,', w, h, hdr: true }; }
   return { args: ['-f', 'lavfi', '-i', `ddagrab=${opts.join(':')}`], pre: 'hwdownload,format=bgra,', w, h };
 }
 
@@ -300,20 +302,28 @@ class Recorder {
   _videoArgs(segPath) {
     const v = this.s.video;
     const fps = v.fps || 60;
-    const inp = inputArgs(v.engine || 'ddagrab', this.geo, fps, v.cursor !== false, false);
+    const wantHdr = !!v.hdr && !this.forceGdi && !this.geo.windowTitle && !this.geo.allDisplays && (v.engine || 'ddagrab') === 'ddagrab';
+    const inp = inputArgs(v.engine || 'ddagrab', this.geo, fps, v.cursor !== false, false, wantHdr);
+    const hdr = !!inp.hdr;
+    const codec = hdr && (v.codec || 'hevc') === 'h264' ? 'hevc' : (v.codec || 'hevc');   // H.264 can't carry HDR
     const res = RESOLUTIONS.find((r) => r.id === v.resolution) || RESOLUTIONS[0];
     const outW = res.w || inp.w, outH = res.h || inp.h;
-    let { enc, note } = this.forceCpu ? { enc: CPU_ENCODERS[v.codec === 'av1' ? 'av1' : v.codec === 'h264' ? 'h264' : 'hevc'], note: '' } : pickEncoder(v.codec || 'hevc', v.accel || 'auto', outW);
+    let { enc, note } = this.forceCpu ? { enc: CPU_ENCODERS[codec === 'av1' ? 'av1' : codec === 'h264' ? 'h264' : 'hevc'], note: '' } : pickEncoder(codec, v.accel || 'auto', outW);
+    this.hdr = hdr;
     if (this.forceCpu) note = 'The graphics card could not encode this format, so Reelix switched to CPU encoding.';
     if (this.forceGdi) inp.args.length = 0, Object.assign(inp, inputArgs('gdigrab', this.geo, fps, v.cursor !== false, false));
     this.note = note; this.encoder = enc; this.outSize = `${outW}x${outH}`;
     const hw = /_(nvenc|amf|qsv)$/.test(enc);
     const idle = !!v.idlePause && !(v.systemAudio || v.mic);
     const g = buildGraph({ pre: inp.pre, srcW: inp.w, srcH: inp.h, outW: res.w, outH: res.h, scaleMode: v.scaleMode, wm: this.s.watermark,
-      isVideo: true, firstExtraInput: 1, finalFmt: `format=${hw ? 'nv12' : 'yuv420p'}`, cam: this.s.webcam && this.s.webcam.enabled ? [this.s.webcam, ...(this.s.webcam.extra || []).map((c) => ({ ...c, enabled: c.enabled !== false }))] : null, blur: v.blurAreas, idle });
+      isVideo: true, firstExtraInput: 1, finalFmt: hdr ? `scale=out_color_matrix=bt2020:out_range=tv,format=${hw ? 'p010le' : 'yuv420p10le'}` : `format=${hw ? 'nv12' : 'yuv420p'}`, cam: this.s.webcam && this.s.webcam.enabled ? [this.s.webcam, ...(this.s.webcam.extra || []).map((c) => ({ ...c, enabled: c.enabled !== false }))] : null, blur: v.blurAreas, idle });
     this.tmpFiles = (this.tmpFiles || []).concat(g.tmpFiles);
     this.fps = fps;
     const encArgs = encoderArgs(v, enc, fps);
+    if (hdr) {
+      if (/^hevc_|libx265/.test(enc)) encArgs.push('-profile:v', 'main10');
+      encArgs.push('-color_primaries', 'bt2020', '-color_trc', 'smpte2084', '-colorspace', 'bt2020nc', '-color_range', 'tv');
+    }
 
     return ['-hide_banner', '-loglevel', 'error', '-stats', '-y', '-thread_queue_size', '1024', ...inp.args, ...g.inputs,
       '-filter_complex', g.filter, '-map', g.outLabel, '-r', String(fps), ...encArgs, '-an', '-f', 'matroska', segPath];
@@ -368,6 +378,8 @@ class Recorder {
   async pause() { if (this.state !== 'recording') return; this.state = 'paused'; await this._stopProc(); }
   resume() { if (this.state !== 'paused') return; this.state = 'recording'; this._startSegment(); }
   setAudio(a) { this.audio = a || {}; } // { sys: path, mic: path }
+  /** Marker at t seconds into the current part (shown as chapters in players and as ticks in the editor). */
+  addMarker(t) { (this.markers = this.markers || []).push({ part: this.partNo || 1, t: Math.max(0, t) }); }
   /** Auto-split: close the current part (finalised in the background) and continue in a new one. */
   async rotate(newAudio) {
     if (this.state !== 'recording') return null;
@@ -408,6 +420,15 @@ class Recorder {
     const si = sys ? idx++ : 0, mi = mic ? idx++ : 0;
     if (sys) args.push('-i', sys);
     if (mic) args.push('-i', mic);
+    const marks = (this.markers || []).filter((m) => m.part === part.n).map((m) => m.t).sort((a, b) => a - b);
+    let chapIdx = 0;
+    if (marks.length) {
+      const pts = [0, ...marks.filter((t) => t > 0.5)];
+      const meta = path.join(this.tmpDir, `chapters_${part.n}.txt`);
+      fs.writeFileSync(meta, ';FFMETADATA1\n' + pts.map((t, i) => `[CHAPTER]\nTIMEBASE=1/1000\nSTART=${Math.round(t * 1000)}\nEND=${Math.round((pts[i + 1] ?? t + 1) * 1000)}\ntitle=${i === 0 ? 'Start' : 'Marker ' + i}\n`).join(''));
+      args.push('-f', 'ffmetadata', '-i', meta); chapIdx = idx++;
+    }
+    part.markers = marks;
     const micChain = [v.micNoise ? 'afftdn=nr=18:nf=-35' : null, v.micLevel ? 'dynaudnorm=f=150:g=15' : null].filter(Boolean).join(',') || 'anull';
     if (sys && mic) {
       fc.push(`[${mi}:a]${micChain},asplit=2[m1][m2]`, `[${si}:a]asplit=2[s1][s2]`, `[s1][m1]amix=inputs=2:normalize=0:dropout_transition=0[mix]`);
@@ -417,6 +438,7 @@ class Recorder {
     } else if (mic) { fc.push(`[${mi}:a]${micChain}[ma]`); maps.push('-map', '[ma]'); meta.push('-metadata:s:a:0', 'title=Microphone'); }
     else if (sys) { maps.push('-map', `${si}:a`); meta.push('-metadata:s:a:0', 'title=System audio'); }
     if (fc.length) args.push('-filter_complex', fc.join(';'));
+    if (chapIdx) args.push('-map_chapters', String(chapIdx));
     args.push(...maps, ...meta, '-c:v', 'copy');
     if (sys || mic) args.push('-c:a', 'aac', '-b:a', ab, '-shortest');
     if (ext === 'mp4' || ext === 'mov') args.push('-movflags', '+faststart');
@@ -425,6 +447,7 @@ class Recorder {
     if (r.code !== 0) throw new Error('Finalizing failed: ' + r.err.slice(-400));
     [sys, mic].forEach((f) => f && fs.rm(f, { force: true }, () => {}));
     segs.forEach((f) => fs.rm(f, { force: true }, () => {}));
+    if (this.onPart) this.onPart(out, part.markers || []);
     return out;
   }
 
@@ -543,6 +566,137 @@ async function toGif(file, { fps = 15, width = 800, start = 0, duration = 15 } =
   if (r.code !== 0) throw new Error('GIF export failed: ' + r.err.slice(-300));
   return out;
 }
+// ---------- probe (ffmpeg -i, no ffprobe needed) ----------
+async function probe(file) {
+  const r = await run(['-hide_banner', '-i', file]);
+  const d = r.err.match(/Duration:\s*(\d+):(\d+):([\d.]+)/);
+  const v = r.err.match(/Stream #\S+.*Video:.*?(\d{2,5})x(\d{2,5})/);
+  const f = r.err.match(/(\d+(?:\.\d+)?) fps/);
+  return { duration: d ? (+d[1]) * 3600 + (+d[2]) * 60 + parseFloat(d[3]) : 0, w: v ? +v[1] : 0, h: v ? +v[2] : 0,
+    fps: f ? parseFloat(f[1]) : 30, audio: /Stream #\S+.*Audio:/.test(r.err),
+    chapters: [...r.err.matchAll(/Chapter #\S+: start ([\d.]+)/g)].map((m) => parseFloat(m[1])).filter((t) => t > 0.5) };
+}
+// h.264 encoder for exports: GPU when available (fast), else x264
+function exportEncoder(kbps) {
+  const { enc } = pickEncoder('h264', 'auto', 1920);
+  if (enc === 'libx264') return kbps ? ['-c:v', 'libx264', '-preset', 'medium', '-b:v', `${kbps}k`, '-maxrate', `${Math.round(kbps * 1.2)}k`, '-bufsize', `${kbps * 2}k`] : ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18'];
+  return ['-c:v', enc, ...(kbps ? ['-b:v', `${kbps}k`, '-maxrate', `${Math.round(kbps * 1.1)}k`, '-bufsize', `${kbps * 2}k`] : ['-b:v', '16M', '-maxrate', '24M', '-bufsize', '32M'])];
+}
+
+// ---------- export presets: Discord / WhatsApp (size limit), vertical 9:16, YouTube ----------
+const EXPORT_PRESETS = {
+  discord: { label: 'Discord (under 10 MB)', limitMB: 9.4, suffix: 'discord' },
+  whatsapp: { label: 'WhatsApp (under 16 MB)', limitMB: 15, suffix: 'whatsapp' },
+  email: { label: 'E-mail (under 20 MB)', limitMB: 19, suffix: 'email' },
+  vertical: { label: 'Vertical 9:16 - crop (TikTok, Reels, Shorts)', vertical: 'crop', suffix: 'vertical' },
+  verticalBlur: { label: 'Vertical 9:16 - full picture on blurred background', vertical: 'blur', suffix: 'vertical' },
+  youtube: { label: 'YouTube (high quality H.264)', youtube: true, suffix: 'youtube' },
+};
+async function exportPreset(file, id, onProgress) {
+  const P = EXPORT_PRESETS[id]; if (!P) throw new Error('Unknown preset');
+  const info = await probe(file);
+  const out = uniquePath(path.dirname(file), path.basename(file, path.extname(file)) + '_' + P.suffix, 'mp4');
+  const args = ['-hide_banner', '-loglevel', 'error', '-stats', '-y', '-i', file];
+  let vf = [], enc, aud = ['-c:a', 'aac', '-b:a', '160k', '-ac', '2'];
+  if (P.limitMB) {
+    const dur = Math.max(1, info.duration);
+    const totalK = (P.limitMB * 8192) / dur;           // kbit/s that fit the size
+    const aK = totalK > 600 ? 128 : totalK > 250 ? 96 : 48;
+    let vK = Math.floor(totalK - aK - 8);
+    if (vK < 60) throw new Error(`This video is too long to fit in ${Math.ceil(P.limitMB)} MB. Trim it first (about ${Math.floor((P.limitMB * 8192) / 200)} seconds max).`);
+    const maxH = vK > 4000 ? 1080 : vK > 1800 ? 720 : vK > 700 ? 540 : vK > 300 ? 360 : 240;
+    if (info.h > maxH) vf.push(`scale=-2:${maxH}:flags=lanczos`);
+    if (info.fps > 30 && vK < 2500) vf.push('fps=30');
+    enc = ['-c:v', 'libx264', '-preset', 'medium', '-b:v', `${vK}k`, '-maxrate', `${vK}k`, '-bufsize', `${vK * 2}k`];   // CPU for exact size
+    aud = ['-c:a', 'aac', '-b:a', `${aK}k`, '-ac', '2'];
+  } else if (P.vertical) {
+    const W = 1080, H = 1920;
+    if (P.vertical === 'crop') vf.push(`scale=-2:${H}:flags=lanczos,crop=${W}:${H}`);
+    else { args.push('-filter_complex', `[0:v]split=2[a][b];[a]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=40:4,eq=brightness=-0.08[bg];[b]scale=${W}:-2:flags=lanczos[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,format=yuv420p[v]`, '-map', '[v]', '-map', '0:a?'); }
+    enc = exportEncoder(12000);
+  } else if (P.youtube) {
+    if (info.h > 2160) vf.push('scale=-2:2160:flags=lanczos');
+    enc = exportEncoder(info.h > 1440 ? 45000 : info.h > 1080 ? 24000 : 14000); aud = ['-c:a', 'aac', '-b:a', '384k', '-ar', '48000'];
+  }
+  if (vf.length) args.push('-vf', vf.concat('format=yuv420p').join(','));
+  args.push(...enc, '-pix_fmt', 'yuv420p', ...aud, '-movflags', '+faststart', out);
+  const r = await runProgress(args, info.duration, onProgress);
+  if (r.code !== 0) throw new Error('Export failed: ' + r.err.slice(-300));
+  return out;
+}
+// run ffmpeg and report 0..1 progress from "time=" lines
+function runProgress(args, duration, onProgress) {
+  return new Promise((resolve) => {
+    const p = spawn(FFMPEG, args, { windowsHide: true });
+    let err = '';
+    p.stderr.on('data', (d) => {
+      const s = d.toString(); err += s; if (err.length > 20000) err = err.slice(-20000);
+      const m = s.match(/time=(\d+):(\d+):([\d.]+)/);
+      if (m && duration && onProgress) onProgress(Math.min(1, ((+m[1]) * 3600 + (+m[2]) * 60 + parseFloat(m[3])) / duration));
+    });
+    p.on('error', (e) => resolve({ code: -1, err: String(e) }));
+    p.on('close', (code) => resolve({ code, err }));
+  });
+}
+
+// ---------- clip editor: keep ranges, cuts, joins, title cards, intro/outro ----------
+// spec = { items: [ {type:'video', file, in, out, cuts:[[a,b],...]} | {type:'title', text, sub, seconds, bg, color} ], w, h, fps, name }
+async function renderEdit(spec, dir, onProgress) {
+  const vids = spec.items.filter((i) => i.type === 'video');
+  if (!spec.items.length) throw new Error('Nothing to export.');
+  const first = vids.length ? await probe(vids[0].file) : { w: 1920, h: 1080, fps: 30 };
+  const W = even(spec.w || first.w || 1920), H = even(spec.h || first.h || 1080), FPS = Math.min(120, Math.round(spec.fps || first.fps || 30));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'reelix_edit_'));
+  const pieces = [];   // [{kind, file, a, b} or title]
+  for (const it of spec.items) {
+    if (it.type === 'title') { pieces.push(it); continue; }
+    const info = await probe(it.file);
+    let a = Math.max(0, it.in || 0), b = Math.min(info.duration || 1e9, it.out || info.duration || 0);
+    const cuts = (it.cuts || []).map(([x, y]) => [Math.min(x, y), Math.max(x, y)]).filter(([x, y]) => y > x).sort((p, q) => p[0] - q[0]);
+    for (const [x, y] of cuts) { if (y <= a || x >= b) continue; if (x > a) pieces.push({ type: 'video', file: it.file, a, b: Math.min(x, b), audio: info.audio }); a = Math.max(a, y); }
+    if (b - a > 0.05) pieces.push({ type: 'video', file: it.file, a, b, audio: info.audio });
+  }
+  const total = pieces.reduce((s, p) => s + (p.type === 'title' ? (p.seconds || 3) : p.b - p.a), 0) || 1;
+  const fit = `scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=${FPS},format=yuv420p`;
+  const enc = exportEncoder(0);
+  const font = 'C\\:/Windows/Fonts/segoeuib.ttf';
+  let done = 0; const files = [];
+  try {
+    for (let i = 0; i < pieces.length; i++) {
+      const p = pieces[i], out = path.join(tmp, `p${String(i).padStart(3, '0')}.mp4`);
+      let args;
+      if (p.type === 'title') {
+        const sec = Math.max(0.5, p.seconds || 3);
+        const t1 = path.join(tmp, `t${i}a.txt`), t2 = path.join(tmp, `t${i}b.txt`);
+        fs.writeFileSync(t1, p.text || '', 'utf8'); fs.writeFileSync(t2, p.sub || '', 'utf8');
+        const col = (p.color || '#ffffff').replace('#', '0x'), bg = (p.bg || '#0b1f40').replace('#', '0x');
+        const fade = `fade=t=in:st=0:d=0.4,fade=t=out:st=${Math.max(0, sec - 0.4)}:d=0.4`;
+        let vf = `drawtext=fontfile='${font}':textfile='${escPath(t1)}':fontcolor=${col}:fontsize=${Math.round(H / 11)}:x=(w-text_w)/2:y=(h-text_h)/2-${p.sub ? Math.round(H / 18) : 0}`;
+        if (p.sub) vf += `,drawtext=fontfile='${font}':textfile='${escPath(t2)}':fontcolor=${col}@0.8:fontsize=${Math.round(H / 24)}:x=(w-text_w)/2:y=(h/2)+${Math.round(H / 22)}`;
+        args = ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `color=c=${bg}:s=${W}x${H}:r=${FPS}:d=${sec}`, '-f', 'lavfi', '-i', `anullsrc=r=48000:cl=stereo`,
+          '-vf', `${vf},${fade},format=yuv420p`, '-t', String(sec), ...enc, '-c:a', 'aac', '-b:a', '192k', '-shortest', out];
+        done += sec;
+      } else {
+        const d = p.b - p.a;
+        args = ['-hide_banner', '-loglevel', 'error', '-y', '-ss', String(p.a), '-t', String(d), '-i', p.file];
+        if (!p.audio) args.push('-f', 'lavfi', '-t', String(d), '-i', 'anullsrc=r=48000:cl=stereo');
+        args.push('-vf', fit, '-map', '0:v:0', '-map', p.audio ? '0:a:0' : '1:a:0', ...enc, '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', out);
+        done += d;
+      }
+      const r = await run(args);
+      if (r.code !== 0) throw new Error('Editing failed: ' + r.err.slice(-300));
+      files.push(out); if (onProgress) onProgress(Math.min(0.95, done / total));
+    }
+    const list = path.join(tmp, 'list.txt');
+    fs.writeFileSync(list, files.map((f) => `file '${f.replace(/\\/g, '/')}'`).join('\n'));
+    const out = uniquePath(dir, spec.name || ('Edit_' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')), 'mp4');
+    const r = await run(['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', out]);
+    if (r.code !== 0) throw new Error('Joining failed: ' + r.err.slice(-300));
+    if (onProgress) onProgress(1);
+    return out;
+  } finally { fs.rm(tmp, { recursive: true, force: true }, () => {}); }
+}
+
 async function listWebcams() {
   const r = await run(['-hide_banner', '-list_devices', 'true', '-f', 'dshow', '-i', 'dummy']);
   const cams = [];
@@ -555,4 +709,4 @@ async function thumbnail(file, outPng) {
   return r.code === 0 ? outPng : null;
 }
 
-module.exports = { grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, trim, toGif, listWebcams, expandName, uniquePath, even };
+module.exports = { probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, trim, toGif, listWebcams, expandName, uniquePath, even };

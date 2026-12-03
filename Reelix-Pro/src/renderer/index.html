@@ -30,7 +30,7 @@
   <button class="nav" data-page="gallery"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Gallery</span></button>
   <button class="nav" data-page="general"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Settings</span></button>
   <button class="nav" data-page="update"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg><span>Updates</span><em class="badge" id="updBadge" hidden>1</em></button>
-  <div class="side-foot" id="ver">v1.0.0</div>
+  <div class="side-foot" id="ver" data-noi18n>v3.2.4</div>
 </nav>
 
 <main id="pages">
@@ -79,6 +79,11 @@
   <!-- VIDEO -->
   <section class="page" data-page="video">
     <h2>Video recording</h2>
+    <div class="card">
+      <div class="card-h"><h3>Recording presets</h3><span class="s">Save your setup (quality, audio, cameras, overlays) and switch in one click</span></div>
+      <div class="row gap"><label class="field wide">Preset<select id="presetSel"></select></label>
+        <button class="btn ghost small" id="presetSave">Save current as preset</button><button class="btn ghost small" id="presetUpd">Update</button><button class="btn ghost small danger" id="presetDel">Delete</button></div>
+    </div>
     <div class="card">
       <h3>Source</h3>
       <div class="seg" id="targetSeg"><button data-v="display">Display</button><button data-v="all">All displays</button><button data-v="window">Window</button></div>
@@ -143,6 +148,22 @@
         <div class="toggles"><label class="tg"><input type="checkbox" data-bind="webcam.mirror"><i></i>Mirror</label></div></div>
       <div class="card-h mt"><span class="lbl">More cameras (optional)</span><button class="link" id="addCam">+ Add camera</button></div>
       <div id="extraCams" class="extra-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Sound from apps</h3><span class="s">Needs "System audio" on · Windows 10 (2004) or newer</span></div>
+      <div class="row gap"><label class="field">Record<select data-bind="video.appAudio.mode" id="appMode"><option value="all">All sounds</option><option value="only">Only one app</option><option value="except">Everything except one app</option></select></label>
+        <label class="field wide">App<select data-bind="video.appAudio.app" id="appSel"></select></label><button class="btn ghost small" id="appRefresh">Refresh list</button></div>
+      <p class="hint">Example: record only the game, or everything except Discord or your music player. Start the app first so it appears in the list.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>HDR</h3><label class="tg"><input type="checkbox" data-bind="video.hdr"><i></i>Record in HDR (10-bit)</label></div>
+      <p class="hint">For HDR monitors with Windows HDR switched on. Records 10-bit HEVC or AV1 with HDR colours, so games and videos don't look washed out. Uses the Desktop Duplication engine; H.264 is switched to HEVC automatically.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>While recording</h3></div>
+      <p class="hint">Markers: press <b id="hkMarkerTip"></b> (or the bookmark button on the HUD) to mark a moment. Markers become chapters in the video and show in the editor.<br>
+      Draw on screen: press <b id="hkDrawTip"></b> to draw arrows, boxes and highlights live. Esc stops drawing. The toolbar never shows in the recording.</p>
+      <div class="row gap"><button class="btn ghost small" id="drawBtn">Draw on screen now</button></div>
     </div>
     <div class="card">
       <div class="card-h"><h3>Microphones</h3><span class="s">Turn on "Microphone" above to record them</span></div>
@@ -254,6 +275,33 @@
         <label class="field">Video speed<select data-bind="timelapse.fps" data-num><option value="15">15 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
       </div>
       <div class="toggles"><label class="tg"><input type="checkbox" data-bind="timelapse.makeVideo"><i></i>Make a video when the timelapse stops</label></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Repeat screenshots</h3><button class="btn ghost small" id="repBtn">Start</button></div>
+      <div class="row gap"><label class="field">Every<select data-bind="repeat.seconds" data-num><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="300">5 min</option></select></label>
+        <label class="field">Stop after<select data-bind="repeat.count" data-num><option value="0">I stop it</option><option value="5">5 shots</option><option value="10">10 shots</option><option value="25">25 shots</option><option value="50">50 shots</option><option value="100">100 shots</option></select></label></div>
+      <p class="hint">Takes a normal screenshot again and again. Set a hotkey for it under Settings → Hotkeys. For a delay before a single screenshot, use "Delay" above.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Step-by-step guide</h3><button class="btn ghost small" id="guideBtn">Start guide</button></div>
+      <p class="hint">Every click you make becomes a numbered step with a screenshot. Press <b id="hkGuideTip"></b> or click "Finish guide" to stop, then add your own text to each step and export it as a PDF or web page.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Hide private info</h3><label class="tg"><input type="checkbox" data-bind="redact.auto"><i></i>Automatically on every screenshot</label></div>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" data-bind="redact.emails"><i></i>E-mail addresses</label><label class="tg"><input type="checkbox" data-bind="redact.phones"><i></i>Phone numbers</label>
+        <label class="tg"><input type="checkbox" data-bind="redact.cards"><i></i>Card numbers</label><label class="tg"><input type="checkbox" data-bind="redact.ibans"><i></i>Bank account numbers (IBAN)</label>
+        <label class="tg"><input type="checkbox" data-bind="redact.ips"><i></i>IP addresses</label><label class="tg"><input type="checkbox" data-bind="redact.urls"><i></i>Web addresses</label></div>
+      <div class="row gap"><label class="field">Hide with<select data-bind="redact.style"><option value="blur">Blur</option><option value="pixel">Pixelate</option><option value="box">Solid box</option></select></label></div>
+      <p class="hint">Reads the text in the screenshot on your PC (nothing is uploaded) and hides what it finds. Also available as "Hide private info" when you open a screenshot. Always check the result before sharing.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Beautify</h3><label class="tg"><input type="checkbox" data-bind="image.beautify"><i></i>Automatically on every screenshot</label></div>
+      <div class="bg-presets" id="bgPresets"></div>
+      <div class="row gap"><label class="field">Padding<input type="range" class="slider" min="16" max="160" data-bind="beautify.padding" data-num></label>
+        <label class="field">Corners<input type="range" class="slider" min="0" max="48" data-bind="beautify.radius" data-num></label></div>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="beautify.shadow"><i></i>Shadow</label></div>
+      <p class="hint">Puts the screenshot on a background with rounded corners and a shadow, ready for social media and presentations. Also available as "Beautify" when you open a screenshot.</p>
     </div>
     <div class="card">
       <h3>Search</h3>
@@ -402,6 +450,12 @@
   <section class="page" data-page="general">
     <h2>Settings</h2>
     <div class="card">
+      <h3>Language</h3>
+      <div class="row gap"><label class="field wide">App language<select data-bind="general.language" id="langSel" data-noi18n>
+        <option value="auto">Same as Windows</option><option value="en">English</option><option value="da">Dansk</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option></select></label></div>
+      <p class="hint" id="langNote">Danish, German, Spanish and French are auto-translated and might therefore not be 100% perfect.</p>
+    </div>
+    <div class="card">
       <h3>Hotkeys</h3>
       <div class="hk-list">
         <div class="hk"><span>Start / stop recording</span><button class="hk-btn" data-hk="record"></button></div>
@@ -417,6 +471,10 @@
         <div class="hk"><span>Start / stop timelapse</span><button class="hk-btn" data-hk="timelapse"></button></div>
         <div class="hk"><span>Go live / end stream</span><button class="hk-btn" data-hk="live"></button></div>
         <div class="hk"><span>Mute / unmute microphone (live)</span><button class="hk-btn" data-hk="micMute"></button></div>
+        <div class="hk"><span>Add marker while recording</span><button class="hk-btn" data-hk="marker"></button></div>
+        <div class="hk"><span>Draw on screen</span><button class="hk-btn" data-hk="draw"></button></div>
+        <div class="hk"><span>Start / finish step-by-step guide</span><button class="hk-btn" data-hk="guide"></button></div>
+        <div class="hk"><span>Start / stop repeat screenshots</span><button class="hk-btn" data-hk="repeatShot"></button></div>
       </div>
       <p class="hint">Click a hotkey, then press the new key or combination (e.g. Ctrl+Shift+R, Alt+F9). Esc cancels, Backspace clears.</p>
     </div>
@@ -510,6 +568,21 @@
       </div>
     </div>
     <div class="card">
+      <div class="card-h"><h3>YouTube</h3><span class="s" id="ytState"></span></div>
+      <div class="row gap"><label class="field">OAuth client ID<input data-bind="youtube.clientId" placeholder="…apps.googleusercontent.com"></label>
+        <label class="field">Client secret<input type="password" data-bind="youtube.clientSecret" autocomplete="off"></label>
+        <label class="field sm">New uploads are<select data-bind="youtube.privacy"><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label></div>
+      <div class="row gap"><button class="btn ghost small" id="ytConnect">Connect channel</button><button class="btn ghost small" id="ytDisconnect">Disconnect</button></div>
+      <p class="hint">One-time setup: in Google Cloud Console, turn on "YouTube Data API v3" and create an OAuth client of type "Desktop app", then paste its ID and secret here. After connecting, open any video and choose "Upload to YouTube". The link is copied when the upload is done.</p>
+    </div>
+    <div class="card">
+      <h3>Automatic subtitles</h3>
+      <div class="row gap"><label class="field">Quality<select data-bind="subtitles.model" id="subModel"><option value="base">Fast</option><option value="small">Accurate</option></select></label>
+        <label class="field">Spoken language<select data-bind="subtitles.lang"><option value="auto">Detect automatically</option><option value="en">English</option><option value="da">Danish</option><option value="de">German</option><option value="es">Spanish</option><option value="fr">French</option><option value="no">Norwegian</option><option value="sv">Swedish</option><option value="nl">Dutch</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="pl">Polish</option><option value="fi">Finnish</option><option value="is">Icelandic</option></select></label>
+        <label class="field">Style<select data-bind="subtitles.burn" id="subBurn"><option value="false">Subtitle track (can be turned off)</option><option value="true">Burned into the picture</option></select></label></div>
+      <p class="hint">Speech is turned into subtitles on your own PC, offline. The speech engine is downloaded once the first time you use it (Fast: about 150 MB, Accurate: about 500 MB). A .srt subtitle file is saved next to the video too.</p>
+    </div>
+    <div class="card">
       <div class="card-h"><h3>License</h3><span class="lic-badge" id="licBadge">Activated</span></div>
       <p class="s" id="licInfo"></p>
       <div class="row gap mt"><button class="btn ghost danger" id="deactBtn">Deactivate this PC</button></div>
@@ -575,6 +648,53 @@
     <div class="row gap modal-actions"><button class="btn ghost" data-close>Cancel</button><button class="btn glow" id="edSave">Save as new PNG</button></div>
   </div>
 </div>
+<div class="modal" id="clipEd" hidden>
+  <div class="modal-box wide">
+    <div class="modal-h"><b>Edit video</b><button class="icon-x" data-close>✕</button></div>
+    <div class="ce-grid">
+      <div class="ce-left">
+        <div class="ce-player"><video id="ceVideo" controls></video><div class="ce-title" id="ceTitlePrev" hidden></div></div>
+        <div class="ce-time"><div class="ce-track" id="ceTrack"></div></div>
+        <div class="row gap" id="ceVidTools">
+          <button class="btn ghost small" id="ceIn">Start here</button><button class="btn ghost small" id="ceOut">End here</button>
+          <button class="btn ghost small" id="ceCutA">Cut from here</button><button class="btn ghost small" id="ceCutB">…to here</button>
+          <span class="s" id="cePos"></span>
+        </div>
+        <div class="row gap" id="ceTitleTools" hidden>
+          <label class="field wide">Title<input id="ceTText"></label><label class="field wide">Subtitle<input id="ceTSub"></label>
+          <label class="field sm">Seconds<input type="number" id="ceTSec" min="1" max="30" step="0.5"></label>
+          <label class="field sm">Background<input type="color" id="ceTBg"></label><label class="field sm">Text<input type="color" id="ceTCol"></label>
+        </div>
+      </div>
+      <div class="ce-right">
+        <div class="card-h"><b>Parts (played top to bottom)</b></div>
+        <div class="ce-list" id="ceList"></div>
+        <div class="row gap"><button class="btn ghost small" id="ceAddClip">+ Add video</button><button class="btn ghost small" id="ceAddTitle">+ Add title card</button></div>
+        <label class="field wide mt">File name<input id="ceName"></label>
+      </div>
+    </div>
+    <div class="row gap modal-actions"><span class="s" id="ceSum"></span><button class="btn ghost" data-close>Cancel</button><button class="btn glow" id="ceExport">Export video</button></div>
+  </div>
+</div>
+<div class="modal" id="guideEd" hidden>
+  <div class="modal-box wide">
+    <div class="modal-h"><b>Step-by-step guide</b><button class="icon-x" data-close>✕</button></div>
+    <label class="field wide">Guide title<input id="gdTitle" value="How to"></label>
+    <div class="gd-list" id="gdList"></div>
+    <div class="row gap modal-actions"><button class="btn ghost" data-close>Close</button><button class="btn ghost" id="gdHtml">Save as web page</button><button class="btn glow" id="gdPdf">Save as PDF</button></div>
+  </div>
+</div>
+<div class="modal" id="ytModal" hidden>
+  <div class="modal-box">
+    <div class="modal-h"><b>Upload to YouTube</b><button class="icon-x" data-close>✕</button></div>
+    <label class="field wide">Title<input id="ytTitle" maxlength="100"></label>
+    <label class="field wide">Description<textarea id="ytDesc" class="big-text small"></textarea></label>
+    <div class="row gap"><label class="field">Visibility<select id="ytPriv"><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label>
+      <label class="field wide">Tags (comma separated)<input id="ytTags"></label></div>
+    <div class="row gap modal-actions"><button class="btn ghost" data-close>Cancel</button><button class="btn glow" id="ytGo">Upload</button></div>
+  </div>
+</div>
+<div class="tasks" id="tasks"></div>
 <div class="activate" id="activate" hidden>
   <div class="act-box">
     <div class="act-logo"><img src="icon.png" alt=""><div class="act-ring"></div></div>
@@ -623,5 +743,5 @@
 </div>
 <div class="toasts" id="toasts"></div>
 <div class="flash" id="flash"></div>
-<script src="sounds.js"></script><script src="library.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="app.js"></script><script src="live.js"></script>
+<script src="i18n.js"></script><script src="sounds.js"></script><script src="library.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="app.js"></script><script src="live.js"></script><script src="extras-ui.js"></script>
 </body></html>

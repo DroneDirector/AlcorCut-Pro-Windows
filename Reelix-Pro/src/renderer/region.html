@@ -33,4 +33,5 @@
   window.addEventListener('mouseup', () => { if (rect && rect.w > 16 && rect.h > 16) reelix.regionDone(rect); else { start = null; sel.style.display = 'none'; shade.style.background = ''; } });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') reelix.regionDone(null); if (e.key === 'Enter') reelix.regionDone({ x: 0, y: 0, w: innerWidth, h: innerHeight }); });
 </script>
+<script src="i18n.js"></script>
 </body></html>

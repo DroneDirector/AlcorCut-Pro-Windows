@@ -14,7 +14,13 @@ Reelix Pro includes the following third-party software. Each part remains under 
 3. electron-updater - MIT licence.
 4. uiohook-napi / libuiohook - MIT licence (global mouse and keyboard events).
 5. resedit - MIT licence (build tool only).
+6. Automatic subtitles (optional, downloaded only when you first use the feature, from the original publishers):
+   whisper.cpp speech engine v1.7.6 (github.com/ggml-org/whisper.cpp) - MIT licence, Copyright (c) 2023-2024 The ggml authors.
+   Whisper speech model files (ggml-base / ggml-small) - MIT licence, Copyright (c) 2022 OpenAI.
+   The MIT licence: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+   associated documentation files, to deal in the Software without restriction, subject to including the copyright
+   notice and permission notice in all copies. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 
 Windows text recognition (OCR) and Windows APIs are part of Microsoft Windows and are used through Windows itself.
 All sounds, graphics and icons in Reelix Pro are original works of Pixel Norma.
-YouTube, Twitch and Facebook are trademarks of their owners. Reelix Pro is not affiliated with or endorsed by them.
+YouTube, Twitch, Facebook, Discord, WhatsApp, TikTok, StreamElements and Streamlabs are trademarks of their owners. Reelix Pro is not affiliated with or endorsed by them.

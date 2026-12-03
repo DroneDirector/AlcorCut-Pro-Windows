@@ -622,3 +622,43 @@ body[data-win="fullscreen"] .tb-btns [data-win="max"],body[data-win="borderless"
 .extra-row{display:flex;flex-wrap:wrap;align-items:end;gap:8px;padding:8px 10px;border-radius:10px;background:hsla(var(--h),60%,30%,.18);border:1px solid hsla(var(--h),70%,60%,.18)}
 .extra-row .field{min-width:120px;flex:1}
 .extra-row .field.wide{flex:3;min-width:200px}
+
+/* ---------- tasks (background progress) ---------- */
+.tasks{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:60;max-width:min(380px,90vw)}
+.task{padding:10px 12px;border-radius:12px;background:hsla(var(--h),70%,14%,.94);border:1px solid hsla(var(--h),80%,60%,.25);box-shadow:0 10px 30px rgba(0,0,0,.4);display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;transition:opacity .35s,transform .35s;color:#e3f0ff}
+.task b{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task span{font-size:11px;opacity:.7}
+.task .task-bar{grid-column:1/-1;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.task .task-bar i{display:block;height:100%;background:linear-gradient(90deg,hsl(var(--h) 90% 45%),hsl(var(--h) 95% 65%));transition:width .3s}
+.task.err{border-color:hsla(var(--h),30%,70%,.5)} .task.err .task-bar i{background:hsl(var(--h) 20% 60%)}
+.task.out{opacity:0;transform:translateY(10px)} .task .btn{grid-column:1/-1}
+.choose-list{display:flex;flex-direction:column;gap:8px;padding:6px 0}.choose-it{justify-content:flex-start;text-align:left}
+/* beautify swatches */
+.bg-presets{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.bg-sw{width:40px;height:28px;border-radius:8px;border:2px solid rgba(255,255,255,.25);cursor:pointer}
+.bg-sw.on{border-color:#fff;box-shadow:0 0 0 2px hsl(var(--h) 90% 55%)}
+/* step guide */
+.gd-list{display:flex;flex-direction:column;gap:12px;max-height:60vh;overflow:auto;padding-right:4px;margin-top:10px}
+.gd-step{display:grid;grid-template-columns:minmax(160px,320px) 1fr;gap:12px;align-items:start}
+.gd-img{position:relative}.gd-img img{width:100%;border-radius:8px;display:block}
+.gd-img i{position:absolute;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;background:hsl(var(--h) 85% 48%);border:2px solid #fff;color:#fff;font:700 12px "Segoe UI";font-style:normal;display:grid;place-items:center}
+.gd-txt{display:flex;flex-direction:column;gap:6px}
+@media (max-width:720px){.gd-step{grid-template-columns:1fr}}
+/* video editor */
+.ce-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);gap:14px}
+@media (max-width:900px){.ce-grid{grid-template-columns:1fr}}
+.ce-player{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:16/9}
+.ce-player video{width:100%;height:100%;display:block}
+.ce-title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px}
+.ce-title b{font-size:clamp(18px,3vw,36px)} .ce-title span{opacity:.8;font-size:clamp(12px,1.6vw,20px)}
+.ce-time{margin:10px 0}
+.ce-track{position:relative;height:34px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);cursor:pointer;overflow:hidden}
+.ce-keep{position:absolute;top:0;bottom:0;background:hsla(var(--h),85%,50%,.35);border-left:2px solid hsl(var(--h) 90% 60%);border-right:2px solid hsl(var(--h) 90% 60%)}
+.ce-cut{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(0,0,0,.65) 0 6px,rgba(20,30,60,.75) 6px 12px);cursor:pointer}
+.ce-mark{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#bfe0ff;cursor:pointer}.ce-mark.a{background:#fff;width:2px}
+.ce-head{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;box-shadow:0 0 6px #fff;pointer-events:none}
+.ce-list{display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow:auto;margin-bottom:8px}
+.ce-it{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.05);cursor:pointer;border:1px solid transparent}
+.ce-it.on{border-color:hsl(var(--h) 90% 60%);background:hsla(var(--h),80%,45%,.18)}
+.ce-it .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.ce-it .ops button{border:0;background:none;color:inherit;opacity:.7;cursor:pointer;padding:2px 4px}.ce-it .ops button:hover{opacity:1}

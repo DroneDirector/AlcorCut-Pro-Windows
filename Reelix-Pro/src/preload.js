@@ -33,6 +33,25 @@ contextBridge.exposeInMainWorld('reelix', {
   desktopSources: invoke('desktop-sources'),
   studioGet: invoke('studio-get'),
   studioSave: invoke('studio-save'),
+  markersGet: invoke('markers-get'),
+  probe: invoke('probe'),
+  exportPresets: invoke('export-presets'),
+  exportPreset: invoke('export-preset'),
+  editRender: invoke('edit-render'),
+  pickVideos: invoke('pick-videos'),
+  subtitles: invoke('subtitles'),
+  speechModels: invoke('speech-models'),
+  redact: invoke('redact'),
+  ytConnect: invoke('yt-connect'),
+  ytDisconnect: invoke('yt-disconnect'),
+  ytUpload: invoke('yt-upload'),
+  appsList: invoke('apps-list'),
+  guideToggle: invoke('guide-toggle'),
+  guideExport: invoke('guide-export'),
+  repeatToggle: invoke('repeat-toggle'),
+  drawToggle: invoke('draw-toggle'),
+  drawCmd: (c) => ipcRenderer.send('draw-cmd', c),
+  activateOnline: invoke('activate-online'),
   widgetOpen: invoke('widget-open'),
   widgetClose: invoke('widget-close'),
   widgetResize: invoke('widget-resize'),
@@ -101,7 +120,7 @@ contextBridge.exposeInMainWorld('reelix', {
   padInput: (d) => ipcRenderer.send('pad-input', d),
   on: (ch, fn) => {
     const allowed = ['captured', 'toast', 'rec-state', 'rec-tick', 'update', 'encoders', 'log', 'win-state', 'audio-stop',
-      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation', 'ocr-result', 'window-shot', 'timelapse', 'fb-progress', 'audio-rotate', 'audio-start', 'stream-stats', 'stream-ended', 'studio-action', 'window-mode', 'widget-frame', 'widget-error'];
+      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation', 'ocr-result', 'window-shot', 'timelapse', 'fb-progress', 'audio-rotate', 'audio-start', 'stream-stats', 'stream-ended', 'studio-action', 'window-mode', 'widget-frame', 'widget-error', 'hud-marker', 'draw-config', 'guide-state', 'repeat-state', 'task-progress', 'i18n'];
     if (allowed.includes(ch)) ipcRenderer.on(ch, (_e, d) => fn(d));
   }
 });

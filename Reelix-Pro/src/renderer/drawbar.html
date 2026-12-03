@@ -1,0 +1,40 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><script src="look.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+  html,body{margin:0;background:transparent;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;user-select:none;overflow:hidden}
+  .bar{-webkit-app-region:drag;margin:5px;height:46px;border-radius:23px;display:flex;align-items:center;gap:4px;padding:0 8px;color:#fff;
+    background:linear-gradient(180deg,hsl(var(--h) 62% 30% / .92),hsl(var(--h) 72% 13% / .95));border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  button{-webkit-app-region:no-drag;border:0;height:34px;min-width:34px;padding:0 9px;border-radius:17px;background:transparent;color:#e3f0ff;font:600 12px "Segoe UI";cursor:pointer}
+  button:hover{background:rgba(255,255,255,.12)} button.on{background:hsl(var(--h) 90% 55%);color:#fff}
+  .sw{-webkit-app-region:no-drag;width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.5);cursor:pointer}
+  .sw.on{border-color:#fff;box-shadow:0 0 0 2px hsl(var(--h) 90% 60%)}
+  input[type=color]{-webkit-app-region:no-drag;width:24px;height:24px;border:0;padding:0;background:none;cursor:pointer}
+  .sep{width:1px;height:22px;background:rgba(255,255,255,.2);margin:0 3px}
+</style></head>
+<body><div class="bar" id="bar"></div>
+<script>
+  const TOOLS = [['pen', 'Pen'], ['marker', 'Highlight'], ['arrow', 'Arrow'], ['rect', 'Box'], ['ellipse', 'Circle']];
+  const COLORS = ['#3d8bff', '#00c8ff', '#7fb2ff', '#1f4fd6', '#ffffff', '#111111'];
+  let cfg = { tool: 'pen', color: '#3d8bff', size: 6, fade: false };
+  const send = (c) => reelix.drawCmd(c);
+  function render() {
+    const b = document.getElementById('bar');
+    b.innerHTML = TOOLS.map(([t, l]) => `<button data-t="${t}" class="${cfg.tool === t ? 'on' : ''}">${l}</button>`).join('') + '<div class="sep"></div>' +
+      COLORS.map((c) => `<div class="sw ${cfg.color === c ? 'on' : ''}" data-c="${c}" style="background:${c}"></div>`).join('') + `<input type="color" value="${cfg.color}">` + '<div class="sep"></div>' +
+      `<button data-s="1">${cfg.size <= 4 ? 'Thin' : cfg.size <= 8 ? 'Medium' : 'Thick'}</button><button data-f="1" class="${cfg.fade ? 'on' : ''}" title="Drawings fade out after 3 seconds">Fade</button>` +
+      '<button data-u="1" title="Undo (Ctrl+Z)">Undo</button><button data-x="1" title="Clear (C)">Clear</button><button data-q="1" title="Stop drawing (Esc)">Done</button>';
+    b.querySelectorAll('[data-t]').forEach((e) => (e.onclick = () => send({ type: 'config', cfg: { tool: e.dataset.t } })));
+    b.querySelectorAll('[data-c]').forEach((e) => (e.onclick = () => send({ type: 'config', cfg: { color: e.dataset.c } })));
+    b.querySelector('input[type=color]').oninput = (e) => send({ type: 'config', cfg: { color: e.target.value } });
+    b.querySelector('[data-s]').onclick = () => send({ type: 'config', cfg: { size: cfg.size <= 4 ? 7 : cfg.size <= 8 ? 12 : 3 } });
+    b.querySelector('[data-f]').onclick = () => send({ type: 'config', cfg: { fade: !cfg.fade } });
+    b.querySelector('[data-u]').onclick = () => send({ type: 'undo' });
+    b.querySelector('[data-x]').onclick = () => send({ type: 'clear' });
+    b.querySelector('[data-q]').onclick = () => send({ type: 'close' });
+  }
+  reelix.on('draw-config', (d) => { cfg = { ...cfg, ...d }; render(); });
+  render();
+</script>
+<script src="i18n.js"></script>
+</body></html>

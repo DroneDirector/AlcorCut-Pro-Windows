@@ -398,7 +398,7 @@ api.on('rec-state', (d) => {
   $('#recLabel').textContent = d.state === 'idle' ? 'Start recording' : d.state === 'finishing' ? 'Saving…' : 'Stop recording';
   $('#pauseBtn').hidden = d.state === 'idle' || d.state === 'finishing';
   $('#tbStatus').textContent = d.state === 'recording' ? `● REC  ${d.info ? d.info.size + ' · ' + d.info.encoder : ''}` : d.state === 'finishing' ? 'Finalizing video…' : '';
-  if (d.state === 'recording') { ReelixFx.record(); if (S.general.recordSound >= 0) ReelixSounds.playRecord(S.general.recordSound, true, S.general.soundVolume); if (d.audio) startAudio(d.gen); }
+  if (d.state === 'recording') { ReelixFx.record(); if (S.general.recordSound >= 0) ReelixSounds.playRecord(S.general.recordSound, true, S.general.soundVolume); if (d.audio) startAudio(d.gen, d); }
   if (d.state === 'idle') { if (REC_WAS && S.general.recordSound >= 0) ReelixSounds.playRecord(S.general.recordSound, false, S.general.soundVolume); $('#recTime').textContent = '00:00:00'; sparkData.length = 0; REC_WAS = false; refresh(); }
 });
 api.on('rec-tick', (s) => {
@@ -432,9 +432,9 @@ api.on('theme', (m) => applyTheme(m));
 
 // ---------- audio capture (system loopback + mic mixed) ----------
 let audioRecs = [], audioSrc = null, audioGen = 0;
-async function openAudioSources() {
+async function openAudioSources(want) {
   const src = { sys: null, mic: null };
-  if (S.video.systemAudio) {
+  if (want ? want.sys : S.video.systemAudio) {
     const ds = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
     ds.getVideoTracks().forEach((t) => t.stop());
     if (ds.getAudioTracks().length) src.sys = new MediaStream(ds.getAudioTracks());
@@ -468,8 +468,8 @@ function recordSources(gen) {
     rec.start(1000); audioRecs.push(rec);
   }
 }
-async function startAudio(gen) {
-  try { audioSrc = await openAudioSources(); audioGen = gen; recordSources(gen); }
+async function startAudio(gen, want) {
+  try { audioSrc = await openAudioSources(want); audioGen = gen; recordSources(gen); }
   catch (e) { toast('Audio capture failed: ' + e.message, 'error'); ['sys', 'mic'].forEach((k) => api.audioClosedKind(k, gen)); }
 }
 function stopAudio(keepSources) {
@@ -646,6 +646,7 @@ function openViewer(f) {
     acts.push(['✂ Trim', () => setupTrim(f)]);
     acts.push(['GIF', async () => { toast('Making GIF…'); const v = $('#vMedia video'); const r = await api.gif(f.file, { start: v ? v.currentTime : 0, duration: 10 }); if (r && r.error) toast(r.error, 'error'); }]);
   }
+  if (window.__reelixViewerActs) window.__reelixViewerActs(f, acts);
   acts.push(['Delete', async () => { closeModals(); await deleteFiles([f.file]); }]);
   $('#vActions').innerHTML = '';
   acts.forEach(([t, fn]) => { const b = document.createElement('button'); b.className = 'btn small ' + (t === 'Delete' ? 'ghost danger' : 'ghost'); b.textContent = t; b.onclick = fn; $('#vActions').append(b); });
@@ -799,6 +800,10 @@ $('#actBtn').onclick = async () => {
   msg.textContent = r.reason === 'format' ? 'That doesn\'t look like a full key. It should be RLX- followed by 20 characters.'
     : r.reason === 'typo' ? 'One of the characters looks mistyped. Please check the key again.'
     : r.reason === 'update' ? `This key needs Reelix Pro ${r.version}. Downloading the update now…`
+    : r.reason === 'offline' ? 'Activation needs an internet connection the first time. Please connect and try again.'
+    : r.reason === 'limit' ? `This key is already used on ${r.max || 'the maximum number of'} PCs. Deactivate it on one of them (Settings → License) and try again.`
+    : r.reason === 'revoked' ? 'This key has been blocked. Please contact the seller.'
+    : r.reason === 'server' ? 'The activation server could not confirm the key. Please try again later.'
     : 'This key isn\'t valid. Please check it, or contact the seller.';
   if (r.reason === 'update') { actUpdating = true; api.updateDownload(); }
 };
@@ -954,7 +959,7 @@ $('#shareGo').onclick = async () => {
 api.on('fb-progress', (pc) => { $('#shareBar').style.width = pc + '%'; $('#shareInfo').textContent = `Uploading… ${pc}%`; });
 
 $('#licBtn').onclick = async () => { const t = $('#licText'); if (t.hidden) t.textContent = await api.licenses(); t.hidden = !t.hidden; };
-window.__reelixReplaceSettings = (n) => { S = n; bindAll(); }; window.__reelixSettings = () => S; window.__reelixSave = () => save(); window.__reelixAsk = (o) => ask(o); window.__reelixToast = (t, k, ms) => toast(t, k, ms);
+window.__reelixReplaceSettings = (n) => { S = n; bindAll(); }; window.__reelixBind = () => bindAll(); window.__reelixClose = () => closeModals(); window.__reelixFileUrl = fileUrl; window.__reelixPretty = (k) => pretty(k); window.__reelixSettings = () => S; window.__reelixSave = () => save(); window.__reelixAsk = (o) => ask(o); window.__reelixToast = (t, k, ms) => toast(t, k, ms);
 // ---------- boot ----------
 function buildSounds() {
   const fill = (sel, names) => { sel.innerHTML = '<option value="-1">Off</option>' + names.map((n, i) => `<option value="${i}">${i + 1}. ${n}</option>`).join(''); };

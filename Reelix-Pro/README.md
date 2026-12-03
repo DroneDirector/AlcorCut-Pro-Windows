@@ -45,3 +45,12 @@ A key from a newer batch, typed into an older install, makes the app download th
 
 ## Code signing (optional)
 Add the repository secrets `WIN_CSC_LINK` (base64 .pfx) and `WIN_CSC_KEY_PASSWORD`, and the next build is signed. Until then the installer is unsigned, and Windows SmartScreen shows "More info → Run anyway".
+
+## 3.2.4 additions
+- Languages: English, Danish, German, Spanish, French (Settings → Language).
+- Recording: sound from one app only / everything except one app, HDR (10-bit) recording, recording presets, markers (chapters), draw on screen while recording.
+- Editing and sharing: video editor (cut, join, title cards, intro/outro), automatic offline subtitles, export presets (Discord, WhatsApp, e-mail, vertical 9:16, YouTube), direct YouTube upload with link copy.
+- Screenshots: hide private info (e-mails, phone/card/IBAN numbers, IPs), step-by-step guide to PDF / web page, beautify backgrounds, repeat screenshots.
+- Live: multiple live projects, widgets (chat, alerts, any web page), encrypted stream keys.
+- Online activation with a PC limit per key (`activation-server/`, off until `ACTIVATION_URL` is set in `src/license.js`).
+- Uninstaller removes everything of the app and can keep settings, projects and activation for a reinstall.

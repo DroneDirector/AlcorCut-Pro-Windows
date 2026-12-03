@@ -38,5 +38,5 @@ function startHook() {
 module.exports = {
   available: () => !!load(),
   subscribe(fn) { listeners.add(fn); startHook(); return () => listeners.delete(fn); },
-  stop() { if (started && hook) { try { hook.stop(); } catch (_) {} started = false; hook.removeAllListeners && hook.removeAllListeners(); } },
+  stop() { if (listeners.size) return; if (started && hook) { try { hook.stop(); } catch (_) {} started = false; hook.removeAllListeners && hook.removeAllListeners(); } },
 };
