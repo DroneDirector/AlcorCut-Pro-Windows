@@ -8,6 +8,7 @@ const { autoUpdater } = require('electron-updater');
 const engine = require('./engine');
 const { License } = require('./license');
 const features = require('./features');
+const stream = require('./stream');
 const crash = require('./crash');
 crash.init({ userData: app.getPath('userData'), settings: () => settings });
 let license = null;
@@ -38,6 +39,18 @@ function defaults() {
     facebook: { appId: '', token: '', userName: '', pages: [], groups: [] },
     webcam: { enabled: false, device: '', size: 22, position: 'bl', shape: 'rounded', mirror: true },
     replay: { enabled: false, seconds: 60 },
+    live: {
+      canvas: { w: 1920, h: 1080, fps: 60 },
+      camera: '', cameraRes: '1920x1080', mic: '', monitorDevice: '', desktopAudio: true,
+      micNoise: true, micGate: false, gateDb: -45, micComp: true, micGain: 0, monitor: false,
+      transition: 'fade', transitionMs: 400, record: false, connCheck: true, recordCodec: 'hevc', recordKbps: 40000,
+      dest: {
+        youtube: { enabled: false, key: '', server: '', quality: 'max', codec: 'h264', height: 1080, kbps: 12000 },
+        twitch: { enabled: false, key: '', server: '', quality: 'max', codec: 'h264', height: 1080, kbps: 6000 },
+        facebook: { enabled: false, key: '', server: '', quality: 'max', codec: 'h264', height: 1080, kbps: 9000 },
+        custom: { enabled: false, url: '', key: '', quality: 'custom', codec: 'h264', height: 1080, kbps: 8000 },
+      },
+    },
     perf: { enabled: false, show: { fps: true, dropped: true, bitrate: true, size: true, cpu: true, gpu: true, encoder: false, ram: true, disk: false, speed: false } },
     image: { format: 'png', quality: 92, cursor: false, delay: 0, copyToClipboard: true },
     watermark: { enabled: false, applyImages: true, applyVideos: true, type: 'text', text: '© DroneDirector', timestamp: false,
@@ -46,12 +59,12 @@ function defaults() {
     storage: { videoDir: path.join(app.getPath('videos'), 'Reelix Pro'), imageDir: path.join(app.getPath('pictures'), 'Reelix Pro'),
       nameTemplate: 'Reelix_{date}_{time}', sortByDate: false, cloudDir: '', autoCloud: false },
     hotkeys: { record: 'F9', pause: 'F10', screenshot: 'F8', region: 'CommandOrControl+Shift+F8', replay: 'Alt+F10',
-      ocr: 'CommandOrControl+Shift+T', scrollShot: 'CommandOrControl+Shift+S', windowShot: 'Alt+F8', picker: '', ruler: '', timelapse: '' },
+      ocr: 'CommandOrControl+Shift+T', scrollShot: 'CommandOrControl+Shift+S', windowShot: 'Alt+F8', picker: '', ruler: '', timelapse: '', live: '', micMute: '' },
     // Gamepad combos are lists of standard-mapping button indices, e.g. [4,5,0] = LB + RB + A
     gamepad: { enabled: false, record: [8, 0], pause: [8, 1], screenshot: [8, 3], region: [8, 2], replay: [8, 5], ocr: [], scrollShot: [], windowShot: [] },
     general: { hideOnCapture: true, minimizeOnRecord: true, hideFromCapture: true, captureSound: -1, recordSound: -1, soundVolume: 0.7, notifications: true,
       autoUpdate: true, startMinimized: false, startWithWindows: false, minimizeToTray: false, closeToTray: true,
-      themeMode: 'dark', look: 'deep-blue', accent: '#1f5fd6' }
+      themeMode: 'dark', look: 'deep-blue', windowMode: 'windowed', accent: '#1f5fd6' }
   };
 }
 function merge(a, b) { for (const k of Object.keys(b || {})) a[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) ? merge(a[k] || {}, b[k]) : b[k]; return a; }
@@ -114,7 +127,8 @@ function createMain() {
   });
   win.loadFile(R('index.html'));
   const launchedHidden = process.argv.includes('--hidden');
-  win.once('ready-to-show', () => { if (!settings.general.startMinimized && !launchedHidden) win.show(); });
+  win.once('ready-to-show', () => { if (!settings.general.startMinimized && !launchedHidden) win.show(); if (settings.general.windowMode !== 'windowed') applyWindowMode(settings.general.windowMode); });
+  win.on('leave-full-screen', () => { if (settings.general.windowMode === 'fullscreen') { settings.general.windowMode = 'windowed'; saveSettings(); send('window-mode', 'windowed'); } });
   win.on('close', (e) => {
     if (quitting) return;
     if (!settings.general.closeToTray) { quitting = true; app.quit(); return; }
@@ -127,6 +141,17 @@ function createMain() {
   win.on('maximize', () => send('win-state', 'max'));
   win.on('unmaximize', () => send('win-state', 'normal'));
   applyContentProtection();
+}
+// ---------------- window modes: windowed / borderless (whole monitor) / full screen ----------------
+let normalBounds = null;
+function applyWindowMode(mode) {
+  if (!win) return;
+  const d = screen.getDisplayMatching(win.getBounds());
+  if (mode !== 'windowed' && !normalBounds && !win.isFullScreen()) normalBounds = win.isMaximized() ? null : win.getBounds();
+  if (mode === 'fullscreen') { win.setResizable(true); win.setFullScreen(true); }
+  else if (mode === 'borderless') { if (win.isFullScreen()) win.setFullScreen(false); if (win.isMaximized()) win.unmaximize(); win.setBounds(d.bounds); win.setResizable(false); win.setMovable(false); }
+  else { if (win.isFullScreen()) win.setFullScreen(false); win.setResizable(true); win.setMovable(true); if (normalBounds) win.setBounds(normalBounds); else win.center(); normalBounds = null; }
+  send('window-mode', mode);
 }
 function applyContentProtection() { if (win) win.setContentProtection(!!settings.general.hideFromCapture); }
 function send(ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch, data); }
@@ -376,7 +401,7 @@ function registerHotkeys() {
   const h = settings.hotkeys, bad = [];
   const reg = (acc, fn) => { if (!acc) return; try { if (!globalShortcut.register(acc, fn)) bad.push(acc); } catch (_) { bad.push(acc); } };
   if (hotkeysSuspended || !activated()) return bad;
-  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse']) reg(h[a], () => runAction(a));
+  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse', 'live', 'micMute']) reg(h[a], () => runAction(a));
   return bad;
 }
 function updateTray() {
@@ -433,6 +458,7 @@ function runAction(a) {
   else if (a === 'picker') features.tool('picker');
   else if (a === 'ruler') features.tool('ruler');
   else if (a === 'timelapse') features.timelapseToggle();
+  else if (a === 'live' || a === 'micMute') send('studio-action', a);
 }
 
 // ---------------- start with Windows ----------------
@@ -519,6 +545,8 @@ function ipc() {
   });
   ipcMain.handle('reset-settings', () => { settings = defaults(); saveSettings(); registerHotkeys(); applyContentProtection(); applyTheme(); pushPadConfig(); return settings; });
   ipcMain.handle('theme', () => resolvedTheme());
+  ipcMain.handle('licenses', () => { try { return fs.readFileSync(path.join(__dirname, 'licenses', 'THIRD-PARTY-NOTICES.txt'), 'utf8'); } catch (_) { return ''; } });
+  ipcMain.handle('open-licenses', () => shell.openPath(path.join(__dirname, 'licenses').replace('app.asar', 'app.asar.unpacked')));
   // ---- library: favourites + albums (with sub-albums); files stay where they are ----
   const LIB = () => path.join(app.getPath('userData'), 'library.json');
   ipcMain.handle('library-get', () => { try { return JSON.parse(fs.readFileSync(LIB(), 'utf8')); } catch (_) { return { favorites: {}, albums: [] }; } });
@@ -593,7 +621,8 @@ function ipc() {
   });
   ipcMain.on('audio-chunk2', (_e, kind, gen, buf) => { const st = audioOut[gen] && audioOut[gen][kind]; if (st) st.write(Buffer.from(buf)); });
   ipcMain.on('audio-closed2', (_e, kind, gen) => closeAudio(gen, kind));
-  ipcMain.on('win', (_e, a) => { if (!win) return; if (a === 'min') win.minimize(); else if (a === 'max') (win.isMaximized() ? win.unmaximize() : win.maximize()); else if (a === 'close') win.close(); });
+  ipcMain.on('win', (_e, a) => { if (!win) return; if (a === 'min') win.minimize(); else if (a === 'max') { if (settings.general.windowMode !== 'windowed') { settings.general.windowMode = 'windowed'; saveSettings(); applyWindowMode('windowed'); } else (win.isMaximized() ? win.unmaximize() : win.maximize()); } else if (a === 'close') win.close(); });
+  ipcMain.handle('window-mode', (_e, m) => { settings.general.windowMode = m; saveSettings(); applyWindowMode(m); return m; });
   ipcMain.on('hud', (_e, a) => { if (a === 'stop') stopRecording(); else if (a === 'pause') pauseRecording(); });
   ipcMain.handle('update-check', () => autoUpdater.checkForUpdates().catch((e) => send('update', { state: 'error', message: String(e.message || e).split('\n')[0] })));
   ipcMain.handle('update-download', () => autoUpdater.downloadUpdate().catch(() => {}));
@@ -615,6 +644,7 @@ app.whenReady().then(async () => {
     recording: () => !!recorder && recorder.state === 'recording', partElapsed,
     startRecording: () => startRecording(), stopRecording: () => stopRecording(),
   });
+  stream.init({ send, settings: () => settings, outDir });
   createMain();
   tray = new Tray(nativeImage.createFromPath(R('tray.png')));
   tray.on('click', () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); });

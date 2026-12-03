@@ -24,6 +24,7 @@
   <button class="nav active" data-page="home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" class="f"/></svg><span>Capture</span></button>
   <button class="nav" data-page="video"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Video</span></button>
   <button class="nav" data-page="image"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg><span>Screenshots</span></button>
+  <button class="nav" data-page="live"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5" class="f"/><path d="M7.8 7.8a6 6 0 000 8.4M16.2 7.8a6 6 0 010 8.4M4.9 4.9a10 10 0 000 14.2M19.1 4.9a10 10 0 010 14.2"/></svg><span>Live</span></button>
   <button class="nav" data-page="watermark"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/></svg><span>Watermark</span></button>
   <button class="nav" data-page="storage"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span>Storage</span></button>
   <button class="nav" data-page="gallery"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Gallery</span></button>
@@ -252,6 +253,36 @@
     </div>
   </section>
 
+  <!-- LIVE -->
+  <section class="page" data-page="live">
+    <div class="live-top">
+      <h2>Live studio</h2>
+      <div class="live-status" id="liveStatus"><i></i><span>Offline</span></div>
+      <div class="live-dest" id="liveDest"></div>
+      <button class="btn" id="goLive">Go live</button>
+    </div>
+    <div class="live-grid">
+      <aside class="card live-col">
+        <div class="card-h"><h3>Scenes</h3><button class="link" id="addScene">+ Add</button></div>
+        <div id="sceneList" class="live-list"></div>
+      </aside>
+      <div class="live-center">
+        <div class="preview-wrap card"><canvas id="studioCanvas"></canvas><div class="pv-hint">Click a layer to select it · drag to move · drag a corner to resize (Shift = free)</div></div>
+        <div class="card mixer">
+          <div class="card-h"><h3>Audio mixer</h3><button class="link" id="addAudio">+ Add audio device</button></div>
+          <div id="mixer"></div>
+        </div>
+      </div>
+      <aside class="card live-col">
+        <div class="card-h"><h3>Sources</h3>
+          <select id="addSource" class="mini-sel"><option value="">+ Add source…</option><option value="display">Screen / monitor</option><option value="window">Window</option><option value="camera">Camera</option><option value="image">Image</option><option value="media">Video file</option><option value="text">Text</option><option value="color">Colour / gradient</option></select>
+        </div>
+        <div id="layerList" class="live-list"></div>
+        <div id="props" class="props"></div>
+      </aside>
+    </div>
+  </section>
+
   <!-- WATERMARK -->
   <section class="page" data-page="watermark">
     <div class="card-h"><h2>Automatic watermark</h2><label class="tg big"><input type="checkbox" data-bind="watermark.enabled"><i></i>Enabled</label></div>
@@ -366,6 +397,8 @@
         <div class="hk"><span>Colour picker</span><button class="hk-btn" data-hk="picker"></button></div>
         <div class="hk"><span>Ruler</span><button class="hk-btn" data-hk="ruler"></button></div>
         <div class="hk"><span>Start / stop timelapse</span><button class="hk-btn" data-hk="timelapse"></button></div>
+        <div class="hk"><span>Go live / end stream</span><button class="hk-btn" data-hk="live"></button></div>
+        <div class="hk"><span>Mute / unmute microphone (live)</span><button class="hk-btn" data-hk="micMute"></button></div>
       </div>
       <p class="hint">Click a hotkey, then press the new key or combination (e.g. Ctrl+Shift+R, Alt+F9). Esc cancels, Backspace clears.</p>
     </div>
@@ -383,6 +416,37 @@
         <div class="hk"><span>Window screenshot</span><button class="hk-btn pad" data-pad="windowShot"></button></div>
       </div>
       <p class="hint">Click a slot, then hold the controller buttons you want (1–4 buttons) and release. Works with Xbox, PlayStation and most PC controllers, even while a game is focused.</p>
+    </div>
+    <div class="card live-settings">
+      <h3>Live stream</h3>
+      <div class="sub-h">Devices</div>
+      <div class="row gap">
+        <label class="field">Camera<select data-bind="live.camera" id="lsCam"></select></label>
+        <label class="field">Camera resolution<select data-bind="live.cameraRes"><option>1280x720</option><option>1920x1080</option><option>2560x1440</option><option>3840x2160</option></select></label>
+        <label class="field">Microphone<select data-bind="live.mic" id="lsMic"></select></label>
+        <label class="field">Listen through (monitoring)<select data-bind="live.monitorDevice" id="lsOut"></select></label>
+      </div>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" data-bind="live.desktopAudio"><i></i>Include desktop sound</label>
+        <label class="tg"><input type="checkbox" data-bind="live.monitor"><i></i>Hear my microphone (monitoring)</label>
+        <label class="tg"><input type="checkbox" data-bind="live.micNoise"><i></i>Microphone noise suppression</label>
+        <label class="tg"><input type="checkbox" data-bind="live.micGate"><i></i>Noise gate</label>
+        <label class="tg"><input type="checkbox" data-bind="live.micComp"><i></i>Compressor (even volume)</label>
+      </div>
+      <div class="sub-h">Video</div>
+      <div class="row gap">
+        <label class="field">Stream canvas<select id="lsCanvas"><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080</option><option value="2560x1440">2560 × 1440</option><option value="3840x2160">3840 × 2160 (4K)</option></select></label>
+        <label class="field">Frame rate<select data-bind="live.canvas.fps" data-num><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
+        <label class="field">Scene transition<select data-bind="live.transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="slide">Slide</option><option value="wipe">Wipe</option><option value="zoom">Zoom</option></select></label>
+        <label class="field">Transition time<select data-bind="live.transitionMs" data-num><option value="250">0.25 s</option><option value="400">0.4 s</option><option value="700">0.7 s</option><option value="1000">1 s</option></select></label>
+      </div>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="live.record"><i></i>Also record the stream to my Videos folder</label>
+        <label class="tg"><input type="checkbox" data-bind="live.connCheck"><i></i>Show the connection check before going live</label></div>
+      <div class="sub-h">Platforms</div>
+      <div id="lsDest"></div>
+      <div class="s" id="lsPlan"></div>
+      <div class="conn" id="lsConn"></div>
+      <p class="hint">How well the stream runs depends on your internet upload speed. As a rule, your upload should be at least 1.5× the total bitrate shown above.</p>
     </div>
     <div class="card">
       <h3>Sharing to Facebook</h3>
@@ -408,6 +472,10 @@
     </div>
     <div class="card">
       <h3>Appearance</h3>
+      <div class="lbl">Window</div>
+      <div class="seg" id="winSeg"><button data-v="windowed">Windowed</button><button data-v="borderless">Borderless</button><button data-v="fullscreen">Full screen</button></div>
+      <p class="hint">Borderless fills your whole monitor without a frame, and Full screen covers everything. Ultrawide (21:9) and super-ultrawide (32:9) screens get wider layouts automatically. F11 switches full screen on and off.</p>
+      <div class="lbl mt">Colours</div>
       <div class="seg" id="themeSeg"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="system">System</button></div>
     </div>
     <div class="card">
@@ -426,6 +494,11 @@
       <div class="card-h"><h3>License</h3><span class="lic-badge" id="licBadge">Activated</span></div>
       <p class="s" id="licInfo"></p>
       <div class="row gap mt"><button class="btn ghost danger" id="deactBtn">Deactivate this PC</button></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>About &amp; licences</h3><button class="btn ghost small" id="licBtn">Show licences</button></div>
+      <p class="s">Reelix Pro · © 2026 Pixel Norma. Uses third-party open-source software, listed under Show licences.</p>
+      <pre class="lic-text" id="licText" hidden></pre>
     </div>
     <div class="card">
       <h3>Look</h3>
@@ -520,7 +593,16 @@
     <input id="askInput" style="width:100%"><div class="s" id="askErr"></div>
     <div class="row gap modal-actions"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="askOk">OK</button></div></div>
 </div>
+<div class="modal" id="connModal" hidden>
+  <div class="modal-box"><div class="modal-h"><b>Can your internet handle this stream?</b><button class="icon-x" data-close>✕</button></div>
+    <div class="conn" id="connBox"></div>
+    <div class="row gap modal-actions">
+      <button class="btn ghost small" id="connNever">Never show this again</button>
+      <button class="btn ghost" id="connUseRec">Use recommended</button>
+      <button class="btn" id="connGo">Go live as set</button>
+    </div></div>
+</div>
 <div class="toasts" id="toasts"></div>
 <div class="flash" id="flash"></div>
-<script src="sounds.js"></script><script src="library.js"></script><script src="fx.js"></script><script src="app.js"></script>
+<script src="sounds.js"></script><script src="library.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="app.js"></script><script src="live.js"></script>
 </body></html>

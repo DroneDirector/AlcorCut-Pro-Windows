@@ -80,6 +80,16 @@
         "url": "https://github.com/DroneDirector/AlcorCut-Pro-Windows/releases/download/reelix-pro-latest"
       }
     ],
-    "afterPack": "build/afterPack.js"
+    "afterPack": "build/afterPack.js",
+    "extraResources": [
+      {
+        "from": "src/licenses",
+        "to": "licenses"
+      },
+      {
+        "from": "node_modules/ffmpeg-static/ffmpeg.exe.README",
+        "to": "licenses/FFmpeg-build-README.txt"
+      }
+    ]
   }
 }

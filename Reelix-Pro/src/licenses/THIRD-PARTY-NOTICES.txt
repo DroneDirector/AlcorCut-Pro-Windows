@@ -1,0 +1,20 @@
+Reelix Pro - Copyright (c) 2026 Pixel Norma. All rights reserved.
+
+Reelix Pro includes the following third-party software. Each part remains under its own licence.
+
+1. FFmpeg (www.ffmpeg.org) - GNU General Public License v3 (see FFmpeg-GPL-3.0.txt)
+   Build: gyan.dev "essentials" Windows build, version 6.1.1, shipped unmodified as a separate program
+   (ffmpeg.exe) that Reelix Pro runs. Includes x264, x265, libaom, libwebp, libopenjpeg and others.
+   The complete corresponding source code of this FFmpeg build is available at
+   https://github.com/FFmpeg/FFmpeg (commit e38092ef93) and from Pixel Norma on request
+   (official.pixelnorma@gmail.com) for at least three years from the date you received Reelix Pro.
+
+2. Electron (www.electronjs.org) - MIT licence. Includes Chromium (BSD-style licence) and Node.js (MIT).
+   Chromium's own notices are in LICENSES.chromium.html next to Reelix Pro.exe.
+3. electron-updater - MIT licence.
+4. uiohook-napi / libuiohook - MIT licence (global mouse and keyboard events).
+5. resedit - MIT licence (build tool only).
+
+Windows text recognition (OCR) and Windows APIs are part of Microsoft Windows and are used through Windows itself.
+All sounds, graphics and icons in Reelix Pro are original works of Pixel Norma.
+YouTube, Twitch and Facebook are trademarks of their owners. Reelix Pro is not affiliated with or endorsed by them.

@@ -12,6 +12,7 @@ function save(part) {
   clearTimeout(saveT);
   saveT = setTimeout(async () => {
     const r = await api.saveSettings(part || S);
+    if (window.__reelixLiveSettingsChanged) window.__reelixLiveSettingsChanged();
     if (r && r.badHotkeys && r.badHotkeys.length) toast(`Couldn't register ${r.badHotkeys.join(', ')} — another app may be using it.`, 'error');
   }, 220);
   refresh();
@@ -868,6 +869,8 @@ $('#shareGo').onclick = async () => {
 };
 api.on('fb-progress', (pc) => { $('#shareBar').style.width = pc + '%'; $('#shareInfo').textContent = `Uploading… ${pc}%`; });
 
+$('#licBtn').onclick = async () => { const t = $('#licText'); if (t.hidden) t.textContent = await api.licenses(); t.hidden = !t.hidden; };
+window.__reelixSettings = () => S; window.__reelixSave = () => save(); window.__reelixAsk = (o) => ask(o); window.__reelixToast = (t, k, ms) => toast(t, k, ms);
 // ---------- boot ----------
 function buildSounds() {
   const fill = (sel, names) => { sel.innerHTML = '<option value="-1">Off</option>' + names.map((n, i) => `<option value="${i}">${i + 1}. ${n}</option>`).join(''); };
@@ -884,6 +887,15 @@ function buildAll() {
   seg('#targetSeg', 'video.target', () => { if (S.video.target === 'window') loadWindows(); });
   seg('#themeSeg', 'general.themeMode', async () => applyTheme(await api.theme()));
   paintBlur(); paintSched(); paintFb(); paintTimelapse();
+  const paintWin = (m) => $$('#winSeg button').forEach((b) => b.classList.toggle('on', b.dataset.v === (m || S.general.windowMode || 'windowed')));
+  $$('#winSeg button').forEach((b) => (b.onclick = async () => { S.general.windowMode = await api.windowMode(b.dataset.v); paintWin(); }));
+  api.on('window-mode', (m) => { S.general.windowMode = m; paintWin(m); document.body.dataset.win = m; });
+  document.body.dataset.win = S.general.windowMode || 'windowed'; paintWin();
+  addEventListener('keydown', async (e) => {
+    if (listening) return;
+    if (e.key === 'F11') { e.preventDefault(); S.general.windowMode = await api.windowMode(S.general.windowMode === 'fullscreen' ? 'windowed' : 'fullscreen'); paintWin(); }
+    if (e.key === 'Escape' && S.general.windowMode === 'fullscreen' && $$('.modal').every((m) => m.hidden)) { S.general.windowMode = await api.windowMode('windowed'); paintWin(); }
+  });
   const paintPerf = () => { const on = !!S.perf.enabled; $$('#perfSeg button').forEach((b) => b.classList.toggle('on', (b.dataset.v === 'on') === on)); $('#perfOpts').hidden = !on; };
   $$('#perfSeg button').forEach((b) => (b.onclick = () => { S.perf.enabled = b.dataset.v === 'on'; paintPerf(); save(); }));
   paintPerf();

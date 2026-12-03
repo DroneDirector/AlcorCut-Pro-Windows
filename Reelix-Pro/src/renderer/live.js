@@ -1,0 +1,306 @@
+/* Reelix Pro — Live page + Settings → Live stream (uses ReelixStudio). */
+'use strict';
+(function () {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const api = window.reelix, ST = window.ReelixStudio;
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const getS = () => window.__reelixSettings();
+  const saveS = () => window.__reelixSave();
+  let started = false, meterTimer = 0, liveT0 = 0;
+  const PLAT = { youtube: 'YouTube', twitch: 'Twitch', facebook: 'Facebook', custom: 'Custom server' };
+  const KEYHELP = {
+    youtube: 'YouTube Studio → Create → Go live → Stream → copy "Stream key".',
+    twitch: 'Twitch Creator Dashboard → Settings → Stream → copy "Primary Stream key".',
+    facebook: 'facebook.com/live/producer → Go live → Streaming software → copy "Stream key" (tick "Use a persistent stream key" to keep it).',
+    custom: 'Any RTMP/RTMPS server: paste its server address and stream key.',
+  };
+
+  // ---------- start the studio the first time the Live page opens ----------
+  async function ensure() {
+    if (started) return; started = true;
+    await ST.init($('#studioCanvas'), getS(), (what) => { if (what === 'transform') renderProps(true); else renderAll(); });
+    try { const s = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); s.getTracks().forEach((t) => t.stop()); } catch (_) {}
+    await ST.startAudio();
+    renderAll(); paintDest();
+    meterTimer = setInterval(meters, 60);
+  }
+  document.querySelector('.nav[data-page="live"]').addEventListener('click', ensure);
+
+  function renderAll() { renderScenes(); renderLayers(); renderProps(); renderMixer(); }
+
+  // ---------- scenes ----------
+  function renderScenes() {
+    const box = $('#sceneList'), D = ST.doc; box.innerHTML = '';
+    D.scenes.forEach((s, i) => {
+      const r = document.createElement('div'); r.className = 'li' + (s.id === D.current ? ' on' : '');
+      r.innerHTML = `<span class="nm">${i + 1}. ${esc(s.name)}</span><span class="ops"><button title="Rename">✎</button><button title="Duplicate">⧉</button><button title="Delete">✕</button></span>`;
+      r.onclick = () => { ST.switchScene(s.id); renderAll(); };
+      const [ren, dup, del] = $$('.ops button', r);
+      ren.onclick = async (e) => { e.stopPropagation(); const n = await window.__reelixAsk({ title: 'Rename scene', input: s.name }); if (n) { ST.renameScene(s.id, n); renderScenes(); } };
+      dup.onclick = (e) => { e.stopPropagation(); ST.duplicateScene(s.id); renderScenes(); };
+      del.onclick = async (e) => { e.stopPropagation(); if (D.scenes.length < 2) return; if (await window.__reelixAsk({ title: `Delete the scene "${s.name}"?`, text: 'Are you sure? Its layers are removed too.', ok: 'Delete', danger: true })) { ST.removeScene(s.id); renderAll(); } };
+      box.append(r);
+    });
+  }
+  $('#addScene').onclick = async () => { const n = await window.__reelixAsk({ title: 'New scene', input: `Scene ${ST.doc.scenes.length + 1}` }); if (n) { ST.addScene(n); renderScenes(); } };
+  // scene hotkeys 1-9 while the Live page is open
+  addEventListener('keydown', (e) => {
+    if (!$('.page[data-page="live"]').classList.contains('active') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    const n = +e.key; if (n >= 1 && n <= 9 && ST.doc.scenes[n - 1]) { ST.switchScene(ST.doc.scenes[n - 1].id); renderAll(); }
+    if (e.key === 'Delete' && ST.selected) { ST.removeLayer(ST.selected); renderAll(); }
+  });
+
+  // ---------- sources ----------
+  const ICON = { display: 'S', window: 'W', camera: 'C', image: 'I', media: 'V', text: 'T', color: 'B' };
+  function renderLayers() {
+    const box = $('#layerList'), sc = ST.scene(); box.innerHTML = '';
+    if (!sc.layers.length) box.innerHTML = '<div class="s">No sources yet. Use "+ Add source".</div>';
+    [...sc.layers].reverse().forEach((l) => {
+      const r = document.createElement('div'); r.className = 'li' + (l.id === ST.selected ? ' on' : '') + (l.visible ? '' : ' off');
+      r.innerHTML = `<span class="ic">${ICON[l.type] || '•'}</span><span class="nm">${esc(l.name)}</span><span class="ops"><button title="Show / hide">${l.visible ? '◉' : '○'}</button><button title="Lock">${l.locked ? '■' : '□'}</button><button title="Up">▲</button><button title="Down">▼</button><button title="Remove">✕</button></span>`;
+      r.onclick = () => { ST.selected = l.id; renderLayers(); renderProps(); };
+      const [vis, lock, up, down, del] = $$('.ops button', r);
+      vis.onclick = (e) => { e.stopPropagation(); l.visible = !l.visible; ST.save(); renderLayers(); };
+      lock.onclick = (e) => { e.stopPropagation(); l.locked = !l.locked; ST.save(); renderLayers(); };
+      up.onclick = (e) => { e.stopPropagation(); ST.moveLayer(l.id, 1); renderLayers(); };
+      down.onclick = (e) => { e.stopPropagation(); ST.moveLayer(l.id, -1); renderLayers(); };
+      del.onclick = async (e) => { e.stopPropagation(); if (await window.__reelixAsk({ title: `Remove "${l.name}"?`, text: 'Are you sure?', ok: 'Remove', danger: true })) { ST.removeLayer(l.id); renderAll(); } };
+      box.append(r);
+    });
+  }
+  $('#addSource').onchange = async (e) => {
+    const t = e.target.value; e.target.value = ''; if (!t) return;
+    const { W, H } = ST.size;
+    if (t === 'display' || t === 'window') {
+      const list = (await api.desktopSources()).filter((s) => s.type === (t === 'display' ? 'screen' : 'window'));
+      const pick = await choose(t === 'display' ? 'Choose a screen' : 'Choose a window', list.map((s) => ({ id: s.id, name: s.name, thumb: s.thumb })));
+      if (!pick) return;
+      const l = ST.addLayer(t, { name: pick.name, src: { sourceId: pick.id } }); setTimeout(() => { ST.fit(l.id, 'fit'); renderProps(); }, 800);
+    } else if (t === 'camera') {
+      const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+      const pick = await choose('Choose a camera', cams.map((c, i) => ({ id: c.deviceId, name: c.label || `Camera ${i + 1}` })));
+      if (!pick) return;
+      ST.addLayer('camera', { name: pick.name, x: Math.round(W * 0.68), y: Math.round(H * 0.62), w: Math.round(W * 0.3), h: Math.round(H * 0.3), shape: 'rounded', src: { deviceId: pick.id, res: getS().live.cameraRes } });
+    } else if (t === 'image' || t === 'media') {
+      const p = await api.pickMedia(t); if (!p) return;
+      const l = ST.addLayer(t, { name: p.split(/[\\/]/).pop(), src: { path: p, loop: true, audio: false } }); setTimeout(() => { ST.fit(l.id, 'fit'); renderProps(); }, 600);
+    } else if (t === 'text') {
+      ST.addLayer('text', { name: 'Text', x: Math.round(W * 0.05), y: Math.round(H * 0.05), w: Math.round(W * 0.4), h: Math.round(H * 0.1), src: { text: 'Live now', size: Math.round(H / 14), color: '#ffffff', outline: '#000000', bg: '', font: 'Segoe UI', bold: true } });
+    } else if (t === 'color') {
+      ST.addLayer('color', { name: 'Background', src: { color: '#0b2556', color2: '#1f5fd6' } }); ST.moveLayer(ST.selected, -999);
+    }
+    renderAll();
+  };
+  function choose(title, items) {
+    return new Promise((res) => {
+      const m = $('#albumModal'); m.hidden = false; $('#albumModal .modal-h b').textContent = title; $('#albumPickNew').hidden = true;
+      const box = $('#albumPick'); box.innerHTML = '';
+      if (!items.length) box.innerHTML = '<div class="s">Nothing found.</div>';
+      items.forEach((it) => {
+        const b = document.createElement('button'); b.className = 'gal-node pick';
+        b.innerHTML = `${it.thumb ? `<img src="${it.thumb}" alt="">` : ''}<span>${esc(it.name)}</span>`;
+        b.onclick = () => { m.hidden = true; $('#albumPickNew').hidden = false; res(it); }; box.append(b);
+      });
+      $$('[data-close]', m).forEach((x) => (x.onclick = () => { m.hidden = true; $('#albumPickNew').hidden = false; res(null); }));
+    });
+  }
+
+  // ---------- properties of the selected source ----------
+  function renderProps(onlyNumbers) {
+    const box = $('#props'), l = ST.selected && ST.layer(ST.selected);
+    if (!l) { box.innerHTML = '<div class="s">Select a source to change it.</div>'; return; }
+    if (onlyNumbers) { for (const k of ['x', 'y', 'w', 'h']) { const i = $(`[data-k="${k}"]`, box); if (i && document.activeElement !== i) i.value = l[k]; } return; }
+    const f = l.filters, c = f.color, k = f.chroma;
+    const num = (key, label, v) => `<label class="field sm">${label}<input type="number" data-k="${key}" value="${v}"></label>`;
+    const rng = (path, label, min, max, step, v) => `<label class="field wide">${label}<input type="range" class="slider" data-p="${path}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
+    let typeBox = '';
+    if (l.type === 'text') typeBox = `<div class="sub-h">Text</div><textarea data-p="src.text" class="big-text small">${esc(l.src.text)}</textarea>
+      <div class="row gap"><label class="field sm">Size<input type="number" data-p="src.size" value="${l.src.size}"></label><label class="field sm">Font<input data-p="src.font" value="${esc(l.src.font || 'Segoe UI')}"></label>
+      <label class="field sm">Colour<input type="color" data-p="src.color" value="${l.src.color || '#ffffff'}"></label><label class="field sm">Outline<input type="color" data-p="src.outline" value="${l.src.outline || '#000000'}"></label>
+      <label class="field sm">Background<input type="color" data-p="src.bg" value="${l.src.bg || '#000000'}"></label></div>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-c="src.bgOn" ${l.src.bg ? 'checked' : ''}><i></i>Background box</label></div>
+      <p class="hint">Tip: {time} and {date} show the live clock and date.</p>`;
+    if (l.type === 'color') typeBox = `<div class="sub-h">Colour</div><div class="row gap"><label class="field sm">Colour<input type="color" data-p="src.color" value="${l.src.color}"></label><label class="field sm">Gradient to<input type="color" data-p="src.color2" value="${l.src.color2 || l.src.color}"></label></div>`;
+    if (l.type === 'media') typeBox = `<div class="toggles"><label class="tg"><input type="checkbox" data-c="src.loop" ${l.src.loop !== false ? 'checked' : ''}><i></i>Loop</label></div>`;
+    if (l.type === 'camera' || l.type === 'display' || l.type === 'window') typeBox = `<button class="btn ghost small" id="pReopen">Reconnect source</button>`;
+    box.innerHTML = `
+      <div class="sub-h">${esc(l.name)}</div>
+      <label class="field wide">Name<input data-p="name" value="${esc(l.name)}"></label>
+      <div class="row gap">${num('x', 'X', l.x)}${num('y', 'Y', l.y)}${num('w', 'Width', l.w)}${num('h', 'Height', l.h)}</div>
+      <div class="row gap"><button class="btn ghost small" data-fit="fit">Fit</button><button class="btn ghost small" data-fit="fill">Fill</button><button class="btn ghost small" data-fit="stretch">Stretch</button><button class="btn ghost small" data-flip>Flip</button></div>
+      ${rng('rot', 'Rotation', -180, 180, 1, l.rot)}${rng('opacity', 'Opacity', 0, 1, 0.01, l.opacity)}
+      <div class="row gap"><label class="field sm">Shape<select data-p="shape"><option value="rect">Rectangle</option><option value="rounded">Rounded</option><option value="circle">Circle</option></select></label>
+        <label class="field sm">Corner<input type="number" data-p="radius" value="${l.radius}"></label>
+        <label class="field sm">Border<input type="number" data-p="border.w" value="${l.border.w}"></label><label class="field sm">Border colour<input type="color" data-p="border.color" value="${l.border.color}"></label>
+        <label class="field sm">Blend<select data-p="blend"><option value="source-over">Normal</option><option value="screen">Screen</option><option value="multiply">Multiply</option><option value="overlay">Overlay</option><option value="lighter">Add</option></select></label></div>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-c="shadow" ${l.shadow ? 'checked' : ''}><i></i>Drop shadow</label></div>
+      ${typeBox}
+      <details><summary class="sub-h">Crop</summary>${rng('crop.l', 'Left', 0, 0.45, 0.005, l.crop.l)}${rng('crop.r', 'Right', 0, 0.45, 0.005, l.crop.r)}${rng('crop.t', 'Top', 0, 0.45, 0.005, l.crop.t)}${rng('crop.b', 'Bottom', 0, 0.45, 0.005, l.crop.b)}</details>
+      <details><summary class="sub-h">Colour correction</summary>${rng('filters.color.bright', 'Brightness', 0, 200, 1, c.bright)}${rng('filters.color.contrast', 'Contrast', 0, 200, 1, c.contrast)}${rng('filters.color.sat', 'Saturation', 0, 200, 1, c.sat)}${rng('filters.color.hue', 'Hue', -180, 180, 1, c.hue)}${rng('filters.color.blur', 'Blur', 0, 30, 0.5, c.blur)}</details>
+      ${['camera', 'media', 'image', 'display', 'window'].includes(l.type) ? `<details ${k.on ? 'open' : ''}><summary class="sub-h">Green screen</summary>
+        <div class="toggles"><label class="tg"><input type="checkbox" data-c="filters.chroma.on" ${k.on ? 'checked' : ''}><i></i>Remove background colour</label></div>
+        <div class="row gap"><label class="field sm">Key colour<input type="color" data-p="filters.chroma.color" value="${k.color}"></label><button class="btn ghost small" data-key="#00ff00">Green</button><button class="btn ghost small" data-key="#0047bb">Blue</button></div>
+        ${rng('filters.chroma.sim', 'Similarity', 0.05, 1, 0.01, k.sim)}${rng('filters.chroma.smooth', 'Smoothness', 0.01, 0.5, 0.01, k.smooth)}${rng('filters.chroma.spill', 'Spill reduction', 0, 1, 0.01, k.spill)}</details>` : ''}`;
+    $$('select[data-p]', box).forEach((s) => (s.value = get(l, s.dataset.p)));
+    const set = (p, v) => { const ks = p.split('.'); let o = l; ks.slice(0, -1).forEach((x) => (o = o[x])); o[ks.at(-1)] = v; ST.save(); if (p === 'name') renderLayers(); };
+    $$('[data-k]', box).forEach((i) => (i.oninput = () => { l[i.dataset.k] = +i.value || 0; ST.save(); }));
+    $$('[data-p]', box).forEach((i) => (i.oninput = () => { let v = i.type === 'range' || i.type === 'number' ? +i.value : i.value; if (i.dataset.p === 'src.bg' && !$('[data-c="src.bgOn"]', box).checked) return; set(i.dataset.p, v); }));
+    $$('[data-c]', box).forEach((i) => (i.onchange = () => { if (i.dataset.c === 'src.bgOn') set('src.bg', i.checked ? $('[data-p="src.bg"]', box).value : ''); else set(i.dataset.c, i.checked); }));
+    $$('[data-fit]', box).forEach((b) => (b.onclick = () => { ST.fit(l.id, b.dataset.fit); renderProps(); }));
+    const fl = $('[data-flip]', box); if (fl) fl.onclick = () => { l.flipH = !l.flipH; ST.save(); };
+    $$('[data-key]', box).forEach((b) => (b.onclick = () => { set('filters.chroma.color', b.dataset.key); renderProps(); }));
+    const ro = $('#pReopen'); if (ro) ro.onclick = () => ST.reopen(l.id);
+  }
+  const get = (o, p) => p.split('.').reduce((a, k) => (a ? a[k] : undefined), o);
+
+  // ---------- audio mixer ----------
+  function renderMixer() {
+    const box = $('#mixer'); box.innerHTML = '';
+    ST.doc.audio.forEach((a) => {
+      const f = a.filters, r = document.createElement('div'); r.className = 'ch';
+      r.innerHTML = `<div class="ch-top"><b>${esc(a.name)}</b>${a.error ? `<span class="s"> · ${esc(a.error)}</span>` : ''}
+        <span class="ops"><button class="tbtn ${a.muted ? 'on' : ''}" data-a="mute" title="Mute">${a.muted ? 'Muted' : 'Mute'}</button><button class="tbtn ${a.monitor ? 'on' : ''}" data-a="mon" title="Hear this source in your headphones">Monitor</button><button class="tbtn" data-a="fx">Filters</button>${a.kind !== 'desktop' ? '<button class="tbtn" data-a="del" title="Remove">✕</button>' : ''}</span></div>
+        <div class="meter-l"><i data-m="${a.id}"></i></div>
+        <input type="range" class="slider" min="0" max="2" step="0.01" value="${a.vol}" data-a="vol">
+        <div class="ch-fx" hidden>
+          <div class="toggles"><label class="tg"><input type="checkbox" data-f="noise" ${f.noise ? 'checked' : ''}><i></i>Noise suppression</label><label class="tg"><input type="checkbox" data-f="echo" ${f.echo ? 'checked' : ''}><i></i>Echo cancellation</label>
+          <label class="tg"><input type="checkbox" data-f="gate" ${f.gate ? 'checked' : ''}><i></i>Noise gate</label><label class="tg"><input type="checkbox" data-f="comp" ${f.comp ? 'checked' : ''}><i></i>Compressor</label></div>
+          <div class="row gap"><label class="field sm">Gate at (dB)<input type="number" data-n="gateDb" value="${f.gateDb}"></label><label class="field sm">Gain (dB)<input type="number" data-n="gain" value="${f.gain}"></label><label class="field sm">Sync delay (ms)<input type="number" data-n="delay" value="${f.delay}"></label></div>
+          <div class="row gap"><label class="field sm">Bass<input type="range" class="slider" min="-12" max="12" data-eq="low" value="${f.eq.low}"></label><label class="field sm">Mids<input type="range" class="slider" min="-12" max="12" data-eq="mid" value="${f.eq.mid}"></label><label class="field sm">Treble<input type="range" class="slider" min="-12" max="12" data-eq="high" value="${f.eq.high}"></label></div>
+        </div>`;
+      $('[data-a="mute"]', r).onclick = () => { a.muted = !a.muted; ST.updateAudio(a); renderMixer(); };
+      $('[data-a="mon"]', r).onclick = () => { a.monitor = !a.monitor; ST.updateAudio(a); renderMixer(); };
+      $('[data-a="fx"]', r).onclick = () => { const x = $('.ch-fx', r); x.hidden = !x.hidden; };
+      const del = $('[data-a="del"]', r); if (del) del.onclick = async () => { if (await window.__reelixAsk({ title: `Remove "${a.name}"?`, text: 'Are you sure?', ok: 'Remove', danger: true })) { ST.removeAudio(a.id); renderMixer(); } };
+      $('[data-a="vol"]', r).oninput = (e) => { a.vol = +e.target.value; ST.updateAudio(a); };
+      $$('[data-f]', r).forEach((i) => (i.onchange = () => { f[i.dataset.f] = i.checked; ST.updateAudio(a, i.dataset.f === 'noise' || i.dataset.f === 'echo'); }));
+      $$('[data-n]', r).forEach((i) => (i.oninput = () => { f[i.dataset.n] = +i.value || 0; ST.updateAudio(a); }));
+      $$('[data-eq]', r).forEach((i) => (i.oninput = () => { f.eq[i.dataset.eq] = +i.value; ST.updateAudio(a); }));
+      box.append(r);
+    });
+  }
+  function meters() { const lv = ST.levels(); for (const [id, v] of Object.entries(lv)) { const m = document.querySelector(`[data-m="${id}"]`); if (m) m.style.width = (v * 100).toFixed(1) + '%'; } }
+  $('#addAudio').onclick = async () => {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+    const pick = await choose('Add an audio device', devs.map((d, i) => ({ id: d.deviceId, name: d.label || `Microphone ${i + 1}` }))); if (!pick) return;
+    ST.addAudio('mic', pick.id, pick.name); renderMixer();
+  };
+  window.reelix.on('studio-action', (a) => {
+    if (a === 'live') $('#goLive').click();
+    if (a === 'micMute') { const m = ST.doc && ST.doc.audio.find((x) => x.kind === 'mic'); if (m) { m.muted = !m.muted; ST.updateAudio(m); renderMixer(); } }
+  });
+
+  // ---------- going live ----------
+  function cfg() { const L = getS().live; return { canvas: L.canvas, dest: L.dest, record: L.record, recordCodec: L.recordCodec, recordKbps: L.recordKbps }; }
+  function paintDest() {
+    const L = getS().live, box = $('#liveDest');
+    box.innerHTML = Object.keys(PLAT).map((k) => `<button class="chip-btn ${L.dest[k].enabled ? 'on' : ''}" data-d="${k}" title="${L.dest[k].key || k === 'custom' ? 'Click to turn on/off' : 'Add the stream key in Settings → Live stream'}">${PLAT[k]}${L.dest[k].key || (k === 'custom' && L.dest[k].url) ? '' : ' ·  no key'}</button>`).join('');
+    $$('[data-d]', box).forEach((b) => (b.onclick = () => { const d = L.dest[b.dataset.d]; d.enabled = !d.enabled; saveS(); paintDest(); paintSettingsPlan(); }));
+  }
+  $('#goLive').onclick = async () => {
+    await ensure();
+    if (ST.live.on) { if (await window.__reelixAsk({ title: 'End the stream?', text: 'Are you sure you want to stop streaming?', ok: 'End stream', danger: true })) { ST.endLive(); paintLive(false); } return; }
+    const plan = await api.streamPlan(cfg()); if (plan.error) return window.__reelixToast(plan.error, 'error');
+    if (getS().live.connCheck) return openConnCheck(plan);
+    start();
+  };
+  async function start() {
+    const r = await ST.goLive(cfg());
+    if (r.error) return window.__reelixToast(r.error, 'error');
+    liveT0 = Date.now(); paintLive(true);
+    window.__reelixToast(`You're live: ${r.outputs.filter((o) => o.id !== 'record').map((o) => `${o.name} ${o.res}@${o.fps} ${(o.kbps / 1000).toFixed(1)} Mbps`).join(' · ')}`, 'ok', 7000);
+  }
+  function paintLive(on, st) {
+    const el = $('#liveStatus'); el.classList.toggle('on', on);
+    $('#goLive').textContent = on ? 'End stream' : 'Go live';
+    const t = on ? new Date(Date.now() - liveT0).toISOString().slice(11, 19) : '';
+    $('span', el).textContent = on ? `LIVE ${t}${st ? ` · ${st.bitrate} · ${Math.round(st.fps)} fps · dropped ${st.dropped || 0}` : ''}` : 'Offline';
+  }
+  api.on('stream-stats', (st) => paintLive(true, st));
+  api.on('stream-ended', (d) => { ST.endLive(); paintLive(false); if (d.error) window.__reelixToast('The stream stopped: ' + d.error, 'error', 12000); });
+
+  // ---------- connection check (red → green) ----------
+  let lastNet = null;
+  function connHtml(plan, net) {
+    const need = plan.outputs.reduce((a, o) => a + o.kbps, 0) / 1000 + 0.2 * plan.outputs.length;
+    if (!net) return `<div class="s">Testing your upload speed…</div>`;
+    if (net.error) return `<div class="s">${esc(net.error)}</div>`;
+    const ratio = net.up / (need * 1.5);
+    const pos = Math.max(2, Math.min(98, ratio * 66));
+    const verdict = ratio >= 1.3 ? 'Very good: your connection easily handles this.' : ratio >= 1 ? 'Good: this should run smoothly.' : ratio >= 0.75 ? 'Risky: viewers may see buffering when your connection dips.' : 'Too much for your connection right now: expect dropped frames.';
+    const rec = recommend(net.up, plan);
+    return `<div class="conn-nums"><div><span>Your upload</span><b>${net.up} Mbps</b></div><div><span>This stream needs</span><b>${need.toFixed(1)} Mbps</b></div><div><span>Ping</span><b>${net.ping} ms</b></div></div>
+      <div class="conn-bar"><i style="left:${pos}%"></i></div><div class="conn-scale"><span>Poor</span><span>OK</span><span>Excellent</span></div>
+      <div class="conn-verdict">${verdict}</div>
+      <div class="s">Recommended for you: <b>${rec.text}</b>. This is only a suggestion; you can stream with any settings.</div>`;
+  }
+  function recommend(up, plan) {
+    const budget = up / 1.5 / Math.max(1, plan.outputs.filter((o) => o.id !== 'record').length);
+    const steps = [[2160, 60, 35], [1440, 60, 18], [1080, 60, 9], [1080, 30, 6], [720, 60, 4.5], [720, 30, 3], [480, 30, 1.5]];
+    const pick = steps.find(([, , mb]) => mb <= budget) || steps.at(-1);
+    return { h: pick[0], fps: pick[1], kbps: Math.round(Math.min(pick[2], budget) * 1000), text: `${pick[0]}p at ${pick[1]} fps, about ${Math.min(pick[2], budget).toFixed(1)} Mbps per platform` };
+  }
+  async function openConnCheck(plan) {
+    const m = $('#connModal'); m.hidden = false; $('#connBox').innerHTML = connHtml(plan, null);
+    lastNet = await api.netTest(); $('#connBox').innerHTML = connHtml(plan, lastNet);
+    $('#connGo').onclick = () => { m.hidden = true; start(); };
+    $('#connNever').onclick = () => { getS().live.connCheck = false; saveS(); window.__reelixToast('Connection check hidden. Turn it back on in Settings → Live stream.', 'info'); m.hidden = true; start(); };
+    $('#connUseRec').onclick = () => { if (lastNet && !lastNet.error) applyRec(recommend(lastNet.up, plan)); m.hidden = true; };
+  }
+  function applyRec(rec) {
+    const L = getS().live;
+    for (const k of Object.keys(L.dest)) { const d = L.dest[k]; if (!d.enabled) continue; d.quality = 'custom'; d.height = rec.h; d.kbps = rec.kbps; }
+    if (rec.fps < L.canvas.fps) L.canvas.fps = rec.fps;
+    saveS(); paintSettings(); window.__reelixToast('Recommended settings applied', 'ok');
+  }
+
+  // ---------- Settings → Live stream ----------
+  async function fillDevices() {
+    try { const s = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); s.getTracks().forEach((t) => t.stop()); } catch (_) {}
+    const d = await navigator.mediaDevices.enumerateDevices(), L = getS().live;
+    const opt = (list, cur, none) => `<option value="">${none}</option>` + list.map((x, i) => `<option value="${x.deviceId}" ${x.deviceId === cur ? 'selected' : ''}>${esc(x.label || `Device ${i + 1}`)}</option>`).join('');
+    $('#lsCam').innerHTML = opt(d.filter((x) => x.kind === 'videoinput'), L.camera, 'Default camera');
+    $('#lsMic').innerHTML = opt(d.filter((x) => x.kind === 'audioinput'), L.mic, 'Default microphone');
+    $('#lsOut').innerHTML = opt(d.filter((x) => x.kind === 'audiooutput'), L.monitorDevice, 'Default speakers / headphones');
+  }
+  function paintSettings() {
+    const L = getS().live, box = $('#lsDest');
+    $('#lsCanvas').value = `${L.canvas.w}x${L.canvas.h}`;
+    box.innerHTML = Object.keys(PLAT).map((k) => {
+      const d = L.dest[k];
+      return `<div class="dest" data-k="${k}">
+        <div class="card-h"><b>${PLAT[k]}</b><label class="tg"><input type="checkbox" data-v="enabled" ${d.enabled ? 'checked' : ''}><i></i>Stream here</label></div>
+        <div class="row gap">
+          ${k === 'custom' ? `<label class="field">Server (rtmp:// or rtmps://)<input data-v="url" value="${esc(d.url || '')}"></label>` : `<label class="field">Server (leave empty for automatic)<input data-v="server" value="${esc(d.server || '')}" placeholder="automatic"></label>`}
+          <label class="field">Stream key<input type="password" data-v="key" value="${esc(d.key || '')}" autocomplete="off"></label>
+          <label class="field sm">Quality<select data-v="quality"><option value="max">Platform maximum</option><option value="custom">Custom</option></select></label>
+          ${k === 'youtube' || k === 'custom' ? `<label class="field sm">Codec<select data-v="codec"><option value="h264">H.264</option><option value="hevc">HEVC (H.265)</option><option value="av1">AV1</option></select></label>` : ''}
+          <label class="field sm">Resolution<select data-v="height" data-num><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">2160p (4K)</option></select></label>
+          <label class="field sm">Bitrate (kbps)<input type="number" data-v="kbps" data-num value="${d.kbps}"></label>
+        </div>
+        <p class="hint">${KEYHELP[k]}</p></div>`;
+    }).join('');
+    $$('.dest', box).forEach((el) => {
+      const d = L.dest[el.dataset.k];
+      $$('[data-v]', el).forEach((i) => {
+        if (i.tagName === 'SELECT') i.value = String(d[i.dataset.v]);
+        const upd = () => { d[i.dataset.v] = i.type === 'checkbox' ? i.checked : i.hasAttribute('data-num') ? +i.value : i.value; saveS(); paintSettingsPlan(); if (started) paintDest(); };
+        i.addEventListener(i.type === 'checkbox' || i.tagName === 'SELECT' ? 'change' : 'input', upd);
+      });
+    });
+    paintSettingsPlan();
+  }
+  let planT = 0;
+  function paintSettingsPlan() {
+    clearTimeout(planT);
+    planT = setTimeout(async () => {
+      const p = await api.streamPlan(cfg());
+      $('#lsPlan').innerHTML = p.error ? esc(p.error) : 'Will send: ' + p.outputs.map((o) => `<b>${o.name}</b> ${o.res} @ ${o.fps} fps, ${o.codec.toUpperCase()}, ${(o.kbps / 1000).toFixed(1)} Mbps`).join(' · ');
+      $('#lsConn').innerHTML = !p.error && getS().live.connCheck ? (lastNet ? connHtml(p, lastNet) : '<button class="btn ghost small" id="lsTest">Check my connection</button>') : '';
+      const t = $('#lsTest'); if (t) t.onclick = async () => { $('#lsConn').innerHTML = connHtml(p, null); lastNet = await api.netTest(); paintSettingsPlan(); };
+    }, 250);
+  }
+  $('#lsCanvas').onchange = (e) => { const [w, h] = e.target.value.split('x').map(Number); const L = getS().live; L.canvas.w = w; L.canvas.h = h; saveS(); paintSettingsPlan(); if (started) ST.applySettings(getS()); };
+  document.querySelector('.nav[data-page="general"]').addEventListener('click', () => { fillDevices(); paintSettings(); });
+  window.__reelixLiveSettingsChanged = () => { if (started) ST.applySettings(getS()); paintSettingsPlan(); };
+})();
