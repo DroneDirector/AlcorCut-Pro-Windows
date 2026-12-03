@@ -86,6 +86,7 @@ function go(page) {
   if (page === 'video') { loadWindows(); loadCams(); }
 }
 $$('.nav').forEach((n) => n.addEventListener('click', () => go(n.dataset.page)));
+$$('.nav').forEach((n) => { n.title = n.querySelector('span').textContent; }); // names on hover when the sidebar is compact
 $$('[data-goto]').forEach((b) => b.addEventListener('click', () => go(b.dataset.goto)));
 $$('[data-win]').forEach((b) => b.addEventListener('click', () => api.win(b.dataset.win)));
 document.addEventListener('click', (e) => { const b = e.target.closest('.btn'); if (b) ripple({ currentTarget: b, clientX: e.clientX, clientY: e.clientY }); });

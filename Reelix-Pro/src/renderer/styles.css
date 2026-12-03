@@ -446,3 +446,55 @@ body.recording .rec-caustic{opacity:.55}
 .look span{font-size:13px;font-weight:600}.look em{display:block;font-style:normal;font-size:10.5px;color:var(--tx3);font-weight:400}
 .look.on{border-color:var(--a);box-shadow:0 0 0 1px var(--a),0 0 18px rgba(var(--accent-rgb),.45)}
 .lic-badge{color:var(--tx);background:rgba(var(--accent-rgb),.3);border-color:rgba(var(--accent-rgb),.6)}.lic-badge.off{color:var(--tx);background:rgba(0,0,0,.25);border-color:var(--line)}
+
+/* ===== responsive: nothing cut off at small windows or high Windows scaling ===== */
+.side{overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.side::-webkit-scrollbar{display:none}
+main{overflow-x:hidden}
+.page{min-width:0}
+.card{min-width:0}
+.row > *{min-width:0}
+.field{min-width:150px}
+.hk{flex-wrap:wrap;gap:8px}
+.hk-btn{max-width:100%}
+.folder{flex-wrap:wrap}
+.f-body{min-width:200px}
+.path{overflow-wrap:anywhere}
+.modal-box{max-height:92vh;overflow:auto}
+.modal-media img,.modal-media video{max-height:min(60vh,100%)}
+.activate{overflow:auto;padding:16px 0}
+.act-box{max-height:none}
+.toasts{max-width:calc(100vw - 44px)}
+@media (max-width:1100px){
+  .hero{gap:18px}
+  h1{font-size:38px}
+  .rec-wrap{width:220px}
+}
+@media (max-width:980px){
+  .side{width:64px;padding:12px 8px}
+  .nav{justify-content:center;padding:11px 0}
+  .nav span,.side-foot{display:none}
+  .nav .badge{position:absolute;top:4px;right:4px;margin:0}
+  .nav-ind{left:8px;right:8px}
+  main{left:84px;padding-right:18px}
+  .grid3{grid-template-columns:1fr 1fr}
+  .wm-layout{grid-template-columns:1fr}
+  .wm-preview{position:relative}
+}
+@media (max-width:820px){
+  .hero{flex-direction:column-reverse;align-items:stretch}
+  .rec-wrap{margin:0 auto}
+  .grid3{grid-template-columns:1fr}
+  .stat .spark{display:none}
+  .upd{flex-direction:column}
+}
+@media (max-height:620px){
+  .nav{padding-top:8px;padding-bottom:8px}
+  .hero{padding:6px 0 14px}
+  h1{font-size:32px;margin:4px 0 8px}
+  h2{font-size:22px;margin:6px 0 12px}
+  .act-box{padding:22px 26px 18px}
+  .act-logo{width:80px;height:80px}
+  .act-logo img{width:62px;height:62px}
+}
+@media (max-width:980px),(max-height:700px){.wm-preview{max-width:calc(48vh * 16 / 9);width:100%;margin:0 auto 16px}}

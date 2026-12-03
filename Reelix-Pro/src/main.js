@@ -84,8 +84,11 @@ function geoFor(region) {
 
 // ---------------- windows ----------------
 function createMain() {
+  // Fit the window to the screen's work area, so it never opens larger than the screen at 125-200% scaling.
+  const wa = screen.getPrimaryDisplay().workAreaSize;
   win = new BrowserWindow({
-    width: 1320, height: 840, minWidth: 1060, minHeight: 700, frame: false, show: false, backgroundColor: '#07060f',
+    width: Math.min(1320, Math.round(wa.width * 0.92)), height: Math.min(840, Math.round(wa.height * 0.92)),
+    minWidth: Math.min(820, wa.width), minHeight: Math.min(520, wa.height), center: true, frame: false, show: false, backgroundColor: '#07060f',
     icon: R('icon.png'), title: 'Reelix Pro',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
   });
