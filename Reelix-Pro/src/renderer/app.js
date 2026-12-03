@@ -180,7 +180,7 @@ async function loadCams() {
 $('#refreshWin').onclick = loadWindows;
 
 function swatches() {
-  const cols = ['#7c3aed', '#2563eb', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#a855f7'];
+  const cols = ['#2f8cff', '#7c3aed', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#a855f7'];
   $('#swatches').innerHTML = cols.map((c) => `<button style="background:${c}" data-c="${c}" class="${S.general.accent === c ? 'on' : ''}"></button>`).join('');
   $$('#swatches button').forEach((b) => (b.onclick = () => { S.general.accent = b.dataset.c; swatches(); applyTheme(document.documentElement.classList.contains('light') ? 'light' : 'dark'); save(); }));
 }

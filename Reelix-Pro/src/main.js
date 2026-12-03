@@ -39,7 +39,7 @@ function defaults() {
     gamepad: { enabled: false, record: [8, 0], pause: [8, 1], screenshot: [8, 3], region: [8, 2], replay: [8, 5] },
     general: { hideOnCapture: true, minimizeOnRecord: true, hideFromCapture: true, sounds: true, notifications: true,
       autoUpdate: true, startMinimized: false, startWithWindows: false, minimizeToTray: false, closeToTray: true,
-      themeMode: 'dark', accent: '#7c3aed' }
+      themeMode: 'dark', accent: '#2f8cff' }
   };
 }
 function merge(a, b) { for (const k of Object.keys(b || {})) a[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) ? merge(a[k] || {}, b[k]) : b[k]; return a; }
