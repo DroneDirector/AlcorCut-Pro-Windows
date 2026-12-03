@@ -415,7 +415,7 @@ function openViewer(f) {
     acts.push(['✂ Trim', () => setupTrim(f)]);
     acts.push(['GIF', async () => { toast('Making GIF…'); const v = $('#vMedia video'); const r = await api.gif(f.file, { start: v ? v.currentTime : 0, duration: 10 }); if (r && r.error) toast(r.error, 'error'); }]);
   }
-  acts.push(['🗑 Delete', async () => { await api.trash(f.file); closeModals(); toast('Moved to Recycle Bin'); loadRecent(); }]);
+  acts.push(['Delete', async () => { await api.trash(f.file); closeModals(); toast('Moved to Recycle Bin'); loadRecent(); }]);
   $('#vActions').innerHTML = '';
   acts.forEach(([t, fn]) => { const b = document.createElement('button'); b.className = 'btn ' + (t.includes('Delete') ? 'ghost danger' : 'ghost'); b.textContent = t; b.onclick = fn; $('#vActions').append(b); });
 }
