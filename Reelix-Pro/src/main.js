@@ -137,8 +137,8 @@ function outDir(kind) {
 /** The capture area in screen DIP coordinates (for click positions). */
 function captureRectDip(region) {
   const all = screen.getAllDisplays();
-  if (!region && settings.video.target === 'window') return null;
-  if (!region && settings.video.target === 'all') { const b = all.map((d) => d.bounds); const x0 = Math.min(...b.map((r) => r.x)), y0 = Math.min(...b.map((r) => r.y)); return { x: x0, y: y0, width: Math.max(...b.map((r) => r.x + r.width)) - x0, height: Math.max(...b.map((r) => r.y + r.height)) - y0 }; }
+  if (!region && !forceDisplay && settings.video.target === 'window') return null;
+  if (!region && !forceDisplay && settings.video.target === 'all') { const b = all.map((d) => d.bounds); const x0 = Math.min(...b.map((r) => r.x)), y0 = Math.min(...b.map((r) => r.y)); return { x: x0, y: y0, width: Math.max(...b.map((r) => r.x + r.width)) - x0, height: Math.max(...b.map((r) => r.y + r.height)) - y0 }; }
   const d = all[Math.min(settings.video.display || 0, all.length - 1)];
   return region ? { x: d.bounds.x + region.x, y: d.bounds.y + region.y, width: region.w, height: region.h } : d.bounds;
 }
@@ -146,10 +146,11 @@ function displays() {
   return screen.getAllDisplays().map((d, i) => ({ index: i, id: d.id, label: `Display ${i + 1}${d.id === screen.getPrimaryDisplay().id ? ' (main)' : ''}`,
     w: Math.round(d.size.width * d.scaleFactor), h: Math.round(d.size.height * d.scaleFactor), scale: d.scaleFactor }));
 }
+let forceDisplay = false;   // "Record full screen": capture the whole display whatever the Source setting is
 function geoFor(region, displayOverride) {
   const all = screen.getAllDisplays();
-  if (!region && settings.video.target === 'window' && settings.video.windowTitle) return { windowTitle: settings.video.windowTitle, displayIndex: 0, physX: 0, physY: 0, physW: 1920, physH: 1080, relX: 0, relY: 0 };
-  if (!region && settings.video.target === 'all') {
+  if (!region && !forceDisplay && settings.video.target === 'window' && settings.video.windowTitle) return { windowTitle: settings.video.windowTitle, displayIndex: 0, physX: 0, physY: 0, physW: 1920, physH: 1080, relX: 0, relY: 0 };
+  if (!region && !forceDisplay && settings.video.target === 'all') {
     const rs = all.map((d) => (process.platform === 'win32' ? screen.dipToScreenRect(null, d.bounds) : d.bounds));
     const x0 = Math.min(...rs.map((r) => r.x)), y0 = Math.min(...rs.map((r) => r.y));
     const x1 = Math.max(...rs.map((r) => r.x + r.width)), y1 = Math.max(...rs.map((r) => r.y + r.height));
@@ -321,6 +322,7 @@ async function startRecording(region) {
   if (recorder) return;
   if (!activated()) { needActivation(); return; }
   if (region === true) { region = await selectRegion(); if (!region) return; }
+  forceDisplay = !!(region && region.full); if (forceDisplay) region = null;
   const geo = geoFor(region || null);
   if (settings.video.countdownEnabled) await countdown(settings.video.countdown || 3);
   await stopReplay();
@@ -337,6 +339,7 @@ async function startRecording(region) {
   send('rec-state', { state: 'recording', info, audio: wantAudio, gen: audioGen, sys: !!settings.video.systemAudio && !(appAudioOn() && appPid), mic: !!settings.video.mic });
   if (info.note) send('toast', { kind: 'info', text: info.note });
   features.startOverlay(settings.video.display || 0, captureRectDip(region || null));
+  forceDisplay = false;
   startPerf();
   clearInterval(splitTimer);
   if (settings.video.splitMinutes > 0 || settings.video.splitGB > 0) splitTimer = setInterval(checkSplit, 2000);
@@ -498,7 +501,7 @@ async function samplePerf() {
 function startPerf() { clearInterval(perfTimer); perf = null; cpuPrev = null; if (settings.perf.enabled) { samplePerf(); perfTimer = setInterval(samplePerf, 2500); openPerfWin(); } }
 function stopPerf() { clearInterval(perfTimer); perf = null; closePerfWin(); }
 // The performance numbers can also sit in a corner of the recorded display, in or out of the recording.
-let perfWin = null, monitorWin = null;
+let perfWin = null, monitorWin = null, videoFsWas = false;
 function perfInBar() { return settings.perf.enabled && (settings.perf.place || 'bar') === 'bar'; }
 function openPerfWin() {
   closePerfWin();
@@ -986,6 +989,8 @@ function ipc() {
     try { const out = await engine.musicMix(file, music, { volume }, (p) => send('task-progress', { id, label: lbl, p })); send('task-progress', { id, label: lbl, p: 1, done: true }); captured(/\.(mp3|wav|m4a|flac)$/i.test(out) ? 'audio' : 'video', out); return { file: out }; }
     catch (e) { send('task-progress', { id, label: lbl, p: 1, done: true }); return { error: e.message }; }
   });
+  // backup for the video player's full screen: the whole window goes full screen and the video fills it
+  ipcMain.on('video-fs', (_e, on) => { if (!win || win.isDestroyed()) return; if (on) { videoFsWas = win.isFullScreen(); win.setResizable(true); win.setFullScreen(true); } else if (!videoFsWas) { win.setFullScreen(false); setTimeout(() => applyWindowMode(settings.general.windowMode || 'windowed'), 250); } });
   ipcMain.on('ui-scale', (_e, z) => { if (win && !win.isDestroyed()) win.webContents.setZoomFactor(Math.max(0.8, Math.min(1.6, +z || 1))); });
   ipcMain.handle('replay-status', () => ({ on: !!replay }));
   ipcMain.on('pad-input', (_e, d) => send('pad-input', d));
@@ -1072,7 +1077,7 @@ app.whenReady().then(async () => {
   session.defaultSession.setDisplayMediaRequestHandler((_req, cb) => {
     desktopCapturer.getSources({ types: ['screen'] }).then((s) => cb({ video: s[0], audio: 'loopback' })).catch(() => cb({}));
   });
-  session.defaultSession.setPermissionRequestHandler((_wc, perm, cb) => cb(['media', 'display-capture', 'midi'].includes(perm)));
+  session.defaultSession.setPermissionRequestHandler((_wc, perm, cb) => cb(['media', 'display-capture', 'midi', 'fullscreen'].includes(perm)));
   ipc();
   features.init({
     app, settings: () => settings, saveSettings, send, notify, outDir, geoFor, selectRegion, hideMain, captured,

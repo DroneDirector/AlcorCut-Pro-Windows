@@ -1396,5 +1396,7 @@
 "Spin in": "Snur ind",
 "Heartbeat": "Hjerteslag",
 "TV channel bug": "TV-kanallogo",
-"Peek now and then": "Kig frem af og til"
+"Peek now and then": "Kig frem af og til",
+"Record full screen": "Optag hele skærmen",
+"The whole screen, right away": "Hele skærmen, med det samme"
 });

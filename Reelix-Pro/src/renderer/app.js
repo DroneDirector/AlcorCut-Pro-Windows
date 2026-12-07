@@ -425,6 +425,7 @@ document.addEventListener('reelix-capmode', paintRecLabel);
 $('#recBtn').onclick = () => (capMode() === 'audio' ? audioToggle() : capMode() === 'image' ? shotFromApp() : REC === 'idle' ? api.recStart() : api.recStop());
 $('#pauseBtn').onclick = () => api.recPause();
 $('#btnRegionRec').onclick = () => api.recStart(true);
+$('#btnFullRec').onclick = () => (REC === 'idle' ? api.recStart({ full: true }) : api.recStop());
 $('#btnShot').onclick = () => shotFromApp();
 $('#btnRegionShot').onclick = () => api.screenshot(true);
 $('#saveReplayBtn').onclick = () => api.replaySave();
@@ -673,7 +674,7 @@ function ask({ title, text, input, ok, danger }) {
 }
 
 // viewer
-function closeModals() { $$('.modal').forEach((m) => (m.hidden = true)); const v = $('#vMedia video'); if (v) v.pause(); }
+function closeModals() { $$('.modal').forEach((m) => (m.hidden = true)); const v = $('#vMedia video'); if (v) v.pause(); if (document.body.classList.contains('video-fs')) { document.body.classList.remove('video-fs'); $$('.video-fs-host').forEach((m) => m.classList.remove('video-fs-host')); api.videoFs(false); } }
 $$('[data-close]').forEach((b) => (b.onclick = closeModals));
 $$('.modal').forEach((m) => m.addEventListener('mousedown', (e) => { if (e.target === m && m.id !== 'askModal') { if (m.id === 'editor') edClose(); else closeModals(); } }));
 // Annotate: closing never throws the drawing away without asking
@@ -689,7 +690,11 @@ function openViewer(f) {
   media.classList.remove('actual');
   if (f.type === 'video') {   // double-click the video = full screen (as in other players)
     const v = $('video', media);
-    v.ondblclick = () => (document.fullscreenElement ? document.exitFullscreen() : v.requestFullscreen()).catch(() => {});
+    // full screen: the player's own button and double-click; if Windows refuses, Reelix fills the screen itself
+    const appFs = (on) => { document.body.classList.toggle('video-fs', on); media.classList.toggle('video-fs-host', on); api.videoFs(on); };
+    v.ondblclick = () => { if (document.body.classList.contains('video-fs')) return appFs(false); (document.fullscreenElement ? document.exitFullscreen() : v.requestFullscreen()).catch(() => appFs(true)); };
+    v.addEventListener('fullscreenerror', () => appFs(true));
+    v.addEventListener('webkitfullscreenerror', () => appFs(true));
   }
   if (f.type === 'image') {
     const img = $('img', media);
@@ -1472,3 +1477,6 @@ async function audioStop() {
   document.querySelector('.nav[data-page="general"]').addEventListener('click', () => setTimeout(() => { build(); watch(); }, 30));
   setTimeout(() => { build(); watch(); }, 500);
 })();
+
+// leave the backup video full screen with Esc (or when the viewer closes)
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('video-fs')) { document.body.classList.remove('video-fs'); $$('.video-fs-host').forEach((m) => m.classList.remove('video-fs-host')); api.videoFs(false); } }, true);

@@ -943,3 +943,7 @@ section[data-page="general"] > .card{scroll-margin-top:var(--setnav-h,140px)}
 .proj-pop .btn{background:hsl(var(--h) calc(45% * var(--sf)) calc(20% * var(--lf)));opacity:1}
 .proj-pop .btn:hover{background:hsl(var(--h) calc(60% * var(--sf)) calc(30% * var(--lf)))}
 .proj-pop .btn.danger:hover{background:hsl(0 60% 34%)}
+
+/* backup video full screen: the video fills the (full-screen) window */
+body.video-fs .modal-media.video-fs-host{position:fixed!important;inset:0!important;z-index:9999;border-radius:0;background:#000;max-height:none!important}
+body.video-fs .modal-media.video-fs-host video{width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;object-fit:contain}

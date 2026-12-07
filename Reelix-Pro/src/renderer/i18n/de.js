@@ -1396,5 +1396,7 @@
 "Spin in": "Hereindrehen",
 "Heartbeat": "Herzschlag",
 "TV channel bug": "TV-Senderlogo",
-"Peek now and then": "Ab und zu hervorschauen"
+"Peek now and then": "Ab und zu hervorschauen",
+"Record full screen": "Ganzen Bildschirm aufnehmen",
+"The whole screen, right away": "Der ganze Bildschirm, sofort"
 });

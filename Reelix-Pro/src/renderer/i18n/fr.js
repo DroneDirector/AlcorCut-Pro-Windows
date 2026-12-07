@@ -1396,5 +1396,7 @@
 "Spin in": "Entrée en rotation",
 "Heartbeat": "Battement",
 "TV channel bug": "Logo de chaîne TV",
-"Peek now and then": "Apparaître de temps en temps"
+"Peek now and then": "Apparaître de temps en temps",
+"Record full screen": "Enregistrer tout l'écran",
+"The whole screen, right away": "Tout l'écran, tout de suite"
 });

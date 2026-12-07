@@ -1,6 +1,26 @@
 {
  "versions": [
   {
+   "version": "3.7.3",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Capture → Record: new Record full screen button.",
+     "da": "Optag → Optag: ny knap Optag hele skærmen.",
+     "de": "Aufnehmen → Aufnahme: neuer Knopf Ganzen Bildschirm aufnehmen.",
+     "es": "Capturar → Grabar: nuevo botón Grabar pantalla completa.",
+     "fr": "Capture → Enregistrer : nouveau bouton Enregistrer tout l'écran."
+    },
+    {
+     "en": "Gallery: the full-screen button on videos works again.",
+     "da": "Galleri: fuldskærmsknappen på videoer virker igen.",
+     "de": "Galerie: Der Vollbild-Knopf bei Videos funktioniert wieder.",
+     "es": "Galería: el botón de pantalla completa de los vídeos vuelve a funcionar.",
+     "fr": "Galerie : le bouton plein écran des vidéos fonctionne à nouveau."
+    }
+   ]
+  },
+  {
    "version": "3.7.2",
    "date": "2026-12-07",
    "notes": [

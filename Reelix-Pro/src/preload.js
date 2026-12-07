@@ -133,6 +133,7 @@ contextBridge.exposeInMainWorld('reelix', {
   timerToggle: invoke('timer-toggle'), timerCmd: (c) => ipcRenderer.send('timer-cmd', c), timerClose: () => ipcRenderer.send('timer-close'),
   qrRead: invoke('qr-read'),
   uiScale: (z) => ipcRenderer.send('ui-scale', z),
+  videoFs: (on) => ipcRenderer.send('video-fs', on),
   remoteStart: invoke('remote-start'), remoteInfo: invoke('remote-info'), remoteQr: invoke('remote-qr'), remoteNewKey: invoke('remote-newkey'),
   audioSave: invoke('audio-save'), musicMix: invoke('music-mix'),
   settingsExport: invoke('settings-export'),
