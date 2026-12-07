@@ -974,3 +974,11 @@ body.video-fs .modal-media.video-fs-host video{width:100vw!important;height:100v
 .snd-n{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:color-mix(in srgb,var(--accent) 30%,transparent)}
 .snd-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .snd svg{flex:none;width:14px;height:14px;fill:currentColor;opacity:.6}
+
+/* Settings bar: solid background, and both arrows always visible (dimmer at the ends) */
+.set-nav{background:hsl(var(--h) calc(50% * var(--sf)) calc(12% * var(--lf)));backdrop-filter:none}
+html.light .set-nav{background:hsl(var(--h) 45% 95%)}
+html.light .sn-arrow{background:hsl(var(--h) 40% 88%)}
+.sn-arrow{opacity:1!important;pointer-events:auto!important;position:relative;z-index:2;background:hsl(var(--h) calc(45% * var(--sf)) calc(20% * var(--lf)))}
+.sn-arrow.end{opacity:.45!important;animation:none}
+.sn-arrow.end svg{animation:none!important}

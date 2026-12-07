@@ -1491,6 +1491,7 @@ async function audioStop() {
   const arrows = () => {
     const max = nav.scrollWidth - nav.clientWidth - 2;
     $('#snLeft').classList.toggle('show', nav.scrollLeft > 2); $('#snRight').classList.toggle('show', nav.scrollLeft < max);
+    $('#snLeft').classList.toggle('end', nav.scrollLeft <= 2); $('#snRight').classList.toggle('end', nav.scrollLeft >= max);
   };
   const step = (d) => nav.scrollBy({ left: d * Math.max(200, nav.clientWidth * 0.6), behavior: 'smooth' });
   $('#snLeft').onclick = () => step(-1); $('#snRight').onclick = () => step(1);

@@ -1,6 +1,19 @@
 {
  "versions": [
   {
+   "version": "3.7.4",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Settings bar: both arrows are always visible and the bar has a solid background.",
+     "da": "Indstillingslinjen: begge pile er altid synlige, og linjen har en fast baggrund.",
+     "de": "Einstellungsleiste: Beide Pfeile sind immer sichtbar und die Leiste hat einen festen Hintergrund.",
+     "es": "Barra de ajustes: las dos flechas se ven siempre y la barra tiene fondo sólido.",
+     "fr": "Barre des réglages : les deux flèches sont toujours visibles et la barre a un fond opaque."
+    }
+   ]
+  },
+  {
    "version": "3.7.3",
    "date": "2026-12-07",
    "notes": [
