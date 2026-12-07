@@ -763,3 +763,26 @@ video:fullscreen{max-width:none!important;max-height:none!important;width:100vw!
   .pv-mid{align-self:center}
   .mixer{flex:none;max-height:34%;overflow:auto}
 }
+
+/* ================= buttons: always the same height ================= */
+.btn{box-sizing:border-box;min-height:40px;justify-content:center;line-height:1.15;white-space:nowrap;vertical-align:middle}
+.btn.small,.btn.sm{min-height:32px}
+.modal-actions,.row.gap{align-items:center}
+.modal-actions .btn{min-height:42px}
+
+/* "Go live as set": a warm, on-air red (by request, the one red accent next to the connection meter) */
+.btn.golive-red{color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.35);
+  background:linear-gradient(180deg,#ff6b6b 0%,#e5383b 48%,#c81d25 52%,#e5383b 100%)!important;border:1px solid rgba(255,140,140,.75)!important;
+  box-shadow:0 0 16px rgba(229,56,59,.45),inset 0 1px 0 rgba(255,255,255,.35)!important}
+.btn.golive-red:hover{box-shadow:0 0 24px rgba(229,56,59,.7),inset 0 1px 0 rgba(255,255,255,.35)!important}
+
+/* Broadcast tiles: one per row, full platform names, icons */
+.bc-tiles{grid-template-columns:1fr!important}
+@media (max-width:1250px){.bc-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.bc-mono{position:relative;width:38px;height:38px}
+.bc-mono svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.bc-mono .bc-logo{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain}
+.bc-mono.has-logo{background:#fff}
+.bc-mono.has-logo svg{display:none}
+.bc-info b{font-size:14px}
+.bc-info .s{font-size:12px}

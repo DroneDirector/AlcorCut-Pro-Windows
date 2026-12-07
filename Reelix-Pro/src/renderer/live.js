@@ -385,14 +385,21 @@
   // ---------- going live ----------
   function cfg() { const L = getS().live; return { canvas: L.canvas, dest: L.dest, record: L.record, recordCodec: L.recordCodec, recordKbps: L.recordKbps }; }
   // ---------- Broadcast panel: one tile per platform ----------
-  const MONO = { youtube: 'YT', twitch: 'TW', facebook: 'FB', custom: 'RTMP' };
+  // original Reelix icons (official logos can be dropped into renderer/platform-icons/, see the README there)
+  const ICONS = {
+    youtube: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3z"/></svg>',
+    twitch: '<svg viewBox="0 0 24 24"><path d="M4 5h16v10a2 2 0 01-2 2h-6l-4 3v-3H6a2 2 0 01-2-2z"/><path d="M9 10h.01M12 10h.01M15 10h.01" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><circle cx="16.5" cy="10" r="2.4"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14 15.2c.8-.6 1.6-.9 2.5-.9 2.1 0 3.6 1.5 4 4.7"/></svg>',
+    custom: '<svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="2"/><path d="M8.5 6.5a5 5 0 000 7M15.5 6.5a5 5 0 010 7M5.6 3.6a9 9 0 000 12.8M18.4 3.6a9 9 0 010 12.8M12 12v9M9 21h6"/></svg>',
+  };
+  const logo = (k) => `<span class="bc-mono"><img class="bc-logo" src="platform-icons/${k}.svg" alt="" onerror="if(!this.dataset.p){this.dataset.p=1;this.src='platform-icons/${k}.png'}else{this.remove()}" onload="this.parentElement.classList.add('has-logo')">${ICONS[k]}</span>`;
   function paintDest() {
     const L = getS().live, box = $('#liveDest');
     box.innerHTML = Object.keys(PLAT).map((k) => {
       const d = L.dest[k], ready = !!(d.key || (k === 'custom' && (d.url || d.server)));
       const q = d.quality === 'max' ? 'Platform max' : `${d.height || 1080}p · ${Math.round((d.kbps || 6000) / 100) / 10} Mbps`;
       return `<div class="bc-tile ${d.enabled && ready ? 'on' : ''} ${ready ? '' : 'nokey'}" data-d="${k}">
-        <span class="bc-mono">${MONO[k]}</span>
+        ${logo(k)}
         <span class="bc-info"><b>${PLAT[k]}</b><span class="s">${ready ? (d.enabled ? q : 'Off') : 'No stream key'}</span></span>
         ${ready ? `<label class="bc-sw" title="Stream to ${PLAT[k]}"><input type="checkbox" ${d.enabled ? 'checked' : ''}><i></i></label>` : `<button class="link bc-setup">Set up</button>`}
       </div>`;
