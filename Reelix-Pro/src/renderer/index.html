@@ -85,6 +85,7 @@
     <div class="card">
       <div class="card-h"><h3>Current setup</h3><button class="link" data-goto="video">Change →</button></div>
       <div class="chips" id="chips"></div>
+      <div class="row gap mt"><label class="field ovc">Reelix overlays in recordings and screenshots<select data-bind="general.overlayCapture"><option value="each">Each overlay decides (default)</option><option value="hide">Never record any overlay</option><option value="show">Record all overlays</option></select></label></div>
     </div>
     <div class="grid3">
       <div class="card stat"><div class="k">Output</div><div class="v" id="stRes">Native</div><div class="s" id="stRes2"></div></div>
@@ -247,6 +248,7 @@
         <label class="field">Zoom amount<input type="range" class="slider" min="1.2" max="3" step="0.1" data-bind="video.zoomLevel" data-num></label>
       </div>
       <p class="hint">Clicks, keys and the spotlight are drawn on screen, so they appear in the video. Auto-zoom is added after you stop recording.</p>
+      <div class="row gap"><label class="field ovc">Reelix overlays in recordings and screenshots<select data-bind="general.overlayCapture"><option value="each">Each overlay decides (default)</option><option value="hide">Never record any overlay</option><option value="show">Record all overlays</option></select></label></div>
     </div>
     <div class="card">
       <h3>Smart recording</h3>
@@ -296,6 +298,7 @@
         <label class="tg"><input type="checkbox" data-bind="image.cursor"><i></i>Include cursor</label>
         <label class="tg"><input type="checkbox" data-bind="image.loupe"><i></i>Pixel magnifier while selecting an area</label>
       </div>
+      <div class="row gap"><label class="field ovc">Reelix overlays in recordings and screenshots<select data-bind="general.overlayCapture"><option value="each">Each overlay decides (default)</option><option value="hide">Never record any overlay</option><option value="show">Record all overlays</option></select></label></div>
     </div>
     <h4 class="sec-h">Capture modes</h4>
     <div class="card">
@@ -558,6 +561,11 @@
   <section class="page" data-page="general">
     <h2>Settings</h2>
     <h4 class="sec-h">General</h4>
+    <div class="card">
+      <h3>Overlays in recordings</h3>
+      <div class="row gap"><label class="field ovc">Reelix overlays in recordings and screenshots<select data-bind="general.overlayCapture"><option value="each">Each overlay decides (default)</option><option value="hide">Never record any overlay</option><option value="show">Record all overlays</option></select></label></div>
+      <p class="hint">Overlays are Reelix’s own on-screen items: the recording bar, drawings and drawing bar, clicks and keys, performance numbers, ON AIR sign, live monitor, countdown and pinned captures. The same setting shows on the Capture, Video, Screenshots and Settings pages.</p>
+    </div>
     <div class="card">
       <h3>Language</h3>
       <div class="row gap"><label class="field wide">App language<select data-bind="general.language" id="langSel" data-noi18n>

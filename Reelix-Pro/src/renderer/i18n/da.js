@@ -1201,5 +1201,11 @@
 "Stop drawing and use the mouse again. The drawings stay on screen (Esc)": "Stop med at tegne og brug musen igen. Tegningerne bliver på skærmen (Esc)",
 "Close without saving?": "Luk uden at gemme?",
 "Your annotations on this screenshot will be lost. Choose “Save as new PNG” to keep them.": "Dine markeringer på dette skærmbillede går tabt. Vælg “Gem som ny PNG” for at beholde dem.",
-"Save": "Gem"
+"Save": "Gem",
+"Reelix overlays in recordings and screenshots": "Reelix-overlays i optagelser og skærmbilleder",
+"Each overlay decides (default)": "Hvert overlay bestemmer selv (standard)",
+"Never record any overlay": "Optag aldrig overlays",
+"Record all overlays": "Optag alle overlays",
+"Overlays in recordings": "Overlays i optagelser",
+"Overlays are Reelix’s own on-screen items: the recording bar, drawings and drawing bar, clicks and keys, performance numbers, ON AIR sign, live monitor, countdown and pinned captures. The same setting shows on the Capture, Video, Screenshots and Settings pages.": "Overlays er Reelix' egne elementer på skærmen: optagelinjen, tegninger og tegnelinjen, klik og taster, ydelsestal, ON AIR-skiltet, live-monitoren, nedtællingen og fastgjorte optagelser. Den samme indstilling vises på siderne Optag, Video, Skærmbilleder og Indstillinger."
 });

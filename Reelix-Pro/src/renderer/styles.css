@@ -843,3 +843,4 @@ video:fullscreen{max-width:none!important;max-height:none!important;width:100vw!
 
 /* the on-air preview never blinks or fades while live */
 .pv-pane.live,.pv-pane.live canvas{animation:none!important;opacity:1!important}
+.ovc{min-width:min(100%,360px)}

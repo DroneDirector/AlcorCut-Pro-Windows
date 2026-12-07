@@ -14,6 +14,7 @@ const stream = require('./stream');
 const crash = require('./crash');
 const extras = require('./extras');
 const chat = require('./chat');
+const protect = require('./protect');
 const i18n = require('./renderer/i18n');
 const tr = (t) => i18n.translator(settings.general.language, app.getLocale())(t);
 const winHelper = require('./win/helper');
@@ -86,11 +87,12 @@ function defaults() {
     gamepad: { enabled: false, record: [8, 0], pause: [8, 1], screenshot: [8, 3], region: [8, 2], replay: [8, 5], ocr: [], scrollShot: [], windowShot: [] },
     general: { hideOnCapture: true, minimizeOnRecord: true, hideFromCapture: true, captureSound: -1, recordSound: -1, soundVolume: 0.7, notifications: true,
       autoUpdate: true, startMinimized: false, startWithWindows: false, minimizeToTray: false, closeToTray: true,
-      themeMode: 'dark', look: 'deep-blue', windowMode: 'windowed', accent: '#1f5fd6', language: 'auto' }
+      themeMode: 'dark', look: 'deep-blue', windowMode: 'windowed', accent: '#1f5fd6', language: 'auto', overlayCapture: 'each' }
   };
 }
 function merge(a, b) { for (const k of Object.keys(b || {})) a[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) ? merge(a[k] || {}, b[k]) : b[k]; return a; }
 let settings = defaults();
+protect.init(() => settings);
 try { settings = merge(defaults(), JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8'))); } catch (_) {}
 // Secrets (stream keys, Facebook token) are stored encrypted with Windows DPAPI via safeStorage:
 // they only decrypt for the same Windows user on the same PC.
@@ -207,7 +209,7 @@ function applyWindowMode(mode) {
   else { if (win.isFullScreen()) win.setFullScreen(false); win.setResizable(true); win.setMovable(true); if (normalBounds) win.setBounds(normalBounds); else win.center(); normalBounds = null; }
   send('window-mode', mode);
 }
-function applyContentProtection() { if (win) win.setContentProtection(!!settings.general.hideFromCapture); }
+function applyContentProtection() { if (win) win.setContentProtection(!!settings.general.hideFromCapture); protect.refresh(); }
 function send(ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch, data); }
 
 function createHud() {
@@ -218,7 +220,7 @@ function createHud() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
   });
   hud.setAlwaysOnTop(true, 'screen-saver');
-  hud.setContentProtection(true); // the HUD never shows up in your recordings
+  protect.apply(hud, true); // the HUD stays out of recordings (unless all overlays are set to be recorded)
   hud.loadFile(R('hud.html'));
   hud.once('ready-to-show', () => hud.showInactive());
   hud.on('closed', () => { hud = null; });
@@ -231,7 +233,7 @@ function countdown(sec) {
     const cw = new BrowserWindow({ ...d.bounds, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false,
       resizable: false, hasShadow: false, webPreferences: { contextIsolation: true } });
     cw.setIgnoreMouseEvents(true);
-    cw.setContentProtection(true);
+    protect.apply(cw, true);
     cw.setAlwaysOnTop(true, 'screen-saver');
     cw.loadFile(R('countdown.html'), { query: { s: String(sec), accent: settings.general.accent } });
     setTimeout(() => { if (!cw.isDestroyed()) cw.close(); resolve(); }, sec * 1000 + 150);
@@ -496,7 +498,7 @@ function openPerfWin() {
     hasShadow: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false } });
   perfWin.setIgnoreMouseEvents(true);
   perfWin.setAlwaysOnTop(true, 'screen-saver');
-  perfWin.setContentProtection(!pc.capture);
+  protect.apply(perfWin, () => !settings.perf.capture);
   perfWin.loadFile(R('perf.html'), { query: { accent: settings.general.accent, pos, size: pc.size || 'normal', layout: pc.layout || 'column', bg: String(pc.bg ?? 72) } });
   perfWin.once('ready-to-show', () => perfWin && perfWin.showInactive());
   perfWin.on('closed', () => { perfWin = null; });
@@ -545,11 +547,11 @@ function placeOnAir() {
 function showOnAir() {
   const o = settings.live.onAir;
   if (!o.show || !onAirState) return;
-  if (onAirWin && !onAirWin.isDestroyed()) { onAirWin.setContentProtection(o.hide !== false); return; }
+  if (onAirWin && !onAirWin.isDestroyed()) { protect.apply(onAirWin, () => settings.live.onAir.hide !== false); return; }
   onAirWin = new BrowserWindow({ width: o.compact ? 200 : 330, height: o.compact ? 66 : 84, frame: false, transparent: true, resizable: false, alwaysOnTop: true,
     skipTaskbar: true, focusable: false, hasShadow: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
   onAirWin.setAlwaysOnTop(true, 'screen-saver');
-  onAirWin.setContentProtection(o.hide !== false);   // never visible to viewers or in recordings
+  protect.apply(onAirWin, () => settings.live.onAir.hide !== false);   // by default never visible to viewers or in recordings
   onAirWin.loadFile(R('onair.html'));
   onAirWin.once('ready-to-show', () => { placeOnAir(); onAirWin.showInactive(); onAirWin.webContents.send('onair', { ...onAirState, compact: !!o.compact }); });
   onAirWin.on('closed', () => { onAirWin = null; });
@@ -882,7 +884,7 @@ function ipc() {
       hasShadow: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false } });
     monitorWin.setAlwaysOnTop(true, 'screen-saver');
     monitorWin.setAspectRatio(cw.w / cw.h);
-    monitorWin.setContentProtection(!m.capture);   // by default it never shows up in your stream or recordings (no picture-in-picture loop)
+    protect.apply(monitorWin, () => !(settings.live.monitor || {}).capture);   // by default it never shows up in your stream or recordings (no picture-in-picture loop)
     if (m.opacity && m.opacity < 1) monitorWin.setOpacity(m.opacity);
     monitorWin.loadFile(R('monitor.html'), { query: { accent: settings.general.accent } });
     monitorWin.once('ready-to-show', () => monitorWin && monitorWin.showInactive());

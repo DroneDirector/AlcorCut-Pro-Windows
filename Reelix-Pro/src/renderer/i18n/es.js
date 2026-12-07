@@ -1201,5 +1201,11 @@
 "Stop drawing and use the mouse again. The drawings stay on screen (Esc)": "Deja de dibujar y vuelve a usar el ratón. Los dibujos siguen en pantalla (Esc)",
 "Close without saving?": "¿Cerrar sin guardar?",
 "Your annotations on this screenshot will be lost. Choose “Save as new PNG” to keep them.": "Se perderán tus anotaciones en esta captura. Elige “Guardar como PNG nuevo” para conservarlas.",
-"Save": "Guardar"
+"Save": "Guardar",
+"Reelix overlays in recordings and screenshots": "Superposiciones de Reelix en grabaciones y capturas",
+"Each overlay decides (default)": "Cada superposición decide (predeterminado)",
+"Never record any overlay": "No grabar nunca ninguna superposición",
+"Record all overlays": "Grabar todas las superposiciones",
+"Overlays in recordings": "Superposiciones en grabaciones",
+"Overlays are Reelix’s own on-screen items: the recording bar, drawings and drawing bar, clicks and keys, performance numbers, ON AIR sign, live monitor, countdown and pinned captures. The same setting shows on the Capture, Video, Screenshots and Settings pages.": "Las superposiciones son los elementos propios de Reelix en pantalla: la barra de grabación, los dibujos y su barra, los clics y teclas, los datos de rendimiento, el cartel ON AIR, el monitor en directo, la cuenta atrás y las capturas fijadas. El mismo ajuste aparece en las páginas Capturar, Vídeo, Capturas y Ajustes."
 });

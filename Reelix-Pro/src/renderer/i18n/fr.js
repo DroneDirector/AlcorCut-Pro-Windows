@@ -1201,5 +1201,11 @@
 "Stop drawing and use the mouse again. The drawings stay on screen (Esc)": "Arrêter de dessiner et réutiliser la souris. Les dessins restent à l'écran (Échap)",
 "Close without saving?": "Fermer sans enregistrer ?",
 "Your annotations on this screenshot will be lost. Choose “Save as new PNG” to keep them.": "Vos annotations sur cette capture seront perdues. Choisissez « Enregistrer en nouveau PNG » pour les garder.",
-"Save": "Enregistrer"
+"Save": "Enregistrer",
+"Reelix overlays in recordings and screenshots": "Overlays Reelix dans les enregistrements et captures",
+"Each overlay decides (default)": "Chaque overlay décide (par défaut)",
+"Never record any overlay": "Ne jamais enregistrer d'overlay",
+"Record all overlays": "Enregistrer tous les overlays",
+"Overlays in recordings": "Overlays dans les enregistrements",
+"Overlays are Reelix’s own on-screen items: the recording bar, drawings and drawing bar, clicks and keys, performance numbers, ON AIR sign, live monitor, countdown and pinned captures. The same setting shows on the Capture, Video, Screenshots and Settings pages.": "Les overlays sont les éléments à l'écran propres à Reelix : barre d'enregistrement, dessins et barre de dessin, clics et touches, indicateurs de performance, panneau ON AIR, moniteur du direct, compte à rebours et captures épinglées. Le même réglage figure sur les pages Capture, Vidéo, Captures d'écran et Réglages."
 });

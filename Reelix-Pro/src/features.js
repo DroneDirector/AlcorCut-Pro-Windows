@@ -43,6 +43,7 @@ function startOverlay(displayIndex, rectDip) {
     overlay = new BrowserWindow({ ...d.bounds, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false, resizable: false,
       hasShadow: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false } });
     overlay.setIgnoreMouseEvents(true);
+    require('./protect').apply(overlay, false);   // clicks, keys and spotlight are meant to be in the video
     overlay.setAlwaysOnTop(true, 'screen-saver');
     overlay.loadFile(R('overlay.html'));
     overlay.once('ready-to-show', () => { overlay.showInactive(); overlay.webContents.send('overlay', { type: 'opts', opts: { clicks: !!v.showClicks, keys: !!v.showKeys, spotlight: !!v.spotlight, spotSize: v.spotSize || 170, halo: !!v.cursorHalo, haloSize: v.haloSize || 26, haloColor: v.haloColor || '' } }); });
@@ -143,7 +144,7 @@ async function tool(mode) {
   const f = await engine.grabFrame(ctx.geoFor(null, idx), tmpPng('tool'), S().video.engine).finally(() => ctx.hideMain(false));
   const w = new BrowserWindow({ ...d.bounds, frame: false, alwaysOnTop: true, skipTaskbar: true, resizable: false, movable: false, hasShadow: false, show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
-  w.setAlwaysOnTop(true, 'screen-saver'); w.setContentProtection(true);
+  w.setAlwaysOnTop(true, 'screen-saver'); require('./protect').apply(w, true);
   w.loadFile(R('tools.html'), { query: { mode, img: f, scale: String(d.scaleFactor) } });
   w.once('ready-to-show', () => { w.show(); w.moveTop(); w.focus(); w.webContents.focus(); setTimeout(() => { if (!w.isDestroyed()) { w.focus(); w.webContents.focus(); } }, 150); });
   // Esc always closes it, even if Windows didn't give the tool window keyboard focus
@@ -161,6 +162,7 @@ function pin(file) {
     resizable: true, skipTaskbar: false, title: 'Pinned - Reelix Pro', minWidth: 80, minHeight: 60, backgroundColor: '#000000',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
   w.setAlwaysOnTop(true, 'floating');
+  require('./protect').apply(w, false);
   w.loadFile(R('pin.html'), { query: { img: file } });
 }
 

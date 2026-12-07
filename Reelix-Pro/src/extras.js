@@ -54,7 +54,7 @@ function drawToggle() {
   draw = new BrowserWindow({ ...d.bounds, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, resizable: false, hasShadow: false, show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false } });
   draw.setAlwaysOnTop(true, 'screen-saver');
-  // NOT content-protected: the drawings must appear in the recording
+  require('./protect').apply(draw, false);   // drawings appear in the recording by default
   draw.loadFile(R('draw.html'));
   draw.once('ready-to-show', () => { draw.show(); draw.focus(); draw.webContents.send('draw-config', S().draw); });
   draw.on('closed', () => { draw = null; if (drawBar && !drawBar.isDestroyed()) drawBar.close(); });
@@ -62,7 +62,7 @@ function drawToggle() {
     frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, resizable: false, hasShadow: false, show: false, focusable: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
   drawBar.setAlwaysOnTop(true, 'screen-saver', 2);
-  drawBar.setContentProtection(true);   // the toolbar never shows in recordings
+  require('./protect').apply(drawBar, true);   // the toolbar stays out of recordings (unless all overlays are recorded)
   drawBar.loadFile(R('drawbar.html'));
   drawBar.once('ready-to-show', () => { drawBar.showInactive(); drawBar.webContents.send('draw-config', { ...S().draw, mode: drawMode }); });
   drawBar.on('closed', () => { drawBar = null; });

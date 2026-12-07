@@ -1100,3 +1100,6 @@ function buildAll() {
     toast('Settings imported. Restarting…', 'ok');
   };
 })();
+
+// the overlay-capture choice appears on four pages: keep every copy in step
+$$('[data-bind="general.overlayCapture"]').forEach((el) => el.addEventListener('change', () => { $$('[data-bind="general.overlayCapture"]').forEach((o) => { if (o !== el) o.value = el.value; }); }));
