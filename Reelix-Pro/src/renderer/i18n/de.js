@@ -1,5 +1,18 @@
 /* Reelix Pro - de interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['de'] = d; })({
+"Help & support": "Hilfe & Support",
+"What happened? (optional)": "Was ist passiert? (optional)",
+"For example: the recording stopped after a few minutes when I streamed to YouTube.": "Zum Beispiel: Die Aufnahme stoppte nach ein paar Minuten, als ich zu YouTube gestreamt habe.",
+"Include my settings (passwords, stream keys and sign-ins are always left out)": "Meine Einstellungen mitsenden (Passwörter, Stream-Schlüssel und Anmeldungen werden immer weggelassen)",
+"Email logs to support": "Protokolle an den Support senden",
+"Save logs as a file…": "Protokolle als Datei speichern…",
+"Open log folder": "Protokollordner öffnen",
+"Collects the log, recent crash reports and your PC details into one file and opens a new e-mail to Pixel Norma support with it attached; you just press Send. If your PC has no mail program, a mail opens in your browser or mail app and the file is shown so you can attach it.": "Sammelt das Protokoll, aktuelle Absturzberichte und Angaben zu deinem PC in einer Datei und öffnet eine neue E-Mail an den Pixel Norma Support mit Anhang; du drückst nur noch Senden. Hat dein PC kein Mailprogramm, öffnet sich eine Mail im Browser oder in deiner Mail-App und die Datei wird angezeigt, damit du sie anhängen kannst.",
+"Collecting logs…": "Protokolle werden gesammelt…",
+"Could not prepare the e-mail": "Die E-Mail konnte nicht vorbereitet werden",
+"A new mail is open. Attach the log file shown in the folder, then press Send.": "Eine neue Mail ist geöffnet. Hänge die im Ordner angezeigte Protokolldatei an und drücke Senden.",
+"Your mail program has the logs attached. Press Send to send them.": "Dein Mailprogramm hat die Protokolle angehängt. Drücke Senden, um sie zu verschicken.",
+"Logs saved": "Protokolle gespeichert",
 "(No text was found)": "(Kein Text gefunden)",
 "(in the Recycle Bin)": "(im Papierkorb)",
 "(or the bookmark button on the HUD) to mark a moment. Markers become chapters in the video and show in the editor.": "(oder die Lesezeichen-Taste im HUD), um einen Moment zu markieren. Markierungen werden zu Kapiteln im Video und erscheinen im Editor.",

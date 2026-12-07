@@ -1,5 +1,18 @@
 /* Reelix Pro - da interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['da'] = d; })({
+"Help & support": "Hjælp og support",
+"What happened? (optional)": "Hvad skete der? (valgfrit)",
+"For example: the recording stopped after a few minutes when I streamed to YouTube.": "For eksempel: optagelsen stoppede efter et par minutter, da jeg streamede til YouTube.",
+"Include my settings (passwords, stream keys and sign-ins are always left out)": "Medtag mine indstillinger (adgangskoder, streamnøgler og logins udelades altid)",
+"Email logs to support": "Send logs til support",
+"Save logs as a file…": "Gem logs som fil…",
+"Open log folder": "Åbn logmappe",
+"Collects the log, recent crash reports and your PC details into one file and opens a new e-mail to Pixel Norma support with it attached; you just press Send. If your PC has no mail program, a mail opens in your browser or mail app and the file is shown so you can attach it.": "Samler loggen, de seneste nedbrudsrapporter og oplysninger om din pc i én fil og åbner en ny e-mail til Pixel Norma support med filen vedhæftet; du trykker bare Send. Har din pc intet mailprogram, åbnes en mail i din browser eller mailapp, og filen vises, så du kan vedhæfte den.",
+"Collecting logs…": "Samler logs…",
+"Could not prepare the e-mail": "Kunne ikke forberede e-mailen",
+"A new mail is open. Attach the log file shown in the folder, then press Send.": "En ny mail er åben. Vedhæft logfilen, der vises i mappen, og tryk Send.",
+"Your mail program has the logs attached. Press Send to send them.": "Dit mailprogram har logfilerne vedhæftet. Tryk Send for at sende dem.",
+"Logs saved": "Logs gemt",
 "(No text was found)": "(Ingen tekst fundet)",
 "(in the Recycle Bin)": "(i papirkurven)",
 "(or the bookmark button on the HUD) to mark a moment. Markers become chapters in the video and show in the editor.": "(eller bogmærkeknappen på HUD'en) for at markere et øjeblik. Markører bliver til kapitler i videoen og vises i editoren.",

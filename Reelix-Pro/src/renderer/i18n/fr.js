@@ -1,5 +1,18 @@
 /* Reelix Pro - fr interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['fr'] = d; })({
+"Help & support": "Aide et assistance",
+"What happened? (optional)": "Que s'est-il passé ? (facultatif)",
+"For example: the recording stopped after a few minutes when I streamed to YouTube.": "Par exemple : l'enregistrement s'est arrêté au bout de quelques minutes pendant un direct YouTube.",
+"Include my settings (passwords, stream keys and sign-ins are always left out)": "Inclure mes réglages (mots de passe, clés de stream et connexions sont toujours exclus)",
+"Email logs to support": "Envoyer les journaux à l'assistance",
+"Save logs as a file…": "Enregistrer les journaux dans un fichier…",
+"Open log folder": "Ouvrir le dossier des journaux",
+"Collects the log, recent crash reports and your PC details into one file and opens a new e-mail to Pixel Norma support with it attached; you just press Send. If your PC has no mail program, a mail opens in your browser or mail app and the file is shown so you can attach it.": "Rassemble le journal, les derniers rapports de plantage et les infos de votre PC dans un fichier et ouvre un nouvel e-mail à l'assistance Pixel Norma avec ce fichier joint ; il suffit d'appuyer sur Envoyer. Si votre PC n'a pas de logiciel de messagerie, un e-mail s'ouvre dans le navigateur ou votre appli mail et le fichier s'affiche pour que vous le joigniez.",
+"Collecting logs…": "Collecte des journaux…",
+"Could not prepare the e-mail": "Impossible de préparer l'e-mail",
+"A new mail is open. Attach the log file shown in the folder, then press Send.": "Un nouvel e-mail est ouvert. Joignez le fichier journal affiché dans le dossier, puis appuyez sur Envoyer.",
+"Your mail program has the logs attached. Press Send to send them.": "Votre messagerie a joint les journaux. Appuyez sur Envoyer pour les transmettre.",
+"Logs saved": "Journaux enregistrés",
 "(No text was found)": "(Aucun texte trouvé)",
 "(in the Recycle Bin)": "(dans la Corbeille)",
 "(or the bookmark button on the HUD) to mark a moment. Markers become chapters in the video and show in the editor.": "(ou le bouton signet du HUD) pour marquer un moment. Les repères deviennent des chapitres dans la vidéo et apparaissent dans l'éditeur.",

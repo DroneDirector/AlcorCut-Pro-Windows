@@ -134,6 +134,7 @@ contextBridge.exposeInMainWorld('reelix', {
   qrRead: invoke('qr-read'),
   uiScale: (z) => ipcRenderer.send('ui-scale', z),
   videoFs: (on) => ipcRenderer.send('video-fs', on),
+  supportSend: invoke('support-send'), supportSave: invoke('support-save'), supportFolder: invoke('support-folder'), supportAddress: invoke('support-address'),
   remoteStart: invoke('remote-start'), remoteInfo: invoke('remote-info'), remoteQr: invoke('remote-qr'), remoteNewKey: invoke('remote-newkey'),
   audioSave: invoke('audio-save'), musicMix: invoke('music-mix'),
   settingsExport: invoke('settings-export'),

@@ -873,6 +873,13 @@
     </div>
     <h4 class="sec-h">Account</h4>
     <div class="card">
+      <div class="card-h"><h3>Help &amp; support</h3><span class="s" id="supAddr"></span></div>
+      <label class="field wide">What happened? (optional)<textarea id="supNote" class="big-text small" placeholder="For example: the recording stopped after a few minutes when I streamed to YouTube."></textarea></label>
+      <div class="toggles"><label class="tg"><input type="checkbox" id="supSettings" checked><i></i>Include my settings (passwords, stream keys and sign-ins are always left out)</label></div>
+      <div class="row gap"><button class="btn" id="supSend">Email logs to support</button><button class="btn ghost small" id="supSave">Save logs as a file…</button><button class="btn ghost small" id="supFolder">Open log folder</button></div>
+      <p class="hint">Collects the log, recent crash reports and your PC details into one file and opens a new e-mail to Pixel Norma support with it attached; you just press Send. If your PC has no mail program, a mail opens in your browser or mail app and the file is shown so you can attach it.</p>
+    </div>
+    <div class="card">
       <div class="card-h"><h3>License</h3><span class="lic-badge" id="licBadge">Activated</span></div>
       <p class="s" id="licInfo"></p>
       <div class="row gap mt"><button class="btn ghost danger" id="deactBtn">Deactivate this PC</button></div>

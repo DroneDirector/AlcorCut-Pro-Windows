@@ -20,6 +20,9 @@ const i18n = require('./renderer/i18n');
 const tr = (t) => i18n.translator(settings.general.language, app.getLocale())(t);
 const winHelper = require('./win/helper');
 crash.init({ userData: app.getPath('userData'), settings: () => settings });
+// the log file keeps what happened (errors, recordings, streams, updates) so it can be sent to support
+crash.log(`start Reelix Pro ${app.getVersion()} · ${process.platform} ${require('os').release()} ${process.arch}`);
+{ const ce = console.error.bind(console); console.error = (...a) => { try { crash.log('error: ' + a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 800)); } catch (_) {} ce(...a); }; }
 let license = null;
 const activated = () => !!(license && license.status().active);
 
@@ -246,7 +249,15 @@ function applyWindowMode(mode) {
   send('window-mode', mode);
 }
 function applyContentProtection() { if (win) win.setContentProtection(!!settings.general.hideFromCapture); protect.refresh(); }
-function send(ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch, data); }
+function send(ch, data) {
+  try {
+    if (ch === 'toast' && data && data.kind === 'error') crash.log('error shown: ' + String(data.text).slice(0, 400));
+    else if (ch === 'rec-state' && data && data.state !== undefined) crash.log('recording: ' + data.state + (data.info ? ` (${data.info.res || ''} ${data.info.encoder || ''})` : ''));
+    else if (ch === 'stream-ended') crash.log('stream ended' + (data && data.error ? ': ' + String(data.error).slice(0, 300) : ''));
+    else if (ch === 'update' && data && (data.state === 'error' || data.state === 'ready' || data.state === 'installing')) crash.log('update: ' + data.state + (data.message ? ' ' + data.message : '') + (data.version ? ' ' + data.version : ''));
+  } catch (_) {}
+  if (win && !win.isDestroyed()) win.webContents.send(ch, data);
+}
 
 function createHud() {
   const d = screen.getAllDisplays()[Math.min(settings.video.display || 0, screen.getAllDisplays().length - 1)];

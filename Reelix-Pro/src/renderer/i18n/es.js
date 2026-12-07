@@ -1,5 +1,18 @@
 /* Reelix Pro - es interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['es'] = d; })({
+"Help & support": "Ayuda y soporte",
+"What happened? (optional)": "¿Qué ha pasado? (opcional)",
+"For example: the recording stopped after a few minutes when I streamed to YouTube.": "Por ejemplo: la grabación se detuvo a los pocos minutos mientras emitía en YouTube.",
+"Include my settings (passwords, stream keys and sign-ins are always left out)": "Incluir mis ajustes (las contraseñas, claves de emisión e inicios de sesión nunca se incluyen)",
+"Email logs to support": "Enviar registros al soporte",
+"Save logs as a file…": "Guardar registros como archivo…",
+"Open log folder": "Abrir carpeta de registros",
+"Collects the log, recent crash reports and your PC details into one file and opens a new e-mail to Pixel Norma support with it attached; you just press Send. If your PC has no mail program, a mail opens in your browser or mail app and the file is shown so you can attach it.": "Reúne el registro, los informes de fallos recientes y los datos de tu PC en un archivo y abre un correo nuevo al soporte de Pixel Norma con el archivo adjunto; solo tienes que pulsar Enviar. Si tu PC no tiene programa de correo, se abre un correo en el navegador o en tu app de correo y se muestra el archivo para que lo adjuntes.",
+"Collecting logs…": "Recopilando registros…",
+"Could not prepare the e-mail": "No se pudo preparar el correo",
+"A new mail is open. Attach the log file shown in the folder, then press Send.": "Hay un correo nuevo abierto. Adjunta el archivo de registro que se muestra en la carpeta y pulsa Enviar.",
+"Your mail program has the logs attached. Press Send to send them.": "Tu programa de correo ya tiene los registros adjuntos. Pulsa Enviar para mandarlos.",
+"Logs saved": "Registros guardados",
 "(No text was found)": "(No se encontró texto)",
 "(in the Recycle Bin)": "(en la Papelera de reciclaje)",
 "(or the bookmark button on the HUD) to mark a moment. Markers become chapters in the video and show in the editor.": "(o el botón de marcador del HUD) para marcar un momento. Los marcadores se convierten en capítulos del vídeo y aparecen en el editor.",

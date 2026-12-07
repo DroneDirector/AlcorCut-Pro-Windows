@@ -1505,3 +1505,17 @@ async function audioStop() {
 
 // leave the backup video full screen with Esc (or when the viewer closes)
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('video-fs')) { document.body.classList.remove('video-fs'); $$('.video-fs-host').forEach((m) => m.classList.remove('video-fs-host')); api.videoFs(false); } }, true);
+
+// ---------- Help & support: e-mail the logs ----------
+(function () {
+  api.supportAddress().then((a) => { $('#supAddr').textContent = a || ''; });
+  const opts = () => ({ note: $('#supNote').value.trim(), withSettings: $('#supSettings').checked });
+  $('#supSend').onclick = async () => {
+    const b = $('#supSend'); b.disabled = true; b.textContent = 'Collecting logs…';
+    const r = await api.supportSend(opts()); b.disabled = false; b.textContent = 'Email logs to support';
+    if (!r || r.error) return toast((r && r.error) || 'Could not prepare the e-mail', 'error');
+    toast(r.attachByHand ? 'A new mail is open. Attach the log file shown in the folder, then press Send.' : 'Your mail program has the logs attached. Press Send to send them.', 'ok', 9000);
+  };
+  $('#supSave').onclick = async () => { const r = await api.supportSave(opts()); if (r && r.error) toast(r.error, 'error'); else if (r) toast('Logs saved', 'ok'); };
+  $('#supFolder').onclick = () => api.supportFolder();
+})();

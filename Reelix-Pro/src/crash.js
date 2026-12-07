@@ -52,8 +52,57 @@ function show(kind, err, extra) {
 
 // a small rolling log the report includes
 const LOG = [];
-function log(line) { LOG.push(`${new Date().toISOString().slice(11, 19)} ${line}`); if (LOG.length > 200) LOG.shift(); }
+// ...also kept in a file across sessions (logs/reelix.log, max ~1 MB, the older half is dropped when it is full)
+const LOGFILE = () => path.join(dir, 'logs', 'reelix.log');
+function log(line) {
+  const l = `${new Date().toISOString().replace('T', ' ').slice(0, 19)} ${line}`;
+  LOG.push(l.slice(11)); if (LOG.length > 200) LOG.shift();
+  if (!dir) return;
+  try {
+    fs.mkdirSync(path.dirname(LOGFILE()), { recursive: true }); fs.appendFileSync(LOGFILE(), l + '\n');
+    const st = fs.statSync(LOGFILE()); if (st.size > 1048576) { const t = fs.readFileSync(LOGFILE(), 'utf8'); fs.writeFileSync(LOGFILE(), t.slice(t.length / 2)); }
+  } catch (_) {}
+}
 function tailLog() { return LOG.slice(-80).join('\n'); }
+
+// ---------- support: all logs in one zip, e-mailed with the PC's mail program (attachment) or, if it has none, by mail link + zip ----------
+const SECRET = /token|secret|key|password|pass|refresh|access/i;
+function scrub(o) { if (Array.isArray(o)) return o.map(scrub); if (o && typeof o === 'object') { const r = {}; for (const [k, v] of Object.entries(o)) r[k] = SECRET.test(k) && typeof v === 'string' && v ? '(hidden)' : scrub(v); return r; } return o; }
+function bundle(note, extraReport, withSettings) {
+  const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
+  const work = path.join(os.tmpdir(), `reelix_logs_${Date.now()}`); fs.mkdirSync(path.join(work, 'crashes'), { recursive: true });
+  fs.writeFileSync(path.join(work, 'system.json'), JSON.stringify({ ...info(), note: note || '' }, null, 2));
+  try { fs.copyFileSync(LOGFILE(), path.join(work, 'reelix.log')); } catch (_) { fs.writeFileSync(path.join(work, 'reelix.log'), LOG.join('\n')); }
+  try { const cd = path.join(dir, 'crashes'); fs.readdirSync(cd).filter((f) => f.endsWith('.json')).map((f) => ({ f, t: fs.statSync(path.join(cd, f)).mtimeMs })).sort((a, b) => b.t - a.t).slice(0, 10).forEach(({ f }) => fs.copyFileSync(path.join(cd, f), path.join(work, 'crashes', f))); } catch (_) {}
+  if (extraReport) fs.writeFileSync(path.join(work, 'crashes', `${extraReport.code}_now.json`), JSON.stringify(extraReport, null, 2));
+  if (withSettings) { try { fs.writeFileSync(path.join(work, 'settings.json'), JSON.stringify(scrub(getSettings()), null, 2)); } catch (_) {} }
+  const zip = path.join(os.tmpdir(), `Reelix Pro logs ${stamp}.zip`);
+  return new Promise((resolve) => {
+    const p = require('child_process').spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Compress-Archive -Path '${work.replace(/'/g, "''")}\\*' -DestinationPath '${zip.replace(/'/g, "''")}' -Force`], { windowsHide: true });
+    p.on('close', (c) => { fs.rm(work, { recursive: true, force: true }, () => {}); resolve(c === 0 && fs.existsSync(zip) ? zip : null); });
+    p.on('error', () => resolve(null));
+  });
+}
+function mapiMail(to, subject, body, file) {
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32') return resolve(false);
+    const script = path.join(__dirname, 'win', 'mail.ps1').replace('app.asar', 'app.asar.unpacked');
+    const p = require('child_process').spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-To', to, '-Subject', subject, '-Body', body, '-File', file || ''], { windowsHide: true });
+    const t = setTimeout(() => resolve(true), 15000);   // the mail window is open and waiting for the user
+    p.on('close', (c) => { clearTimeout(t); resolve(c === 0); }); p.on('error', () => { clearTimeout(t); resolve(false); });
+  });
+}
+async function sendLogs({ note, report, withSettings }) {
+  const zip = await bundle(note, report, withSettings !== false);
+  const subject = report ? `Reelix Pro crash ${report.code}` : `Reelix Pro logs ${app.getVersion()}`;
+  const i = info();
+  const body = `${note ? note + '\n\n' : ''}${i.app} · ${i.os}\nCPU: ${i.cpu} · RAM ${i.ramGB} GB${report ? `\nCrash code: ${report.code}\n\n${String(report.message).slice(0, 600)}` : ''}\n\nThe logs are in the attached file.`;
+  if (zip && await mapiMail(REPORT_EMAIL, subject, body, zip)) return { ok: true, via: 'mailapp', zip };
+  // no desktop mail program: open a mail (web mail works too) and show the zip so it can be attached by hand
+  await shell.openExternal(`mailto:${REPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace('The logs are in the attached file.', zip ? 'Please attach the log file: ' + path.basename(zip) : ''))}`);
+  if (zip) shell.showItemInFolder(zip);
+  return { ok: true, via: 'mail', zip, attachByHand: !!zip };
+}
 
 async function send(rep, note, email) {
   const body = { ...rep, note: note || '', reply_to: email || '' };
@@ -63,6 +112,7 @@ async function send(rep, note, email) {
     if (!r.ok) throw new Error(`Report server answered ${r.status}`);
     return { ok: true, via: 'web' };
   }
+  if (REPORT_EMAIL) return sendLogs({ note: (note || '') + (email ? `\n\nReply to: ${email}` : ''), report: rep, withSettings: true });
   if (REPORT_EMAIL) {
     // No server: open the user's mail app with the report filled in.
     const text = `Crash code: ${rep.code}\n${note ? `\nWhat happened: ${note}\n` : ''}\n${rep.app} · ${rep.os}\nCPU: ${rep.cpu} · RAM ${rep.ramGB} GB\n\n${rep.message}\n\n--- log ---\n${rep.log}`.slice(0, 1800);
@@ -99,6 +149,14 @@ function init({ userData, settings }) {
     const r = await dialog.showSaveDialog({ defaultPath: path.join(app.getPath('desktop'), `${rep.code}.txt`) });
     if (r.canceled) return false; fs.writeFileSync(r.filePath, JSON.stringify(rep, null, 2)); return true;
   });
+  ipcMain.handle('support-send', (_e, o) => sendLogs(o || {}).catch((e) => ({ error: e.message })));
+  ipcMain.handle('support-save', async (_e, o) => {
+    const zip = await bundle((o || {}).note, null, (o || {}).withSettings !== false); if (!zip) return { error: 'Could not collect the logs.' };
+    const r = await dialog.showSaveDialog({ defaultPath: path.join(app.getPath('desktop'), path.basename(zip)), filters: [{ name: 'Zip', extensions: ['zip'] }] });
+    if (r.canceled || !r.filePath) return null; fs.copyFileSync(zip, r.filePath); shell.showItemInFolder(r.filePath); return { file: r.filePath };
+  });
+  ipcMain.handle('support-folder', () => { fs.mkdirSync(path.dirname(LOGFILE()), { recursive: true }); return shell.openPath(path.dirname(LOGFILE())); });
+  ipcMain.handle('support-address', () => REPORT_EMAIL);
   ipcMain.on('crash-restart', () => { cleanExit(); app.relaunch(); app.exit(0); });
 }
 /** Call before app.exit(): app.exit skips 'will-quit', so mark this run as closed normally first. */

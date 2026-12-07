@@ -1,6 +1,26 @@
 {
  "versions": [
   {
+   "version": "3.7.7",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Help & support in Settings: send your logs and crash reports to Pixel Norma support by e-mail in one click, or save them as a file.",
+     "da": "Hjælp og support i Indstillinger: send dine logs og nedbrudsrapporter til Pixel Norma support via e-mail med ét klik, eller gem dem som fil.",
+     "de": "Hilfe & Support in den Einstellungen: Protokolle und Absturzberichte mit einem Klick per E-Mail an den Pixel Norma Support senden oder als Datei speichern.",
+     "es": "Ayuda y soporte en Ajustes: envía tus registros e informes de fallos al soporte de Pixel Norma por correo con un clic, o guárdalos como archivo.",
+     "fr": "Aide et assistance dans les Réglages : envoyez vos journaux et rapports de plantage à l'assistance Pixel Norma par e-mail en un clic, ou enregistrez-les dans un fichier."
+    },
+    {
+     "en": "Reelix now keeps a log file of errors, recordings, streams and updates to help solve problems faster.",
+     "da": "Reelix gemmer nu en logfil over fejl, optagelser, streams og opdateringer, så problemer kan løses hurtigere.",
+     "de": "Reelix führt jetzt eine Protokolldatei über Fehler, Aufnahmen, Streams und Updates, damit Probleme schneller gelöst werden.",
+     "es": "Reelix guarda ahora un archivo de registro de errores, grabaciones, emisiones y actualizaciones para resolver problemas más rápido.",
+     "fr": "Reelix tient désormais un journal des erreurs, enregistrements, diffusions et mises à jour pour résoudre les problèmes plus vite."
+    }
+   ]
+  },
+  {
    "version": "3.7.6",
    "date": "2026-12-07",
    "notes": [
