@@ -1222,5 +1222,6 @@
 "Latest": "Neueste",
 "Installed": "Installiert",
 "Version {0}": "Version {0}",
-"No release notes available": "Keine Versionshinweise verfügbar"
+"No release notes available": "Keine Versionshinweise verfügbar",
+"Remember to also open your live stream on youtube.com (YouTube Studio → Go live) to check that it's coming through and set the title.": "Denk daran, deinen Livestream auch auf youtube.com zu öffnen (YouTube Studio → Livestream starten), um zu prüfen, ob er ankommt, und den Titel festzulegen."
 });

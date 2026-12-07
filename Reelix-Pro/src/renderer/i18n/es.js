@@ -1222,5 +1222,6 @@
 "Latest": "Última",
 "Installed": "Instalada",
 "Version {0}": "Versión {0}",
-"No release notes available": "No hay notas de la versión"
+"No release notes available": "No hay notas de la versión",
+"Remember to also open your live stream on youtube.com (YouTube Studio → Go live) to check that it's coming through and set the title.": "Recuerda abrir también tu emisión en youtube.com (YouTube Studio → Emitir en directo) para comprobar que llega bien y poner el título."
 });

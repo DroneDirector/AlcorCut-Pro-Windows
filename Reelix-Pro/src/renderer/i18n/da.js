@@ -1222,5 +1222,6 @@
 "Latest": "Nyeste",
 "Installed": "Installeret",
 "Version {0}": "Version {0}",
-"No release notes available": "Ingen versionsnoter tilgængelige"
+"No release notes available": "Ingen versionsnoter tilgængelige",
+"Remember to also open your live stream on youtube.com (YouTube Studio → Go live) to check that it's coming through and set the title.": "Husk også at åbne din livestream på youtube.com (YouTube Studio → Gå live) for at tjekke, at den kommer igennem, og for at sætte titlen."
 });

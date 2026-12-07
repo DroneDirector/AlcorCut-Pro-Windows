@@ -407,6 +407,7 @@
     : `<span class="bc-mono">${ICONS[k].replace('<svg ', '<svg fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="22" height="22" ')}</span>`;
   function paintDest() {
     const L = getS().live, box = $('#liveDest');
+    $('#ytNote').hidden = !(L.dest.youtube && L.dest.youtube.enabled);
     box.innerHTML = Object.keys(PLAT).map((k) => {
       const d = L.dest[k], ready = !!(d.key || (k === 'custom' && (d.url || d.server)));
       const q = d.quality === 'max' ? 'Platform max' : `${d.height || 1080}p · ${Math.round((d.kbps || 6000) / 100) / 10} Mbps`;

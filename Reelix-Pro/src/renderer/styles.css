@@ -875,3 +875,6 @@ section[data-page="home"].shot-btn .rec-time{display:none}
 .wn-notes{margin:14px 0 0;padding:0 0 0 4px;list-style:none;display:flex;flex-direction:column;gap:9px}
 .wn-notes li{position:relative;padding-left:20px;line-height:1.45;color:var(--tx2)}
 .wn-notes li::before{content:"";position:absolute;left:2px;top:.55em;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.bc-note{display:flex;gap:8px;align-items:flex-start;margin:8px 2px 0;font-size:11.5px;line-height:1.4;color:var(--tx3)}
+.bc-note[hidden]{display:none}
+.bc-note svg{width:14px;height:14px;flex:none;margin-top:1px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round}
