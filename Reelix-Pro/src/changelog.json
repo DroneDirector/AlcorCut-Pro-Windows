@@ -1,653 +1,660 @@
 {
- "versions": [
-  {
-   "version": "3.11.0",
-   "date": "2026-12-07",
-   "notes": [
+  "versions": [
     {
-     "en": "Freeze the screen while selecting an area, and choose a fixed size (1920×1080, 1280×720) or shape (1:1, 16:9, 9:16, 4:3).",
-     "da": "Frys skærmen, mens du vælger et område, og vælg en fast størrelse (1920×1080, 1280×720) eller form (1:1, 16:9, 9:16, 4:3).",
-     "de": "Bildschirm beim Auswählen eines Bereichs einfrieren und eine feste Größe (1920×1080, 1280×720) oder ein Format (1:1, 16:9, 9:16, 4:3) wählen.",
-     "es": "Congela la pantalla al seleccionar un área y elige un tamaño fijo (1920×1080, 1280×720) o una proporción (1:1, 16:9, 9:16, 4:3).",
-     "fr": "Figez l'écran pendant la sélection d'une zone et choisissez une taille fixe (1920×1080, 1280×720) ou un format (1:1, 16:9, 9:16, 4:3)."
+      "version": "3.11.0",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Freeze the screen while selecting an area, and choose a fixed size (1920×1080, 1280×720) or shape (1:1, 16:9, 9:16, 4:3).",
+          "da": "Frys skærmen, mens du vælger et område, og vælg en fast størrelse (1920×1080, 1280×720) eller form (1:1, 16:9, 9:16, 4:3).",
+          "de": "Bildschirm beim Auswählen eines Bereichs einfrieren und eine feste Größe (1920×1080, 1280×720) oder ein Format (1:1, 16:9, 9:16, 4:3) wählen.",
+          "es": "Congela la pantalla al seleccionar un área y elige un tamaño fijo (1920×1080, 1280×720) o una proporción (1:1, 16:9, 9:16, 4:3).",
+          "fr": "Figez l'écran pendant la sélection d'une zone et choisissez une taille fixe (1920×1080, 1280×720) ou un format (1:1, 16:9, 9:16, 4:3)."
+        },
+        {
+          "en": "Device frames for screenshots (laptop, phone, tablet, browser), before/after pictures and combined screenshots (row, column or grid).",
+          "da": "Enhedsrammer til skærmbilleder (bærbar, telefon, tablet, browser), før/efter-billeder og samlede skærmbilleder (række, kolonne eller gitter).",
+          "de": "Geräterahmen für Screenshots (Laptop, Telefon, Tablet, Browser), Vorher-/Nachher-Bilder und kombinierte Screenshots (Reihe, Spalte oder Raster).",
+          "es": "Marcos de dispositivo para capturas (portátil, teléfono, tableta, navegador), imágenes antes/después y capturas combinadas (fila, columna o cuadrícula).",
+          "fr": "Cadres d'appareil pour les captures (ordinateur portable, téléphone, tablette, navigateur), images avant/après et captures combinées (ligne, colonne ou grille)."
+        },
+        {
+          "en": "Record a horizontal video and get a vertical 9:16 copy at the same time, and optionally save the webcam as its own file.",
+          "da": "Optag en vandret video og få en lodret 9:16-kopi samtidig, og gem eventuelt webkameraet som sin egen fil.",
+          "de": "Nimm ein horizontales Video auf und erhalte gleichzeitig eine vertikale 9:16-Kopie, und speichere optional die Webcam als eigene Datei.",
+          "es": "Graba un vídeo horizontal y obtén a la vez una copia vertical 9:16, y guarda opcionalmente la webcam como archivo propio.",
+          "fr": "Enregistrez une vidéo horizontale et obtenez en même temps une copie verticale 9:16, et enregistrez éventuellement la webcam dans son propre fichier."
+        },
+        {
+          "en": "A zoom hotkey while recording, hide the mouse pointer when it stops moving, and a setting to keep the pointer out of all screenshots and videos.",
+          "da": "En zoom-genvejstast under optagelse, skjul musemarkøren når den står stille, og en indstilling, der holder markøren ude af alle skærmbilleder og videoer.",
+          "de": "Ein Zoom-Hotkey während der Aufnahme, Mauszeiger ausblenden, wenn er sich nicht bewegt, und eine Einstellung, die den Zeiger aus allen Screenshots und Videos hält.",
+          "es": "Un atajo de zoom durante la grabación, ocultar el puntero cuando deja de moverse y un ajuste para mantener el puntero fuera de todas las capturas y vídeos.",
+          "fr": "Un raccourci de zoom pendant l'enregistrement, masquer le pointeur quand il ne bouge plus, et un réglage pour garder le pointeur hors de toutes les captures et vidéos."
+        },
+        {
+          "en": "Private apps: chosen apps (like your e-mail or bank) are blurred or covered automatically in screenshots and recordings.",
+          "da": "Private apps: valgte apps (som din mail eller bank) sløres eller dækkes automatisk i skærmbilleder og optagelser.",
+          "de": "Private Apps: ausgewählte Apps (wie E-Mail oder Bank) werden in Screenshots und Aufnahmen automatisch unscharf gemacht oder abgedeckt.",
+          "es": "Apps privadas: las apps elegidas (como el correo o el banco) se desenfocan o tapan automáticamente en capturas y grabaciones.",
+          "fr": "Applications privées : les applications choisies (messagerie, banque) sont automatiquement floutées ou masquées dans les captures et enregistrements."
+        },
+        {
+          "en": "A License Agreement and Terms of Service that you accept during installation, and can read any time in Settings → About.",
+          "da": "En licensaftale og servicevilkår, som du accepterer under installationen og kan læse når som helst under Indstillinger → Om.",
+          "de": "Eine Lizenzvereinbarung und Nutzungsbedingungen, die du bei der Installation akzeptierst und jederzeit unter Einstellungen → Über lesen kannst.",
+          "es": "Un acuerdo de licencia y condiciones del servicio que aceptas durante la instalación y puedes leer en cualquier momento en Ajustes → Acerca de.",
+          "fr": "Un contrat de licence et des conditions d'utilisation que vous acceptez lors de l'installation et pouvez lire à tout moment dans Paramètres → À propos."
+        },
+        {
+          "en": "Stronger licence protection: activation is locked to your PC, so copying the installed folder to another PC no longer bypasses it, and blocked keys stop working.",
+          "da": "Stærkere licensbeskyttelse: aktiveringen er låst til din pc, så kopiering af den installerede mappe til en anden pc ikke længere omgår den, og blokerede nøgler holder op med at virke.",
+          "de": "Stärkerer Lizenzschutz: Die Aktivierung ist an deinen PC gebunden, sodass das Kopieren des Installationsordners auf einen anderen PC sie nicht mehr umgeht, und gesperrte Schlüssel funktionieren nicht mehr.",
+          "es": "Protección de licencia más fuerte: la activación se bloquea a tu PC, así que copiar la carpeta instalada a otro PC ya no la evita, y las claves bloqueadas dejan de funcionar.",
+          "fr": "Protection de licence renforcée : l'activation est liée à votre PC, si bien que copier le dossier installé vers un autre PC ne la contourne plus, et les clés bloquées cessent de fonctionner."
+        },
+        {
+          "en": "Share links to your own Dropbox, OneDrive or Google Drive: enter your own app key under Settings → Share links and connect your account.",
+          "da": "Delingslinks til din egen Dropbox, OneDrive eller Google Drive: indtast din egen appnøgle under Indstillinger → Delingslinks, og forbind din konto.",
+          "de": "Freigabelinks zu deinem eigenen Dropbox, OneDrive oder Google Drive: Gib deinen eigenen App-Schlüssel unter Einstellungen → Freigabelinks ein und verbinde dein Konto.",
+          "es": "Enlaces para compartir en tu propio Dropbox, OneDrive o Google Drive: introduce tu propia clave de app en Ajustes → Enlaces para compartir y conecta tu cuenta.",
+          "fr": "Liens de partage vers votre propre Dropbox, OneDrive ou Google Drive : saisissez votre propre clé d'application dans Paramètres → Liens de partage et connectez votre compte."
+        }
+      ]
     },
     {
-     "en": "Device frames for screenshots (laptop, phone, tablet, browser), before/after pictures and combined screenshots (row, column or grid).",
-     "da": "Enhedsrammer til skærmbilleder (bærbar, telefon, tablet, browser), før/efter-billeder og samlede skærmbilleder (række, kolonne eller gitter).",
-     "de": "Geräterahmen für Screenshots (Laptop, Telefon, Tablet, Browser), Vorher-/Nachher-Bilder und kombinierte Screenshots (Reihe, Spalte oder Raster).",
-     "es": "Marcos de dispositivo para capturas (portátil, teléfono, tableta, navegador), imágenes antes/después y capturas combinadas (fila, columna o cuadrícula).",
-     "fr": "Cadres d'appareil pour les captures (ordinateur portable, téléphone, tablette, navigateur), images avant/après et captures combinées (ligne, colonne ou grille)."
+      "version": "3.10.0",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Recordings cut off by a crash or power cut can be saved the next time Reelix starts.",
+          "da": "Optagelser, der blev afbrudt af et nedbrud eller strømsvigt, kan gemmes næste gang Reelix starter.",
+          "de": "Aufnahmen, die durch einen Absturz oder Stromausfall abgebrochen wurden, können beim nächsten Start gespeichert werden.",
+          "es": "Las grabaciones cortadas por un fallo o un corte de luz se pueden guardar al volver a abrir Reelix.",
+          "fr": "Les enregistrements interrompus par un plantage ou une coupure de courant peuvent être sauvés au prochain démarrage."
+        },
+        {
+          "en": "Disk-space guard: Reelix warns and then stops and saves a recording before the drive is full.",
+          "da": "Diskpladsvagt: Reelix advarer og stopper og gemmer en optagelse, før drevet er fuldt.",
+          "de": "Speicherplatzschutz: Reelix warnt und stoppt und speichert eine Aufnahme, bevor das Laufwerk voll ist.",
+          "es": "Protección de espacio: Reelix avisa y detiene y guarda la grabación antes de que el disco se llene.",
+          "fr": "Protection de l'espace disque : Reelix prévient puis arrête et enregistre avant que le disque soit plein."
+        },
+        {
+          "en": "Real game FPS, 1% low and frame time in the overlays and the Booster, plus FPS before and after boosting.",
+          "da": "Ægte spil-FPS, 1 % laveste og billedtid i overlays og Booster, plus FPS før og efter boost.",
+          "de": "Echte Spiel-FPS, 1 %-Tiefs und Frame-Zeit in den Overlays und im Booster, dazu FPS vor und nach dem Boost.",
+          "es": "FPS reales del juego, 1 % mínimo y tiempo por fotograma en las superposiciones y el Booster, y FPS antes y después de potenciar.",
+          "fr": "FPS réels du jeu, 1 % bas et temps d'image dans les overlays et le Booster, plus les FPS avant et après le boost."
+        },
+        {
+          "en": "Game profiles, game session summaries, a crosshair, auto highlights, network ping and GPU temperature.",
+          "da": "Spilprofiler, overblik over spilsessioner, sigtekorn, automatiske højdepunkter, netværks-ping og GPU-temperatur.",
+          "de": "Spielprofile, Zusammenfassungen von Spielsitzungen, Fadenkreuz, automatische Highlights, Netzwerk-Ping und GPU-Temperatur.",
+          "es": "Perfiles de juego, resúmenes de sesión, punto de mira, momentos destacados automáticos, ping de red y temperatura de la GPU.",
+          "fr": "Profils de jeu, résumés de session, réticule, temps forts automatiques, ping réseau et température GPU."
+        },
+        {
+          "en": "Send captures to Discord, join videos from the gallery, level the volume for YouTube or podcasts, and YouTube chapters from markers.",
+          "da": "Send optagelser til Discord, sæt videoer sammen fra galleriet, udjævn lydstyrken til YouTube eller podcasts og YouTube-kapitler fra markører.",
+          "de": "Aufnahmen an Discord senden, Videos aus der Galerie zusammenfügen, Lautstärke für YouTube oder Podcasts angleichen und YouTube-Kapitel aus Markierungen.",
+          "es": "Envía capturas a Discord, une vídeos desde la galería, iguala el volumen para YouTube o pódcasts y capítulos de YouTube desde marcadores.",
+          "fr": "Envoyez vos captures sur Discord, assemblez des vidéos depuis la galerie, nivelez le volume pour YouTube ou les podcasts, et chapitres YouTube depuis les repères."
+        },
+        {
+          "en": "Battery mode for laptops, automatic settings backup, and a helper that explains what slows a recording down.",
+          "da": "Batteritilstand til bærbare, automatisk sikkerhedskopi af indstillinger og en hjælper, der forklarer, hvad der gør en optagelse langsom.",
+          "de": "Akkumodus für Laptops, automatische Sicherung der Einstellungen und eine Hilfe, die erklärt, was eine Aufnahme bremst.",
+          "es": "Modo batería para portátiles, copia automática de los ajustes y un asistente que explica qué ralentiza una grabación.",
+          "fr": "Mode batterie pour portables, sauvegarde automatique des réglages et un assistant qui explique ce qui ralentit un enregistrement."
+        },
+        {
+          "en": "Fixes: the background picker and the Booster page work again, shortcut conflicts are shown once with a one-click fix, more reliable boosting, and the installer always creates a Reelix Pro folder with clearer text.",
+          "da": "Rettelser: baggrundsvælgeren og Booster-siden virker igen, genvejskonflikter vises én gang med en løsning med ét klik, mere pålideligt boost, og installationsprogrammet laver altid en Reelix Pro-mappe med tydeligere tekst.",
+          "de": "Korrekturen: Hintergrundauswahl und Booster-Seite funktionieren wieder, Tastenkürzel-Konflikte werden einmal mit Ein-Klick-Lösung gezeigt, zuverlässigeres Boosten, und das Installationsprogramm legt immer einen Reelix-Pro-Ordner an, mit klarerem Text.",
+          "es": "Correcciones: el selector de fondos y la página Booster vuelven a funcionar, los conflictos de atajos se muestran una vez con solución en un clic, potenciado más fiable y el instalador siempre crea una carpeta Reelix Pro, con texto más claro.",
+          "fr": "Corrections : le choix du fond et la page Booster fonctionnent à nouveau, les conflits de raccourcis s'affichent une fois avec une solution en un clic, boost plus fiable, et l'installateur crée toujours un dossier Reelix Pro, avec un texte plus net."
+        }
+      ]
     },
     {
-     "en": "Record a horizontal video and get a vertical 9:16 copy at the same time, and optionally save the webcam as its own file.",
-     "da": "Optag en vandret video og få en lodret 9:16-kopi samtidig, og gem eventuelt webkameraet som sin egen fil.",
-     "de": "Nimm ein horizontales Video auf und erhalte gleichzeitig eine vertikale 9:16-Kopie, und speichere optional die Webcam als eigene Datei.",
-     "es": "Graba un vídeo horizontal y obtén a la vez una copia vertical 9:16, y guarda opcionalmente la webcam como archivo propio.",
-     "fr": "Enregistrez une vidéo horizontale et obtenez en même temps une copie verticale 9:16, et enregistrez éventuellement la webcam dans son propre fichier."
+      "version": "3.9.0",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "New in-game overlay (Alt+G): performance, Game Booster, Live, Capture, Gallery and quick settings over your game, see-through and light on the game. Other Reelix shortcuts pause while it is open.",
+          "da": "Nyt spil-overlay (Alt+G): ydeevne, Game Booster, Live, Optag, Galleri og hurtige indstillinger oven på dit spil, gennemsigtigt og let for spillet. Andre Reelix-genveje holder pause, mens det er åbent.",
+          "de": "Neues Spiel-Overlay (Alt+G): Leistung, Game Booster, Live, Aufnehmen, Galerie und Schnelleinstellungen über deinem Spiel, durchsichtig und schonend für das Spiel. Andere Reelix-Tastenkürzel pausieren, solange es offen ist.",
+          "es": "Nueva superposición en el juego (Alt+G): rendimiento, Game Booster, En directo, Capturar, Galería y ajustes rápidos sobre tu juego, transparente y ligera. Los demás atajos de Reelix se pausan mientras está abierta.",
+          "fr": "Nouvel overlay en jeu (Alt+G) : performances, Game Booster, Direct, Capture, Galerie et réglages rapides par-dessus votre jeu, transparent et léger. Les autres raccourcis Reelix sont en pause tant qu'il est ouvert."
+        },
+        {
+          "en": "Reelix warns when another game overlay (NVIDIA, AMD, Xbox Game Bar, Steam, Discord and more) is running, and can shut it down for you.",
+          "da": "Reelix advarer, når et andet spil-overlay (NVIDIA, AMD, Xbox Game Bar, Steam, Discord m.fl.) kører, og kan lukke det for dig.",
+          "de": "Reelix warnt, wenn ein anderes Spiel-Overlay (NVIDIA, AMD, Xbox Game Bar, Steam, Discord u. a.) läuft, und kann es für dich beenden.",
+          "es": "Reelix avisa cuando hay otra superposición de juego (NVIDIA, AMD, Xbox Game Bar, Steam, Discord y más) y puede cerrarla por ti.",
+          "fr": "Reelix prévient quand un autre overlay de jeu (NVIDIA, AMD, Xbox Game Bar, Steam, Discord, etc.) est actif et peut le fermer pour vous."
+        },
+        {
+          "en": "Game Booster: add up to 12 games and start the active one together with the boost. The Booster title shimmers with heat and sparks while boosted.",
+          "da": "Game Booster: tilføj op til 12 spil, og start det aktive sammen med boostet. Booster-titlen dirrer af varme og gnister under boost.",
+          "de": "Game Booster: bis zu 12 Spiele hinzufügen und das aktive mit dem Boost starten. Der Booster-Titel flimmert vor Hitze und sprüht Funken, solange geboostet wird.",
+          "es": "Game Booster: añade hasta 12 juegos e inicia el activo junto con el potenciado. El título Booster vibra de calor y chispas mientras está activo.",
+          "fr": "Game Booster : ajoutez jusqu'à 12 jeux et lancez le jeu actif avec le boost. Le titre Booster ondule de chaleur et d'étincelles pendant le boost."
+        },
+        {
+          "en": "20 animated backgrounds to choose from under Settings → Appearance, with speed and strength.",
+          "da": "20 animerede baggrunde at vælge imellem under Indstillinger → Udseende, med hastighed og styrke.",
+          "de": "20 animierte Hintergründe zur Auswahl unter Einstellungen → Darstellung, mit Geschwindigkeit und Stärke.",
+          "es": "20 fondos animados para elegir en Ajustes → Apariencia, con velocidad e intensidad.",
+          "fr": "20 fonds animés au choix dans Réglages → Apparence, avec vitesse et intensité."
+        }
+      ]
     },
     {
-     "en": "A zoom hotkey while recording, hide the mouse pointer when it stops moving, and a setting to keep the pointer out of all screenshots and videos.",
-     "da": "En zoom-genvejstast under optagelse, skjul musemarkøren når den står stille, og en indstilling, der holder markøren ude af alle skærmbilleder og videoer.",
-     "de": "Ein Zoom-Hotkey während der Aufnahme, Mauszeiger ausblenden, wenn er sich nicht bewegt, und eine Einstellung, die den Zeiger aus allen Screenshots und Videos hält.",
-     "es": "Un atajo de zoom durante la grabación, ocultar el puntero cuando deja de moverse y un ajuste para mantener el puntero fuera de todas las capturas y vídeos.",
-     "fr": "Un raccourci de zoom pendant l'enregistrement, masquer le pointeur quand il ne bouge plus, et un réglage pour garder le pointeur hors de toutes les captures et vidéos."
+      "version": "3.8.4",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Scrollbars are now clearly visible in every look and colour theme.",
+          "da": "Rullebjælker er nu tydelige i alle udseender og farvetemaer.",
+          "de": "Bildlaufleisten sind jetzt in jedem Look und Farbthema gut sichtbar.",
+          "es": "Las barras de desplazamiento ahora se ven bien en todos los aspectos y temas de color.",
+          "fr": "Les barres de défilement sont désormais bien visibles dans tous les styles et thèmes de couleur."
+        }
+      ]
     },
     {
-     "en": "Private apps: chosen apps (like your e-mail or bank) are blurred or covered automatically in screenshots and recordings.",
-     "da": "Private apps: valgte apps (som din mail eller bank) sløres eller dækkes automatisk i skærmbilleder og optagelser.",
-     "de": "Private Apps: ausgewählte Apps (wie E-Mail oder Bank) werden in Screenshots und Aufnahmen automatisch unscharf gemacht oder abgedeckt.",
-     "es": "Apps privadas: las apps elegidas (como el correo o el banco) se desenfocan o tapan automáticamente en capturas y grabaciones.",
-     "fr": "Applications privées : les applications choisies (messagerie, banque) sont automatiquement floutées ou masquées dans les captures et enregistrements."
+      "version": "3.8.3",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Audio mixer: a device only shows as active when it is plugged in and sending sound, and Reelix starts using it again when it is plugged back in.",
+          "da": "Lydmixer: en enhed vises kun som aktiv, når den er tilsluttet og sender lyd, og Reelix bruger den igen, når den sættes i igen.",
+          "de": "Audiomixer: Ein Gerät wird nur als aktiv angezeigt, wenn es angeschlossen ist und Ton liefert, und Reelix nutzt es wieder, sobald es erneut eingesteckt wird.",
+          "es": "Mezclador de audio: un dispositivo solo aparece como activo si está conectado y enviando sonido, y Reelix vuelve a usarlo al conectarlo de nuevo.",
+          "fr": "Mixeur audio : un périphérique n'apparaît actif que s'il est branché et envoie du son, et Reelix le réutilise dès qu'il est rebranché."
+        },
+        {
+          "en": "Ultrawide and super-ultrawide screens keep the normal layout in the middle of the screen, with nothing placed side by side.",
+          "da": "Ultrabrede og superultrabrede skærme beholder det normale layout midt på skærmen, uden noget placeret side om side.",
+          "de": "Ultrawide- und Super-Ultrawide-Bildschirme behalten das normale Layout in der Bildschirmmitte, ohne dass etwas nebeneinander rückt.",
+          "es": "Las pantallas ultrapanorámicas y superultrapanorámicas mantienen el diseño normal en el centro, sin nada colocado lado a lado.",
+          "fr": "Les écrans ultra-larges et super ultra-larges gardent la mise en page normale au centre de l'écran, sans rien placer côte à côte."
+        }
+      ]
     },
     {
-     "en": "A License Agreement and Terms of Service that you accept during installation, and can read any time in Settings → About.",
-     "da": "En licensaftale og servicevilkår, som du accepterer under installationen og kan læse når som helst under Indstillinger → Om.",
-     "de": "Eine Lizenzvereinbarung und Nutzungsbedingungen, die du bei der Installation akzeptierst und jederzeit unter Einstellungen → Über lesen kannst.",
-     "es": "Un acuerdo de licencia y condiciones del servicio que aceptas durante la instalación y puedes leer en cualquier momento en Ajustes → Acerca de.",
-     "fr": "Un contrat de licence et des conditions d'utilisation que vous acceptez lors de l'installation et pouvez lire à tout moment dans Paramètres → À propos."
+      "version": "3.8.2",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Live audio mixer: choose the desktop audio and microphone device from a list of everything plugged in, and see which device is active.",
+          "da": "Live-lydmixer: vælg enheden til skrivebordslyd og mikrofon fra en liste over alt, der er tilsluttet, og se hvilken enhed der er aktiv.",
+          "de": "Live-Audiomixer: Gerät für Desktop-Audio und Mikrofon aus einer Liste aller angeschlossenen Geräte wählen und sehen, welches aktiv ist.",
+          "es": "Mezclador de audio en directo: elige el dispositivo de audio del escritorio y el micrófono de una lista de todo lo conectado, y mira cuál está activo.",
+          "fr": "Mixeur audio du direct : choisissez le périphérique du son du bureau et le micro dans la liste de tout ce qui est branché, et voyez lequel est actif."
+        }
+      ]
     },
     {
-     "en": "Stronger licence protection: activation is locked to your PC, so copying the installed folder to another PC no longer bypasses it, and blocked keys stop working.",
-     "da": "Stærkere licensbeskyttelse: aktiveringen er låst til din pc, så kopiering af den installerede mappe til en anden pc ikke længere omgår den, og blokerede nøgler holder op med at virke.",
-     "de": "Stärkerer Lizenzschutz: Die Aktivierung ist an deinen PC gebunden, sodass das Kopieren des Installationsordners auf einen anderen PC sie nicht mehr umgeht, und gesperrte Schlüssel funktionieren nicht mehr.",
-     "es": "Protección de licencia más fuerte: la activación se bloquea a tu PC, así que copiar la carpeta instalada a otro PC ya no la evita, y las claves bloqueadas dejan de funcionar.",
-     "fr": "Protection de licence renforcée : l'activation est liée à votre PC, si bien que copier le dossier installé vers un autre PC ne la contourne plus, et les clés bloquées cessent de fonctionner."
+      "version": "3.8.1",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "More installation keys are now accepted.",
+          "da": "Flere installationsnøgler accepteres nu.",
+          "de": "Es werden jetzt mehr Installationsschlüssel akzeptiert.",
+          "es": "Ahora se aceptan más claves de instalación.",
+          "fr": "Davantage de clés d'installation sont désormais acceptées."
+        }
+      ]
+    },
+    {
+      "version": "3.8.0",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "New Game Booster: one click frees memory, closes the apps you choose, switches to full power, turns on Game Mode and silences notifications, with an explosive boost animation. Everything goes back when you stop, and it can boost by itself when a game starts.",
+          "da": "Ny Game Booster: ét klik frigør hukommelse, lukker de apps, du vælger, skifter til fuld kraft, slår Spiltilstand til og dæmper notifikationer, med en eksplosiv boost-animation. Alt sættes tilbage, når du stopper, og den kan booste af sig selv, når et spil starter.",
+          "de": "Neuer Game Booster: Ein Klick gibt Speicher frei, schließt die gewählten Apps, schaltet auf volle Leistung, aktiviert den Spielmodus und stellt Benachrichtigungen stumm, mit explosiver Boost-Animation. Beim Beenden wird alles zurückgesetzt, und er kann beim Spielstart von selbst boosten.",
+          "es": "Nuevo Game Booster: un clic libera memoria, cierra las apps que elijas, pone la máxima potencia, activa el Modo de juego y silencia las notificaciones, con una animación explosiva. Todo vuelve a su estado al parar, y puede potenciar solo cuando empieza un juego.",
+          "fr": "Nouveau Game Booster : un clic libère la mémoire, ferme les applis choisies, passe en pleine puissance, active le mode Jeu et coupe les notifications, avec une animation de boost explosive. Tout revient à la normale à l'arrêt, et il peut booster tout seul au lancement d'un jeu."
+        },
+        {
+          "en": "Vertical 9:16 export that follows the cursor, so the action stays in frame.",
+          "da": "Lodret 9:16-eksport, der følger markøren, så handlingen bliver i billedet.",
+          "de": "Hochkant-Export 9:16, der dem Mauszeiger folgt, damit das Geschehen im Bild bleibt.",
+          "es": "Exportación vertical 9:16 que sigue al cursor para que la acción quede en el encuadre.",
+          "fr": "Export vertical 9:16 qui suit le curseur pour garder l'action dans le cadre."
+        },
+        {
+          "en": "Trim the quiet start and end of a video, automatically or from the gallery.",
+          "da": "Klip den stille start og slutning af en video, automatisk eller fra galleriet.",
+          "de": "Leisen Anfang und leises Ende eines Videos kürzen, automatisch oder aus der Galerie.",
+          "es": "Recorta el inicio y el final en silencio de un vídeo, automáticamente o desde la galería.",
+          "fr": "Coupez le début et la fin silencieux d'une vidéo, automatiquement ou depuis la galerie."
+        },
+        {
+          "en": "Help & support in Settings: send your logs and crash reports to Pixel Norma support by e-mail in one click, or save them as a file.",
+          "da": "Hjælp og support i Indstillinger: send dine logs og nedbrudsrapporter til Pixel Norma support via e-mail med ét klik, eller gem dem som fil.",
+          "de": "Hilfe & Support in den Einstellungen: Protokolle und Absturzberichte mit einem Klick per E-Mail an den Pixel Norma Support senden oder als Datei speichern.",
+          "es": "Ayuda y soporte en Ajustes: envía tus registros e informes de fallos al soporte de Pixel Norma por correo con un clic, o guárdalos como archivo.",
+          "fr": "Aide et assistance dans les Réglages : envoyez vos journaux et rapports de plantage à l'assistance Pixel Norma par e-mail en un clic, ou enregistrez-les dans un fichier."
+        },
+        {
+          "en": "Reelix now keeps a log file of errors, recordings, streams and updates to help solve problems faster.",
+          "da": "Reelix gemmer nu en logfil over fejl, optagelser, streams og opdateringer, så problemer kan løses hurtigere.",
+          "de": "Reelix führt jetzt eine Protokolldatei über Fehler, Aufnahmen, Streams und Updates, damit Probleme schneller gelöst werden.",
+          "es": "Reelix guarda ahora un archivo de registro de errores, grabaciones, emisiones y actualizaciones para resolver problemas más rápido.",
+          "fr": "Reelix tient désormais un journal des erreurs, enregistrements, diffusions et mises à jour pour résoudre les problèmes plus vite."
+        },
+        {
+          "en": "Ideas & feedback: send Pixel Norma a wish or a problem straight from Settings.",
+          "da": "Idéer og feedback: send Pixel Norma et ønske eller et problem direkte fra Indstillinger.",
+          "de": "Ideen & Feedback: Wünsche oder Probleme direkt aus den Einstellungen an Pixel Norma senden.",
+          "es": "Ideas y comentarios: envía a Pixel Norma un deseo o un problema desde Ajustes.",
+          "fr": "Idées et avis : envoyez un souhait ou un problème à Pixel Norma depuis les Réglages."
+        },
+        {
+          "en": "Optional anonymous usage statistics (off unless you turn them on) help decide what to improve next.",
+          "da": "Valgfrie anonyme brugsstatistikker (slået fra, medmindre du slår dem til) hjælper med at vælge, hvad der skal forbedres.",
+          "de": "Optionale anonyme Nutzungsstatistiken (aus, solange du sie nicht einschaltest) helfen zu entscheiden, was als Nächstes verbessert wird.",
+          "es": "Estadísticas de uso anónimas opcionales (desactivadas salvo que las actives) ayudan a decidir qué mejorar.",
+          "fr": "Des statistiques d'utilisation anonymes facultatives (désactivées par défaut) aident à choisir les prochaines améliorations."
+        }
+      ]
+    },
+    {
+      "version": "3.7.6",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Settings bar: easy to read in the light look too.",
+          "da": "Indstillingslinjen: let at læse også i det lyse tema.",
+          "de": "Einstellungsleiste: auch im hellen Look gut lesbar.",
+          "es": "Barra de ajustes: fácil de leer también con el tema claro.",
+          "fr": "Barre des réglages : bien lisible aussi avec le thème clair."
+        }
+      ]
+    },
+    {
+      "version": "3.7.5",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Window recording works for every app, including browsers, games and Reelix itself (no more black video).",
+          "da": "Vinduesoptagelse virker for alle apps, også browsere, spil og Reelix selv (ikke længere sort video).",
+          "de": "Die Fensteraufnahme funktioniert mit jeder App, auch mit Browsern, Spielen und Reelix selbst (kein schwarzes Video mehr).",
+          "es": "La grabación de ventana funciona con cualquier app, también navegadores, juegos y el propio Reelix (se acabó el vídeo negro).",
+          "fr": "L'enregistrement de fenêtre fonctionne avec toutes les applis, y compris navigateurs, jeux et Reelix lui-même (fini la vidéo noire)."
+        },
+        {
+          "en": "Recording Reelix's own window keeps it open instead of minimising it.",
+          "da": "Når Reelix optager sit eget vindue, forbliver det åbent i stedet for at blive minimeret.",
+          "de": "Nimmt Reelix sein eigenes Fenster auf, bleibt es offen, statt sich zu minimieren.",
+          "es": "Al grabar la propia ventana de Reelix, se queda abierta en lugar de minimizarse.",
+          "fr": "Quand Reelix enregistre sa propre fenêtre, elle reste ouverte au lieu d'être réduite."
+        },
+        {
+          "en": "The installer lets you choose: install for everyone on this PC, or just for you (no administrator rights needed).",
+          "da": "Installationsprogrammet lader dig vælge: installér for alle på denne pc eller kun for dig (kræver ikke administratorrettigheder).",
+          "de": "Das Installationsprogramm lässt dich wählen: für alle auf diesem PC oder nur für dich (ohne Administratorrechte).",
+          "es": "El instalador te deja elegir: instalar para todos en este PC o solo para ti (sin permisos de administrador).",
+          "fr": "L'installateur vous laisse choisir : installer pour tous sur ce PC ou seulement pour vous (sans droits d'administrateur)."
+        },
+        {
+          "en": "Native version for Windows on ARM (Snapdragon PCs), picked automatically by the installer.",
+          "da": "Indbygget version til Windows på ARM (Snapdragon-pc'er), valgt automatisk af installationsprogrammet.",
+          "de": "Native Version für Windows on ARM (Snapdragon-PCs), vom Installationsprogramm automatisch gewählt.",
+          "es": "Versión nativa para Windows en ARM (PC Snapdragon), elegida automáticamente por el instalador.",
+          "fr": "Version native pour Windows sur ARM (PC Snapdragon), choisie automatiquement par l'installateur."
+        }
+      ]
+    },
+    {
+      "version": "3.7.4",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Settings bar: both arrows are always visible and the bar has a solid background.",
+          "da": "Indstillingslinjen: begge pile er altid synlige, og linjen har en fast baggrund.",
+          "de": "Einstellungsleiste: Beide Pfeile sind immer sichtbar und die Leiste hat einen festen Hintergrund.",
+          "es": "Barra de ajustes: las dos flechas se ven siempre y la barra tiene fondo sólido.",
+          "fr": "Barre des réglages : les deux flèches sont toujours visibles et la barre a un fond opaque."
+        },
+        {
+          "en": "Storage: the Videos, Screenshots and Cloud folder cards have their own icons.",
+          "da": "Lagring: kortene Videoer, Skærmbilleder og Skymappe har deres egne ikoner.",
+          "de": "Speicher: Die Karten Videos, Screenshots und Cloud-Ordner haben eigene Symbole.",
+          "es": "Almacenamiento: las tarjetas Vídeos, Capturas y Carpeta en la nube tienen sus propios iconos.",
+          "fr": "Stockage : les cartes Vidéos, Captures d'écran et Dossier cloud ont leurs propres icônes."
+        }
+      ]
+    },
+    {
+      "version": "3.7.3",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Capture → Record: new Record full screen button.",
+          "da": "Optag → Optag: ny knap Optag hele skærmen.",
+          "de": "Aufnehmen → Aufnahme: neuer Knopf Ganzen Bildschirm aufnehmen.",
+          "es": "Capturar → Grabar: nuevo botón Grabar pantalla completa.",
+          "fr": "Capture → Enregistrer : nouveau bouton Enregistrer tout l'écran."
+        },
+        {
+          "en": "Gallery: the full-screen button on videos works again.",
+          "da": "Galleri: fuldskærmsknappen på videoer virker igen.",
+          "de": "Galerie: Der Vollbild-Knopf bei Videos funktioniert wieder.",
+          "es": "Galería: el botón de pantalla completa de los vídeos vuelve a funcionar.",
+          "fr": "Galerie : le bouton plein écran des vidéos fonctionne à nouveau."
+        },
+        {
+          "en": "Settings: the jump buttons are one row that scrolls sideways, with animated arrows.",
+          "da": "Indstillinger: genvejsknapperne står på én række, der ruller sidelæns, med animerede pile.",
+          "de": "Einstellungen: Die Sprungknöpfe stehen in einer Zeile, die seitlich scrollt, mit animierten Pfeilen.",
+          "es": "Ajustes: los botones de acceso están en una fila con desplazamiento lateral y flechas animadas.",
+          "fr": "Réglages : les boutons d'accès tiennent sur une ligne qui défile sur le côté, avec des flèches animées."
+        },
+        {
+          "en": "Settings → Sounds: 10 shutter and 10 record sounds as tiles you can click to hear, each with its own on/off switch.",
+          "da": "Indstillinger → Lyde: 10 lukkerlyde og 10 optagelyde som felter, du kan klikke på for at høre, hver med sin egen til/fra-kontakt.",
+          "de": "Einstellungen → Töne: 10 Verschluss- und 10 Aufnahmetöne als Kacheln zum Anhören, jeweils mit eigenem Ein/Aus-Schalter.",
+          "es": "Ajustes → Sonidos: 10 sonidos de obturador y 10 de grabación en botones que puedes escuchar, cada grupo con su interruptor.",
+          "fr": "Réglages → Sons : 10 sons d'obturateur et 10 sons d'enregistrement en vignettes à écouter, chacun avec son interrupteur."
+        }
+      ]
+    },
+    {
+      "version": "3.7.2",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Settings: buttons at the top jump straight to each part of the settings.",
+          "da": "Indstillinger: knapper øverst springer direkte til hver del af indstillingerne.",
+          "de": "Einstellungen: Knöpfe oben springen direkt zu jedem Bereich der Einstellungen.",
+          "es": "Ajustes: botones arriba que llevan directamente a cada parte de los ajustes.",
+          "fr": "Réglages : des boutons en haut mènent directement à chaque partie des réglages."
+        },
+        {
+          "en": "Live: the Go live button has a light circling its outline instead of flashing; it disappears when you click it.",
+          "da": "Live: knappen Gå live har et lys, der kredser om kanten i stedet for at blinke; det forsvinder, når du klikker.",
+          "de": "Live: Der Knopf Live gehen hat ein Licht, das um den Rand kreist, statt zu blinken; es verschwindet beim Klicken.",
+          "es": "En directo: el botón Emitir tiene una luz que recorre su borde en lugar de parpadear; desaparece al pulsarlo.",
+          "fr": "Direct : le bouton Passer en direct a une lumière qui tourne autour de son contour au lieu de clignoter ; elle disparaît au clic."
+        },
+        {
+          "en": "Live: the project More menu opens in front of the Broadcast panel and is no longer see-through.",
+          "da": "Live: projektmenuen Mere åbner foran Broadcast-panelet og er ikke længere gennemsigtig.",
+          "de": "Live: Das Projektmenü Mehr öffnet sich vor dem Broadcast-Bereich und ist nicht mehr durchsichtig.",
+          "es": "En directo: el menú Más del proyecto se abre delante del panel Emisión y ya no es transparente.",
+          "fr": "Direct : le menu Plus du projet s'ouvre devant le panneau Diffusion et n'est plus transparent."
+        }
+      ]
+    },
+    {
+      "version": "3.7.1",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "What's new: the version list now opens in the page instead of being cut off inside the card.",
+          "da": "Nyheder: versionslisten åbner nu i siden i stedet for at blive skåret af inde i kortet.",
+          "de": "Neuigkeiten: Die Versionsliste öffnet sich jetzt in der Seite, statt in der Karte abgeschnitten zu werden.",
+          "es": "Novedades: la lista de versiones ahora se abre en la página en lugar de quedar cortada dentro de la tarjeta.",
+          "fr": "Nouveautés : la liste des versions s'ouvre maintenant dans la page au lieu d'être coupée dans la carte."
+        }
+      ]
+    },
+    {
+      "version": "3.7.0",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Animated watermarks: choose how your text or own PNG logo comes in, moves while shown and goes out, or pick a ready-made style.",
+          "da": "Animerede vandmærker: vælg hvordan din tekst eller dit eget PNG-logo kommer ind, bevæger sig og går ud, eller vælg en færdig stil.",
+          "de": "Animierte Wasserzeichen: Wähle, wie dein Text oder eigenes PNG-Logo erscheint, sich bewegt und verschwindet, oder nimm einen fertigen Stil.",
+          "es": "Marcas de agua animadas: elige cómo entra, se mueve y sale tu texto o tu propio logo PNG, o usa un estilo listo.",
+          "fr": "Filigranes animés : choisissez comment votre texte ou votre logo PNG entre, bouge et sort, ou prenez un style prêt à l'emploi."
+        },
+        {
+          "en": "Teleprompter that scrolls your script near the camera and never shows in recordings.",
+          "da": "Teleprompter, der ruller dit manuskript tæt på kameraet og aldrig vises i optagelser.",
+          "de": "Teleprompter, der dein Skript nahe der Kamera abspielt und nie in Aufnahmen erscheint.",
+          "es": "Teleprompter que desplaza tu guion cerca de la cámara y nunca sale en las grabaciones.",
+          "fr": "Prompteur qui fait défiler votre texte près de la caméra sans jamais apparaître dans les enregistrements."
+        },
+        {
+          "en": "On-screen timer: stopwatch, countdown or clock in your colour look.",
+          "da": "Timer på skærmen: stopur, nedtælling eller ur i dit farvetema.",
+          "de": "Bildschirm-Timer: Stoppuhr, Countdown oder Uhr in deinem Farbschema.",
+          "es": "Temporizador en pantalla: cronómetro, cuenta atrás o reloj con tu tema de color.",
+          "fr": "Minuteur à l'écran : chronomètre, compte à rebours ou horloge à vos couleurs."
+        },
+        {
+          "en": "Phone remote and Stream Deck control, plus MIDI controller support.",
+          "da": "Telefonfjernbetjening og styring fra Stream Deck samt understøttelse af MIDI-controllere.",
+          "de": "Handy-Fernbedienung und Steuerung per Stream Deck, dazu Unterstützung für MIDI-Controller.",
+          "es": "Mando desde el móvil y control con Stream Deck, además de controladores MIDI.",
+          "fr": "Télécommande mobile et contrôle par Stream Deck, plus la prise en charge des contrôleurs MIDI."
+        },
+        {
+          "en": "Audio-only recording (podcast mode) with noise removal and background music that ducks under your voice.",
+          "da": "Optagelse af kun lyd (podcast-tilstand) med støjfjernelse og baggrundsmusik, der dæmpes under din stemme.",
+          "de": "Reine Audioaufnahme (Podcast-Modus) mit Rauschentfernung und Hintergrundmusik, die unter deiner Stimme leiser wird.",
+          "es": "Grabación solo de audio (modo pódcast) con eliminación de ruido y música de fondo que baja bajo tu voz.",
+          "fr": "Enregistrement audio seul (mode podcast) avec suppression du bruit et musique de fond qui s'efface sous votre voix."
+        },
+        {
+          "en": "Game mode: instant replay and your game preset switch on by themselves while you play.",
+          "da": "Spiltilstand: øjeblikkelig genafspilning og din spil-forudindstilling slår selv til, mens du spiller.",
+          "de": "Spielmodus: Sofortwiederholung und deine Spielvorlage schalten sich beim Spielen selbst ein.",
+          "es": "Modo juego: la repetición instantánea y tu preajuste se activan solos mientras juegas.",
+          "fr": "Mode jeu : la relecture instantanée et votre préréglage de jeu s'activent seuls pendant que vous jouez."
+        },
+        {
+          "en": "YouTube: automatic uploads and a thumbnail maker in your brand kit look.",
+          "da": "YouTube: automatiske uploads og en miniaturemager i dit brandkits look.",
+          "de": "YouTube: automatische Uploads und ein Vorschaubild-Generator im Look deines Markenkits.",
+          "es": "YouTube: subidas automáticas y un creador de miniaturas con el estilo de tu kit de marca.",
+          "fr": "YouTube : envois automatiques et créateur de miniatures aux couleurs de votre kit de marque."
+        },
+        {
+          "en": "Brand kit, QR code reader, interface size setting and a shortcut list (press ?).",
+          "da": "Brandkit, QR-kodelæser, indstilling af brugerfladens størrelse og en liste over genveje (tryk på ?).",
+          "de": "Markenkit, QR-Code-Leser, einstellbare Oberflächengröße und eine Liste der Tastenkürzel (drücke ?).",
+          "es": "Kit de marca, lector de códigos QR, tamaño de la interfaz ajustable y lista de atajos (pulsa ?).",
+          "fr": "Kit de marque, lecteur de QR codes, taille de l'interface réglable et liste des raccourcis (appuyez sur ?)."
+        },
+        {
+          "en": "Ending a live stream in Reelix now ends it on YouTube too (connect your channel again once in Settings → YouTube).",
+          "da": "Når du afslutter en livestream i Reelix, afsluttes den nu også på YouTube (forbind din kanal igen én gang under Indstillinger → YouTube).",
+          "de": "Wenn du einen Livestream in Reelix beendest, wird er jetzt auch auf YouTube beendet (verbinde deinen Kanal einmal neu unter Einstellungen → YouTube).",
+          "es": "Al terminar una emisión en Reelix ahora también se termina en YouTube (vuelve a conectar tu canal una vez en Ajustes → YouTube).",
+          "fr": "Terminer un direct dans Reelix le termine désormais aussi sur YouTube (reconnectez votre chaîne une fois dans Réglages → YouTube)."
+        },
+        {
+          "en": "Recording bar: the performance numbers now match your colour look, sit in tidy columns and are never cut off.",
+          "da": "Optagelinjen: ydelsestallene følger nu dit farvetema, står i pæne kolonner og bliver aldrig skåret af.",
+          "de": "Aufnahmeleiste: Die Leistungswerte passen jetzt zu deinem Farbschema, stehen in sauberen Spalten und werden nie abgeschnitten.",
+          "es": "Barra de grabación: los datos de rendimiento ahora siguen tu tema de color, se ordenan en columnas y nunca se cortan.",
+          "fr": "Barre d'enregistrement : les indicateurs de performance suivent votre thème de couleurs, s'alignent en colonnes et ne sont plus coupés."
+        }
+      ]
+    },
+    {
+      "version": "3.6.0",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "What's new: see what changed in the latest version and the 5 before it, right here on the Updates page.",
+          "da": "Nyheder: se hvad der er ændret i den nyeste version og de 5 før den, her på siden Opdateringer.",
+          "de": "Neuigkeiten: Sieh hier auf der Seite Updates, was sich in der neuesten Version und den 5 davor geändert hat.",
+          "es": "Novedades: mira qué ha cambiado en la última versión y en las 5 anteriores, aquí en la página Actualizaciones.",
+          "fr": "Nouveautés : découvrez ce qui a changé dans la dernière version et les 5 précédentes, ici sur la page Mises à jour."
+        },
+        {
+          "en": "Live: a short reminder under Go live to also open your stream on youtube.com.",
+          "da": "Live: en kort påmindelse under Gå live om også at åbne din stream på youtube.com.",
+          "de": "Live: ein kurzer Hinweis unter Live gehen, den Stream auch auf youtube.com zu öffnen.",
+          "es": "En directo: un breve recordatorio bajo Emitir para abrir también tu emisión en youtube.com.",
+          "fr": "Direct : un court rappel sous Passer en direct pour ouvrir aussi votre direct sur youtube.com."
+        }
+      ]
+    },
+    {
+      "version": "3.5.2",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "No more false \"closed unexpectedly\" message after installing an update or importing settings.",
+          "da": "Ingen falsk besked om \"lukket uventet\" efter installation af en opdatering eller import af indstillinger.",
+          "de": "Keine falsche Meldung „unerwartet geschlossen“ mehr nach einem Update oder dem Import von Einstellungen.",
+          "es": "Se acabó el falso aviso de \"cerrado inesperadamente\" tras instalar una actualización o importar ajustes.",
+          "fr": "Plus de faux message « fermé de manière inattendue » après une mise à jour ou l'import de réglages."
+        }
+      ]
+    },
+    {
+      "version": "3.5.1",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Screenshots mode: the big button now says \"Capture screenshot\".",
+          "da": "Skærmbillede-tilstand: den store knap hedder nu \"Tag skærmbillede\".",
+          "de": "Screenshot-Modus: Der große Knopf heißt jetzt „Screenshot aufnehmen“.",
+          "es": "Modo Capturas: el botón grande ahora dice \"Hacer captura\".",
+          "fr": "Mode Captures d'écran : le grand bouton indique maintenant « Prendre une capture »."
+        },
+        {
+          "en": "Reelix steps aside for 1.5 seconds, takes the screenshot, and comes back 1.5 seconds later.",
+          "da": "Reelix træder til side i 1,5 sekund, tager skærmbilledet og kommer tilbage 1,5 sekund senere.",
+          "de": "Reelix geht 1,5 Sekunden aus dem Weg, macht den Screenshot und kommt 1,5 Sekunden später zurück.",
+          "es": "Reelix se aparta 1,5 segundos, hace la captura y vuelve 1,5 segundos después.",
+          "fr": "Reelix s'efface 1,5 seconde, prend la capture et revient 1,5 seconde plus tard."
+        }
+      ]
+    },
+    {
+      "version": "3.5.0",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Video and screenshot settings are now on the Capture page, with a Video / Screenshots switch.",
+          "da": "Video- og skærmbilledindstillinger er nu på siden Optag med en Video/Skærmbilleder-kontakt.",
+          "de": "Video- und Screenshot-Einstellungen sind jetzt auf der Seite Aufnehmen, mit einem Video/Screenshots-Schalter.",
+          "es": "Los ajustes de vídeo y de capturas están ahora en la página Capturar, con un selector Vídeo / Capturas.",
+          "fr": "Les réglages vidéo et captures sont désormais sur la page Capture, avec un sélecteur Vidéo / Captures d'écran."
+        },
+        {
+          "en": "One setting decides whether Reelix's overlays appear in recordings and screenshots.",
+          "da": "Én indstilling bestemmer, om Reelix' overlays kommer med i optagelser og skærmbilleder.",
+          "de": "Eine Einstellung entscheidet, ob die Overlays von Reelix in Aufnahmen und Screenshots erscheinen.",
+          "es": "Un solo ajuste decide si las superposiciones de Reelix aparecen en grabaciones y capturas.",
+          "fr": "Un seul réglage décide si les overlays de Reelix apparaissent dans les enregistrements et captures."
+        },
+        {
+          "en": "Restart and install now opens the installer right away.",
+          "da": "Genstart og installér åbner nu installationsprogrammet med det samme.",
+          "de": "Neu starten und installieren öffnet das Installationsprogramm jetzt sofort.",
+          "es": "Reiniciar e instalar ahora abre el instalador al momento.",
+          "fr": "Redémarrer et installer ouvre maintenant l'installateur immédiatement."
+        }
+      ]
+    },
+    {
+      "version": "3.4.1",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Draw on screen: Done keeps your drawings on screen; Save and Close buttons in the drawing bar.",
+          "da": "Tegn på skærmen: Færdig beholder dine tegninger på skærmen; knapperne Gem og Luk i tegnelinjen.",
+          "de": "Auf dem Bildschirm zeichnen: Fertig lässt die Zeichnungen stehen; Speichern- und Schließen-Knöpfe in der Zeichenleiste.",
+          "es": "Dibujar en pantalla: Hecho mantiene tus dibujos en pantalla; botones Guardar y Cerrar en la barra de dibujo.",
+          "fr": "Dessiner à l'écran : Terminé garde vos dessins à l'écran ; boutons Enregistrer et Fermer dans la barre de dessin."
+        },
+        {
+          "en": "Annotate asks before throwing away unsaved changes.",
+          "da": "Kommentér spørger, før ikke-gemte ændringer smides væk.",
+          "de": "Beschriften fragt, bevor ungespeicherte Änderungen verworfen werden.",
+          "es": "Anotar pregunta antes de descartar cambios sin guardar.",
+          "fr": "Annoter demande avant d'abandonner les modifications non enregistrées."
+        }
+      ]
+    },
+    {
+      "version": "3.4.0",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Live: stream health panel, live monitor, chat commands, pinned message, stinger transitions and camera background blur.",
+          "da": "Live: streamtilstand, live-monitor, chatkommandoer, fastgjort besked, stinger-overgange og sløring af kamerabaggrund.",
+          "de": "Live: Stream-Zustand, Live-Monitor, Chat-Befehle, angeheftete Nachricht, Stinger-Übergänge und Kamera-Hintergrundunschärfe.",
+          "es": "En directo: estado de la emisión, monitor, comandos de chat, mensaje fijado, transiciones stinger y fondo de cámara difuminado.",
+          "fr": "Direct : santé du direct, moniteur, commandes de chat, message épinglé, transitions stinger et flou d'arrière-plan de la caméra."
+        },
+        {
+          "en": "Performance overlay with your choice of numbers and placement.",
+          "da": "Ydelsesoverlay med dit eget valg af tal og placering.",
+          "de": "Leistungs-Overlay mit frei wählbaren Werten und Position.",
+          "es": "Superposición de rendimiento con los datos y la ubicación que elijas.",
+          "fr": "Overlay de performance avec les valeurs et l'emplacement de votre choix."
+        },
+        {
+          "en": "New annotation tools, pixel magnifier, pause removal and Copy as GIF.",
+          "da": "Nye markeringsværktøjer, pixel-lup, fjernelse af pauser og Kopiér som GIF.",
+          "de": "Neue Beschriftungswerkzeuge, Pixel-Lupe, Pausen entfernen und Als GIF kopieren.",
+          "es": "Nuevas herramientas de anotación, lupa de píxeles, quitar pausas y Copiar como GIF.",
+          "fr": "Nouveaux outils d'annotation, loupe pixel, suppression des pauses et Copier en GIF."
+        },
+        {
+          "en": "Gallery tags and smart folders, Ctrl+K command palette, automatic cleanup and settings export/import.",
+          "da": "Tags og smarte mapper i galleriet, Ctrl+K-kommandopalet, automatisk oprydning og eksport/import af indstillinger.",
+          "de": "Tags und intelligente Ordner in der Galerie, Ctrl+K-Befehlspalette, automatische Bereinigung und Export/Import der Einstellungen.",
+          "es": "Etiquetas y carpetas inteligentes en la Galería, paleta de comandos Ctrl+K, limpieza automática y exportar/importar ajustes.",
+          "fr": "Étiquettes et dossiers intelligents dans la Galerie, palette de commandes Ctrl+K, nettoyage automatique et export/import des réglages."
+        }
+      ]
+    },
+    {
+      "version": "3.3.2",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "Clearer, high-contrast installer.",
+          "da": "Tydeligere installationsprogram med høj kontrast.",
+          "de": "Klareres Installationsprogramm mit hohem Kontrast.",
+          "es": "Instalador más claro y con alto contraste.",
+          "fr": "Installateur plus net et contrasté."
+        },
+        {
+          "en": "Restart and install closes everything before the installer starts.",
+          "da": "Genstart og installér lukker alt, før installationen starter.",
+          "de": "Neu starten und installieren schließt alles, bevor die Installation startet.",
+          "es": "Reiniciar e instalar cierra todo antes de que empiece el instalador.",
+          "fr": "Redémarrer et installer ferme tout avant le lancement de l'installateur."
+        }
+      ]
+    },
+    {
+      "version": "3.3.1",
+      "date": "2026-12-07",
+      "notes": [
+        {
+          "en": "All pages fill the app window, with equal button heights everywhere.",
+          "da": "Alle sider fylder app-vinduet, og alle knapper har samme højde.",
+          "de": "Alle Seiten füllen das App-Fenster, alle Knöpfe sind gleich hoch.",
+          "es": "Todas las páginas llenan la ventana y todos los botones tienen la misma altura.",
+          "fr": "Toutes les pages remplissent la fenêtre, avec des boutons de même hauteur partout."
+        },
+        {
+          "en": "Ruler and colour picker: reliable dragging and closing; video full screen works in every window mode.",
+          "da": "Lineal og farvevælger: pålidelig trækning og lukning; videofuldskærm virker i alle vinduestilstande.",
+          "de": "Lineal und Farbpipette: zuverlässiges Ziehen und Schließen; Video-Vollbild funktioniert in jedem Fenstermodus.",
+          "es": "Regla y selector de color: arrastre y cierre fiables; la pantalla completa de vídeo funciona en todos los modos de ventana.",
+          "fr": "Règle et pipette : glisser et fermer fiables ; le plein écran vidéo marche dans tous les modes de fenêtre."
+        }
+      ]
     }
-   ]
-  },
-  {
-   "version": "3.10.0",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "Recordings cut off by a crash or power cut can be saved the next time Reelix starts.",
-     "da": "Optagelser, der blev afbrudt af et nedbrud eller strømsvigt, kan gemmes næste gang Reelix starter.",
-     "de": "Aufnahmen, die durch einen Absturz oder Stromausfall abgebrochen wurden, können beim nächsten Start gespeichert werden.",
-     "es": "Las grabaciones cortadas por un fallo o un corte de luz se pueden guardar al volver a abrir Reelix.",
-     "fr": "Les enregistrements interrompus par un plantage ou une coupure de courant peuvent être sauvés au prochain démarrage."
-    },
-    {
-     "en": "Disk-space guard: Reelix warns and then stops and saves a recording before the drive is full.",
-     "da": "Diskpladsvagt: Reelix advarer og stopper og gemmer en optagelse, før drevet er fuldt.",
-     "de": "Speicherplatzschutz: Reelix warnt und stoppt und speichert eine Aufnahme, bevor das Laufwerk voll ist.",
-     "es": "Protección de espacio: Reelix avisa y detiene y guarda la grabación antes de que el disco se llene.",
-     "fr": "Protection de l'espace disque : Reelix prévient puis arrête et enregistre avant que le disque soit plein."
-    },
-    {
-     "en": "Real game FPS, 1% low and frame time in the overlays and the Booster, plus FPS before and after boosting.",
-     "da": "Ægte spil-FPS, 1 % laveste og billedtid i overlays og Booster, plus FPS før og efter boost.",
-     "de": "Echte Spiel-FPS, 1 %-Tiefs und Frame-Zeit in den Overlays und im Booster, dazu FPS vor und nach dem Boost.",
-     "es": "FPS reales del juego, 1 % mínimo y tiempo por fotograma en las superposiciones y el Booster, y FPS antes y después de potenciar.",
-     "fr": "FPS réels du jeu, 1 % bas et temps d'image dans les overlays et le Booster, plus les FPS avant et après le boost."
-    },
-    {
-     "en": "Game profiles, game session summaries, a crosshair, auto highlights, network ping and GPU temperature.",
-     "da": "Spilprofiler, overblik over spilsessioner, sigtekorn, automatiske højdepunkter, netværks-ping og GPU-temperatur.",
-     "de": "Spielprofile, Zusammenfassungen von Spielsitzungen, Fadenkreuz, automatische Highlights, Netzwerk-Ping und GPU-Temperatur.",
-     "es": "Perfiles de juego, resúmenes de sesión, punto de mira, momentos destacados automáticos, ping de red y temperatura de la GPU.",
-     "fr": "Profils de jeu, résumés de session, réticule, temps forts automatiques, ping réseau et température GPU."
-    },
-    {
-     "en": "Send captures to Discord, join videos from the gallery, level the volume for YouTube or podcasts, and YouTube chapters from markers.",
-     "da": "Send optagelser til Discord, sæt videoer sammen fra galleriet, udjævn lydstyrken til YouTube eller podcasts og YouTube-kapitler fra markører.",
-     "de": "Aufnahmen an Discord senden, Videos aus der Galerie zusammenfügen, Lautstärke für YouTube oder Podcasts angleichen und YouTube-Kapitel aus Markierungen.",
-     "es": "Envía capturas a Discord, une vídeos desde la galería, iguala el volumen para YouTube o pódcasts y capítulos de YouTube desde marcadores.",
-     "fr": "Envoyez vos captures sur Discord, assemblez des vidéos depuis la galerie, nivelez le volume pour YouTube ou les podcasts, et chapitres YouTube depuis les repères."
-    },
-    {
-     "en": "Battery mode for laptops, automatic settings backup, and a helper that explains what slows a recording down.",
-     "da": "Batteritilstand til bærbare, automatisk sikkerhedskopi af indstillinger og en hjælper, der forklarer, hvad der gør en optagelse langsom.",
-     "de": "Akkumodus für Laptops, automatische Sicherung der Einstellungen und eine Hilfe, die erklärt, was eine Aufnahme bremst.",
-     "es": "Modo batería para portátiles, copia automática de los ajustes y un asistente que explica qué ralentiza una grabación.",
-     "fr": "Mode batterie pour portables, sauvegarde automatique des réglages et un assistant qui explique ce qui ralentit un enregistrement."
-    },
-    {
-     "en": "Fixes: the background picker and the Booster page work again, shortcut conflicts are shown once with a one-click fix, more reliable boosting, and the installer always creates a Reelix Pro folder with clearer text.",
-     "da": "Rettelser: baggrundsvælgeren og Booster-siden virker igen, genvejskonflikter vises én gang med en løsning med ét klik, mere pålideligt boost, og installationsprogrammet laver altid en Reelix Pro-mappe med tydeligere tekst.",
-     "de": "Korrekturen: Hintergrundauswahl und Booster-Seite funktionieren wieder, Tastenkürzel-Konflikte werden einmal mit Ein-Klick-Lösung gezeigt, zuverlässigeres Boosten, und das Installationsprogramm legt immer einen Reelix-Pro-Ordner an, mit klarerem Text.",
-     "es": "Correcciones: el selector de fondos y la página Booster vuelven a funcionar, los conflictos de atajos se muestran una vez con solución en un clic, potenciado más fiable y el instalador siempre crea una carpeta Reelix Pro, con texto más claro.",
-     "fr": "Corrections : le choix du fond et la page Booster fonctionnent à nouveau, les conflits de raccourcis s'affichent une fois avec une solution en un clic, boost plus fiable, et l'installateur crée toujours un dossier Reelix Pro, avec un texte plus net."
-    }
-   ]
-  },
-  {
-   "version": "3.9.0",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "New in-game overlay (Alt+G): performance, Game Booster, Live, Capture, Gallery and quick settings over your game, see-through and light on the game. Other Reelix shortcuts pause while it is open.",
-     "da": "Nyt spil-overlay (Alt+G): ydeevne, Game Booster, Live, Optag, Galleri og hurtige indstillinger oven på dit spil, gennemsigtigt og let for spillet. Andre Reelix-genveje holder pause, mens det er åbent.",
-     "de": "Neues Spiel-Overlay (Alt+G): Leistung, Game Booster, Live, Aufnehmen, Galerie und Schnelleinstellungen über deinem Spiel, durchsichtig und schonend für das Spiel. Andere Reelix-Tastenkürzel pausieren, solange es offen ist.",
-     "es": "Nueva superposición en el juego (Alt+G): rendimiento, Game Booster, En directo, Capturar, Galería y ajustes rápidos sobre tu juego, transparente y ligera. Los demás atajos de Reelix se pausan mientras está abierta.",
-     "fr": "Nouvel overlay en jeu (Alt+G) : performances, Game Booster, Direct, Capture, Galerie et réglages rapides par-dessus votre jeu, transparent et léger. Les autres raccourcis Reelix sont en pause tant qu'il est ouvert."
-    },
-    {
-     "en": "Reelix warns when another game overlay (NVIDIA, AMD, Xbox Game Bar, Steam, Discord and more) is running, and can shut it down for you.",
-     "da": "Reelix advarer, når et andet spil-overlay (NVIDIA, AMD, Xbox Game Bar, Steam, Discord m.fl.) kører, og kan lukke det for dig.",
-     "de": "Reelix warnt, wenn ein anderes Spiel-Overlay (NVIDIA, AMD, Xbox Game Bar, Steam, Discord u. a.) läuft, und kann es für dich beenden.",
-     "es": "Reelix avisa cuando hay otra superposición de juego (NVIDIA, AMD, Xbox Game Bar, Steam, Discord y más) y puede cerrarla por ti.",
-     "fr": "Reelix prévient quand un autre overlay de jeu (NVIDIA, AMD, Xbox Game Bar, Steam, Discord, etc.) est actif et peut le fermer pour vous."
-    },
-    {
-     "en": "Game Booster: add up to 12 games and start the active one together with the boost. The Booster title shimmers with heat and sparks while boosted.",
-     "da": "Game Booster: tilføj op til 12 spil, og start det aktive sammen med boostet. Booster-titlen dirrer af varme og gnister under boost.",
-     "de": "Game Booster: bis zu 12 Spiele hinzufügen und das aktive mit dem Boost starten. Der Booster-Titel flimmert vor Hitze und sprüht Funken, solange geboostet wird.",
-     "es": "Game Booster: añade hasta 12 juegos e inicia el activo junto con el potenciado. El título Booster vibra de calor y chispas mientras está activo.",
-     "fr": "Game Booster : ajoutez jusqu'à 12 jeux et lancez le jeu actif avec le boost. Le titre Booster ondule de chaleur et d'étincelles pendant le boost."
-    },
-    {
-     "en": "20 animated backgrounds to choose from under Settings → Appearance, with speed and strength.",
-     "da": "20 animerede baggrunde at vælge imellem under Indstillinger → Udseende, med hastighed og styrke.",
-     "de": "20 animierte Hintergründe zur Auswahl unter Einstellungen → Darstellung, mit Geschwindigkeit und Stärke.",
-     "es": "20 fondos animados para elegir en Ajustes → Apariencia, con velocidad e intensidad.",
-     "fr": "20 fonds animés au choix dans Réglages → Apparence, avec vitesse et intensité."
-    }
-   ]
-  },
-  {
-   "version": "3.8.4",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "Scrollbars are now clearly visible in every look and colour theme.",
-     "da": "Rullebjælker er nu tydelige i alle udseender og farvetemaer.",
-     "de": "Bildlaufleisten sind jetzt in jedem Look und Farbthema gut sichtbar.",
-     "es": "Las barras de desplazamiento ahora se ven bien en todos los aspectos y temas de color.",
-     "fr": "Les barres de défilement sont désormais bien visibles dans tous les styles et thèmes de couleur."
-    }
-   ]
-  },
-  {
-   "version": "3.8.3",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "Audio mixer: a device only shows as active when it is plugged in and sending sound, and Reelix starts using it again when it is plugged back in.",
-     "da": "Lydmixer: en enhed vises kun som aktiv, når den er tilsluttet og sender lyd, og Reelix bruger den igen, når den sættes i igen.",
-     "de": "Audiomixer: Ein Gerät wird nur als aktiv angezeigt, wenn es angeschlossen ist und Ton liefert, und Reelix nutzt es wieder, sobald es erneut eingesteckt wird.",
-     "es": "Mezclador de audio: un dispositivo solo aparece como activo si está conectado y enviando sonido, y Reelix vuelve a usarlo al conectarlo de nuevo.",
-     "fr": "Mixeur audio : un périphérique n'apparaît actif que s'il est branché et envoie du son, et Reelix le réutilise dès qu'il est rebranché."
-    },
-    {
-     "en": "Ultrawide and super-ultrawide screens keep the normal layout in the middle of the screen, with nothing placed side by side.",
-     "da": "Ultrabrede og superultrabrede skærme beholder det normale layout midt på skærmen, uden noget placeret side om side.",
-     "de": "Ultrawide- und Super-Ultrawide-Bildschirme behalten das normale Layout in der Bildschirmmitte, ohne dass etwas nebeneinander rückt.",
-     "es": "Las pantallas ultrapanorámicas y superultrapanorámicas mantienen el diseño normal en el centro, sin nada colocado lado a lado.",
-     "fr": "Les écrans ultra-larges et super ultra-larges gardent la mise en page normale au centre de l'écran, sans rien placer côte à côte."
-    }
-   ]
-  },
-  {
-   "version": "3.8.2",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "Live audio mixer: choose the desktop audio and microphone device from a list of everything plugged in, and see which device is active.",
-     "da": "Live-lydmixer: vælg enheden til skrivebordslyd og mikrofon fra en liste over alt, der er tilsluttet, og se hvilken enhed der er aktiv.",
-     "de": "Live-Audiomixer: Gerät für Desktop-Audio und Mikrofon aus einer Liste aller angeschlossenen Geräte wählen und sehen, welches aktiv ist.",
-     "es": "Mezclador de audio en directo: elige el dispositivo de audio del escritorio y el micrófono de una lista de todo lo conectado, y mira cuál está activo.",
-     "fr": "Mixeur audio du direct : choisissez le périphérique du son du bureau et le micro dans la liste de tout ce qui est branché, et voyez lequel est actif."
-    }
-   ]
-  },
-  {
-   "version": "3.8.1",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "More installation keys are now accepted.",
-     "da": "Flere installationsnøgler accepteres nu.",
-     "de": "Es werden jetzt mehr Installationsschlüssel akzeptiert.",
-     "es": "Ahora se aceptan más claves de instalación.",
-     "fr": "Davantage de clés d'installation sont désormais acceptées."
-    }
-   ]
-  },
-  {
-   "version": "3.8.0",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "New Game Booster: one click frees memory, closes the apps you choose, switches to full power, turns on Game Mode and silences notifications, with an explosive boost animation. Everything goes back when you stop, and it can boost by itself when a game starts.",
-     "da": "Ny Game Booster: ét klik frigør hukommelse, lukker de apps, du vælger, skifter til fuld kraft, slår Spiltilstand til og dæmper notifikationer, med en eksplosiv boost-animation. Alt sættes tilbage, når du stopper, og den kan booste af sig selv, når et spil starter.",
-     "de": "Neuer Game Booster: Ein Klick gibt Speicher frei, schließt die gewählten Apps, schaltet auf volle Leistung, aktiviert den Spielmodus und stellt Benachrichtigungen stumm, mit explosiver Boost-Animation. Beim Beenden wird alles zurückgesetzt, und er kann beim Spielstart von selbst boosten.",
-     "es": "Nuevo Game Booster: un clic libera memoria, cierra las apps que elijas, pone la máxima potencia, activa el Modo de juego y silencia las notificaciones, con una animación explosiva. Todo vuelve a su estado al parar, y puede potenciar solo cuando empieza un juego.",
-     "fr": "Nouveau Game Booster : un clic libère la mémoire, ferme les applis choisies, passe en pleine puissance, active le mode Jeu et coupe les notifications, avec une animation de boost explosive. Tout revient à la normale à l'arrêt, et il peut booster tout seul au lancement d'un jeu."
-    },
-    {
-     "en": "Vertical 9:16 export that follows the cursor, so the action stays in frame.",
-     "da": "Lodret 9:16-eksport, der følger markøren, så handlingen bliver i billedet.",
-     "de": "Hochkant-Export 9:16, der dem Mauszeiger folgt, damit das Geschehen im Bild bleibt.",
-     "es": "Exportación vertical 9:16 que sigue al cursor para que la acción quede en el encuadre.",
-     "fr": "Export vertical 9:16 qui suit le curseur pour garder l'action dans le cadre."
-    },
-    {
-     "en": "Trim the quiet start and end of a video, automatically or from the gallery.",
-     "da": "Klip den stille start og slutning af en video, automatisk eller fra galleriet.",
-     "de": "Leisen Anfang und leises Ende eines Videos kürzen, automatisch oder aus der Galerie.",
-     "es": "Recorta el inicio y el final en silencio de un vídeo, automáticamente o desde la galería.",
-     "fr": "Coupez le début et la fin silencieux d'une vidéo, automatiquement ou depuis la galerie."
-    },
-    {
-     "en": "Help & support in Settings: send your logs and crash reports to Pixel Norma support by e-mail in one click, or save them as a file.",
-     "da": "Hjælp og support i Indstillinger: send dine logs og nedbrudsrapporter til Pixel Norma support via e-mail med ét klik, eller gem dem som fil.",
-     "de": "Hilfe & Support in den Einstellungen: Protokolle und Absturzberichte mit einem Klick per E-Mail an den Pixel Norma Support senden oder als Datei speichern.",
-     "es": "Ayuda y soporte en Ajustes: envía tus registros e informes de fallos al soporte de Pixel Norma por correo con un clic, o guárdalos como archivo.",
-     "fr": "Aide et assistance dans les Réglages : envoyez vos journaux et rapports de plantage à l'assistance Pixel Norma par e-mail en un clic, ou enregistrez-les dans un fichier."
-    },
-    {
-     "en": "Reelix now keeps a log file of errors, recordings, streams and updates to help solve problems faster.",
-     "da": "Reelix gemmer nu en logfil over fejl, optagelser, streams og opdateringer, så problemer kan løses hurtigere.",
-     "de": "Reelix führt jetzt eine Protokolldatei über Fehler, Aufnahmen, Streams und Updates, damit Probleme schneller gelöst werden.",
-     "es": "Reelix guarda ahora un archivo de registro de errores, grabaciones, emisiones y actualizaciones para resolver problemas más rápido.",
-     "fr": "Reelix tient désormais un journal des erreurs, enregistrements, diffusions et mises à jour pour résoudre les problèmes plus vite."
-    },
-    {
-     "en": "Ideas & feedback: send Pixel Norma a wish or a problem straight from Settings.",
-     "da": "Idéer og feedback: send Pixel Norma et ønske eller et problem direkte fra Indstillinger.",
-     "de": "Ideen & Feedback: Wünsche oder Probleme direkt aus den Einstellungen an Pixel Norma senden.",
-     "es": "Ideas y comentarios: envía a Pixel Norma un deseo o un problema desde Ajustes.",
-     "fr": "Idées et avis : envoyez un souhait ou un problème à Pixel Norma depuis les Réglages."
-    },
-    {
-     "en": "Optional anonymous usage statistics (off unless you turn them on) help decide what to improve next.",
-     "da": "Valgfrie anonyme brugsstatistikker (slået fra, medmindre du slår dem til) hjælper med at vælge, hvad der skal forbedres.",
-     "de": "Optionale anonyme Nutzungsstatistiken (aus, solange du sie nicht einschaltest) helfen zu entscheiden, was als Nächstes verbessert wird.",
-     "es": "Estadísticas de uso anónimas opcionales (desactivadas salvo que las actives) ayudan a decidir qué mejorar.",
-     "fr": "Des statistiques d'utilisation anonymes facultatives (désactivées par défaut) aident à choisir les prochaines améliorations."
-    }
-   ]
-  },
-  {
-   "version": "3.7.6",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "Settings bar: easy to read in the light look too.",
-     "da": "Indstillingslinjen: let at læse også i det lyse tema.",
-     "de": "Einstellungsleiste: auch im hellen Look gut lesbar.",
-     "es": "Barra de ajustes: fácil de leer también con el tema claro.",
-     "fr": "Barre des réglages : bien lisible aussi avec le thème clair."
-    }
-   ]
-  },
-  {
-   "version": "3.7.5",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "Window recording works for every app, including browsers, games and Reelix itself (no more black video).",
-     "da": "Vinduesoptagelse virker for alle apps, også browsere, spil og Reelix selv (ikke længere sort video).",
-     "de": "Die Fensteraufnahme funktioniert mit jeder App, auch mit Browsern, Spielen und Reelix selbst (kein schwarzes Video mehr).",
-     "es": "La grabación de ventana funciona con cualquier app, también navegadores, juegos y el propio Reelix (se acabó el vídeo negro).",
-     "fr": "L'enregistrement de fenêtre fonctionne avec toutes les applis, y compris navigateurs, jeux et Reelix lui-même (fini la vidéo noire)."
-    },
-    {
-     "en": "Recording Reelix's own window keeps it open instead of minimising it.",
-     "da": "Når Reelix optager sit eget vindue, forbliver det åbent i stedet for at blive minimeret.",
-     "de": "Nimmt Reelix sein eigenes Fenster auf, bleibt es offen, statt sich zu minimieren.",
-     "es": "Al grabar la propia ventana de Reelix, se queda abierta en lugar de minimizarse.",
-     "fr": "Quand Reelix enregistre sa propre fenêtre, elle reste ouverte au lieu d'être réduite."
-    },
-    {
-     "en": "The installer lets you choose: install for everyone on this PC, or just for you (no administrator rights needed).",
-     "da": "Installationsprogrammet lader dig vælge: installér for alle på denne pc eller kun for dig (kræver ikke administratorrettigheder).",
-     "de": "Das Installationsprogramm lässt dich wählen: für alle auf diesem PC oder nur für dich (ohne Administratorrechte).",
-     "es": "El instalador te deja elegir: instalar para todos en este PC o solo para ti (sin permisos de administrador).",
-     "fr": "L'installateur vous laisse choisir : installer pour tous sur ce PC ou seulement pour vous (sans droits d'administrateur)."
-    },
-    {
-     "en": "Native version for Windows on ARM (Snapdragon PCs), picked automatically by the installer.",
-     "da": "Indbygget version til Windows på ARM (Snapdragon-pc'er), valgt automatisk af installationsprogrammet.",
-     "de": "Native Version für Windows on ARM (Snapdragon-PCs), vom Installationsprogramm automatisch gewählt.",
-     "es": "Versión nativa para Windows en ARM (PC Snapdragon), elegida automáticamente por el instalador.",
-     "fr": "Version native pour Windows sur ARM (PC Snapdragon), choisie automatiquement par l'installateur."
-    }
-   ]
-  },
-  {
-   "version": "3.7.4",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "Settings bar: both arrows are always visible and the bar has a solid background.",
-     "da": "Indstillingslinjen: begge pile er altid synlige, og linjen har en fast baggrund.",
-     "de": "Einstellungsleiste: Beide Pfeile sind immer sichtbar und die Leiste hat einen festen Hintergrund.",
-     "es": "Barra de ajustes: las dos flechas se ven siempre y la barra tiene fondo sólido.",
-     "fr": "Barre des réglages : les deux flèches sont toujours visibles et la barre a un fond opaque."
-    },
-    {
-     "en": "Storage: the Videos, Screenshots and Cloud folder cards have their own icons.",
-     "da": "Lagring: kortene Videoer, Skærmbilleder og Skymappe har deres egne ikoner.",
-     "de": "Speicher: Die Karten Videos, Screenshots und Cloud-Ordner haben eigene Symbole.",
-     "es": "Almacenamiento: las tarjetas Vídeos, Capturas y Carpeta en la nube tienen sus propios iconos.",
-     "fr": "Stockage : les cartes Vidéos, Captures d'écran et Dossier cloud ont leurs propres icônes."
-    }
-   ]
-  },
-  {
-   "version": "3.7.3",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "Capture → Record: new Record full screen button.",
-     "da": "Optag → Optag: ny knap Optag hele skærmen.",
-     "de": "Aufnehmen → Aufnahme: neuer Knopf Ganzen Bildschirm aufnehmen.",
-     "es": "Capturar → Grabar: nuevo botón Grabar pantalla completa.",
-     "fr": "Capture → Enregistrer : nouveau bouton Enregistrer tout l'écran."
-    },
-    {
-     "en": "Gallery: the full-screen button on videos works again.",
-     "da": "Galleri: fuldskærmsknappen på videoer virker igen.",
-     "de": "Galerie: Der Vollbild-Knopf bei Videos funktioniert wieder.",
-     "es": "Galería: el botón de pantalla completa de los vídeos vuelve a funcionar.",
-     "fr": "Galerie : le bouton plein écran des vidéos fonctionne à nouveau."
-    },
-    {
-     "en": "Settings: the jump buttons are one row that scrolls sideways, with animated arrows.",
-     "da": "Indstillinger: genvejsknapperne står på én række, der ruller sidelæns, med animerede pile.",
-     "de": "Einstellungen: Die Sprungknöpfe stehen in einer Zeile, die seitlich scrollt, mit animierten Pfeilen.",
-     "es": "Ajustes: los botones de acceso están en una fila con desplazamiento lateral y flechas animadas.",
-     "fr": "Réglages : les boutons d'accès tiennent sur une ligne qui défile sur le côté, avec des flèches animées."
-    },
-    {
-     "en": "Settings → Sounds: 10 shutter and 10 record sounds as tiles you can click to hear, each with its own on/off switch.",
-     "da": "Indstillinger → Lyde: 10 lukkerlyde og 10 optagelyde som felter, du kan klikke på for at høre, hver med sin egen til/fra-kontakt.",
-     "de": "Einstellungen → Töne: 10 Verschluss- und 10 Aufnahmetöne als Kacheln zum Anhören, jeweils mit eigenem Ein/Aus-Schalter.",
-     "es": "Ajustes → Sonidos: 10 sonidos de obturador y 10 de grabación en botones que puedes escuchar, cada grupo con su interruptor.",
-     "fr": "Réglages → Sons : 10 sons d'obturateur et 10 sons d'enregistrement en vignettes à écouter, chacun avec son interrupteur."
-    }
-   ]
-  },
-  {
-   "version": "3.7.2",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "Settings: buttons at the top jump straight to each part of the settings.",
-     "da": "Indstillinger: knapper øverst springer direkte til hver del af indstillingerne.",
-     "de": "Einstellungen: Knöpfe oben springen direkt zu jedem Bereich der Einstellungen.",
-     "es": "Ajustes: botones arriba que llevan directamente a cada parte de los ajustes.",
-     "fr": "Réglages : des boutons en haut mènent directement à chaque partie des réglages."
-    },
-    {
-     "en": "Live: the Go live button has a light circling its outline instead of flashing; it disappears when you click it.",
-     "da": "Live: knappen Gå live har et lys, der kredser om kanten i stedet for at blinke; det forsvinder, når du klikker.",
-     "de": "Live: Der Knopf Live gehen hat ein Licht, das um den Rand kreist, statt zu blinken; es verschwindet beim Klicken.",
-     "es": "En directo: el botón Emitir tiene una luz que recorre su borde en lugar de parpadear; desaparece al pulsarlo.",
-     "fr": "Direct : le bouton Passer en direct a une lumière qui tourne autour de son contour au lieu de clignoter ; elle disparaît au clic."
-    },
-    {
-     "en": "Live: the project More menu opens in front of the Broadcast panel and is no longer see-through.",
-     "da": "Live: projektmenuen Mere åbner foran Broadcast-panelet og er ikke længere gennemsigtig.",
-     "de": "Live: Das Projektmenü Mehr öffnet sich vor dem Broadcast-Bereich und ist nicht mehr durchsichtig.",
-     "es": "En directo: el menú Más del proyecto se abre delante del panel Emisión y ya no es transparente.",
-     "fr": "Direct : le menu Plus du projet s'ouvre devant le panneau Diffusion et n'est plus transparent."
-    }
-   ]
-  },
-  {
-   "version": "3.7.1",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "What's new: the version list now opens in the page instead of being cut off inside the card.",
-     "da": "Nyheder: versionslisten åbner nu i siden i stedet for at blive skåret af inde i kortet.",
-     "de": "Neuigkeiten: Die Versionsliste öffnet sich jetzt in der Seite, statt in der Karte abgeschnitten zu werden.",
-     "es": "Novedades: la lista de versiones ahora se abre en la página en lugar de quedar cortada dentro de la tarjeta.",
-     "fr": "Nouveautés : la liste des versions s'ouvre maintenant dans la page au lieu d'être coupée dans la carte."
-    }
-   ]
-  },
-  {
-   "version": "3.7.0",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "Animated watermarks: choose how your text or own PNG logo comes in, moves while shown and goes out, or pick a ready-made style.",
-     "da": "Animerede vandmærker: vælg hvordan din tekst eller dit eget PNG-logo kommer ind, bevæger sig og går ud, eller vælg en færdig stil.",
-     "de": "Animierte Wasserzeichen: Wähle, wie dein Text oder eigenes PNG-Logo erscheint, sich bewegt und verschwindet, oder nimm einen fertigen Stil.",
-     "es": "Marcas de agua animadas: elige cómo entra, se mueve y sale tu texto o tu propio logo PNG, o usa un estilo listo.",
-     "fr": "Filigranes animés : choisissez comment votre texte ou votre logo PNG entre, bouge et sort, ou prenez un style prêt à l'emploi."
-    },
-    {
-     "en": "Teleprompter that scrolls your script near the camera and never shows in recordings.",
-     "da": "Teleprompter, der ruller dit manuskript tæt på kameraet og aldrig vises i optagelser.",
-     "de": "Teleprompter, der dein Skript nahe der Kamera abspielt und nie in Aufnahmen erscheint.",
-     "es": "Teleprompter que desplaza tu guion cerca de la cámara y nunca sale en las grabaciones.",
-     "fr": "Prompteur qui fait défiler votre texte près de la caméra sans jamais apparaître dans les enregistrements."
-    },
-    {
-     "en": "On-screen timer: stopwatch, countdown or clock in your colour look.",
-     "da": "Timer på skærmen: stopur, nedtælling eller ur i dit farvetema.",
-     "de": "Bildschirm-Timer: Stoppuhr, Countdown oder Uhr in deinem Farbschema.",
-     "es": "Temporizador en pantalla: cronómetro, cuenta atrás o reloj con tu tema de color.",
-     "fr": "Minuteur à l'écran : chronomètre, compte à rebours ou horloge à vos couleurs."
-    },
-    {
-     "en": "Phone remote and Stream Deck control, plus MIDI controller support.",
-     "da": "Telefonfjernbetjening og styring fra Stream Deck samt understøttelse af MIDI-controllere.",
-     "de": "Handy-Fernbedienung und Steuerung per Stream Deck, dazu Unterstützung für MIDI-Controller.",
-     "es": "Mando desde el móvil y control con Stream Deck, además de controladores MIDI.",
-     "fr": "Télécommande mobile et contrôle par Stream Deck, plus la prise en charge des contrôleurs MIDI."
-    },
-    {
-     "en": "Audio-only recording (podcast mode) with noise removal and background music that ducks under your voice.",
-     "da": "Optagelse af kun lyd (podcast-tilstand) med støjfjernelse og baggrundsmusik, der dæmpes under din stemme.",
-     "de": "Reine Audioaufnahme (Podcast-Modus) mit Rauschentfernung und Hintergrundmusik, die unter deiner Stimme leiser wird.",
-     "es": "Grabación solo de audio (modo pódcast) con eliminación de ruido y música de fondo que baja bajo tu voz.",
-     "fr": "Enregistrement audio seul (mode podcast) avec suppression du bruit et musique de fond qui s'efface sous votre voix."
-    },
-    {
-     "en": "Game mode: instant replay and your game preset switch on by themselves while you play.",
-     "da": "Spiltilstand: øjeblikkelig genafspilning og din spil-forudindstilling slår selv til, mens du spiller.",
-     "de": "Spielmodus: Sofortwiederholung und deine Spielvorlage schalten sich beim Spielen selbst ein.",
-     "es": "Modo juego: la repetición instantánea y tu preajuste se activan solos mientras juegas.",
-     "fr": "Mode jeu : la relecture instantanée et votre préréglage de jeu s'activent seuls pendant que vous jouez."
-    },
-    {
-     "en": "YouTube: automatic uploads and a thumbnail maker in your brand kit look.",
-     "da": "YouTube: automatiske uploads og en miniaturemager i dit brandkits look.",
-     "de": "YouTube: automatische Uploads und ein Vorschaubild-Generator im Look deines Markenkits.",
-     "es": "YouTube: subidas automáticas y un creador de miniaturas con el estilo de tu kit de marca.",
-     "fr": "YouTube : envois automatiques et créateur de miniatures aux couleurs de votre kit de marque."
-    },
-    {
-     "en": "Brand kit, QR code reader, interface size setting and a shortcut list (press ?).",
-     "da": "Brandkit, QR-kodelæser, indstilling af brugerfladens størrelse og en liste over genveje (tryk på ?).",
-     "de": "Markenkit, QR-Code-Leser, einstellbare Oberflächengröße und eine Liste der Tastenkürzel (drücke ?).",
-     "es": "Kit de marca, lector de códigos QR, tamaño de la interfaz ajustable y lista de atajos (pulsa ?).",
-     "fr": "Kit de marque, lecteur de QR codes, taille de l'interface réglable et liste des raccourcis (appuyez sur ?)."
-    },
-    {
-     "en": "Ending a live stream in Reelix now ends it on YouTube too (connect your channel again once in Settings → YouTube).",
-     "da": "Når du afslutter en livestream i Reelix, afsluttes den nu også på YouTube (forbind din kanal igen én gang under Indstillinger → YouTube).",
-     "de": "Wenn du einen Livestream in Reelix beendest, wird er jetzt auch auf YouTube beendet (verbinde deinen Kanal einmal neu unter Einstellungen → YouTube).",
-     "es": "Al terminar una emisión en Reelix ahora también se termina en YouTube (vuelve a conectar tu canal una vez en Ajustes → YouTube).",
-     "fr": "Terminer un direct dans Reelix le termine désormais aussi sur YouTube (reconnectez votre chaîne une fois dans Réglages → YouTube)."
-    },
-    {
-     "en": "Recording bar: the performance numbers now match your colour look, sit in tidy columns and are never cut off.",
-     "da": "Optagelinjen: ydelsestallene følger nu dit farvetema, står i pæne kolonner og bliver aldrig skåret af.",
-     "de": "Aufnahmeleiste: Die Leistungswerte passen jetzt zu deinem Farbschema, stehen in sauberen Spalten und werden nie abgeschnitten.",
-     "es": "Barra de grabación: los datos de rendimiento ahora siguen tu tema de color, se ordenan en columnas y nunca se cortan.",
-     "fr": "Barre d'enregistrement : les indicateurs de performance suivent votre thème de couleurs, s'alignent en colonnes et ne sont plus coupés."
-    }
-   ]
-  },
-  {
-   "version": "3.6.0",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "What's new: see what changed in the latest version and the 5 before it, right here on the Updates page.",
-     "da": "Nyheder: se hvad der er ændret i den nyeste version og de 5 før den, her på siden Opdateringer.",
-     "de": "Neuigkeiten: Sieh hier auf der Seite Updates, was sich in der neuesten Version und den 5 davor geändert hat.",
-     "es": "Novedades: mira qué ha cambiado en la última versión y en las 5 anteriores, aquí en la página Actualizaciones.",
-     "fr": "Nouveautés : découvrez ce qui a changé dans la dernière version et les 5 précédentes, ici sur la page Mises à jour."
-    },
-    {
-     "en": "Live: a short reminder under Go live to also open your stream on youtube.com.",
-     "da": "Live: en kort påmindelse under Gå live om også at åbne din stream på youtube.com.",
-     "de": "Live: ein kurzer Hinweis unter Live gehen, den Stream auch auf youtube.com zu öffnen.",
-     "es": "En directo: un breve recordatorio bajo Emitir para abrir también tu emisión en youtube.com.",
-     "fr": "Direct : un court rappel sous Passer en direct pour ouvrir aussi votre direct sur youtube.com."
-    }
-   ]
-  },
-  {
-   "version": "3.5.2",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "No more false \"closed unexpectedly\" message after installing an update or importing settings.",
-     "da": "Ingen falsk besked om \"lukket uventet\" efter installation af en opdatering eller import af indstillinger.",
-     "de": "Keine falsche Meldung „unerwartet geschlossen“ mehr nach einem Update oder dem Import von Einstellungen.",
-     "es": "Se acabó el falso aviso de \"cerrado inesperadamente\" tras instalar una actualización o importar ajustes.",
-     "fr": "Plus de faux message « fermé de manière inattendue » après une mise à jour ou l'import de réglages."
-    }
-   ]
-  },
-  {
-   "version": "3.5.1",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "Screenshots mode: the big button now says \"Capture screenshot\".",
-     "da": "Skærmbillede-tilstand: den store knap hedder nu \"Tag skærmbillede\".",
-     "de": "Screenshot-Modus: Der große Knopf heißt jetzt „Screenshot aufnehmen“.",
-     "es": "Modo Capturas: el botón grande ahora dice \"Hacer captura\".",
-     "fr": "Mode Captures d'écran : le grand bouton indique maintenant « Prendre une capture »."
-    },
-    {
-     "en": "Reelix steps aside for 1.5 seconds, takes the screenshot, and comes back 1.5 seconds later.",
-     "da": "Reelix træder til side i 1,5 sekund, tager skærmbilledet og kommer tilbage 1,5 sekund senere.",
-     "de": "Reelix geht 1,5 Sekunden aus dem Weg, macht den Screenshot und kommt 1,5 Sekunden später zurück.",
-     "es": "Reelix se aparta 1,5 segundos, hace la captura y vuelve 1,5 segundos después.",
-     "fr": "Reelix s'efface 1,5 seconde, prend la capture et revient 1,5 seconde plus tard."
-    }
-   ]
-  },
-  {
-   "version": "3.5.0",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "Video and screenshot settings are now on the Capture page, with a Video / Screenshots switch.",
-     "da": "Video- og skærmbilledindstillinger er nu på siden Optag med en Video/Skærmbilleder-kontakt.",
-     "de": "Video- und Screenshot-Einstellungen sind jetzt auf der Seite Aufnehmen, mit einem Video/Screenshots-Schalter.",
-     "es": "Los ajustes de vídeo y de capturas están ahora en la página Capturar, con un selector Vídeo / Capturas.",
-     "fr": "Les réglages vidéo et captures sont désormais sur la page Capture, avec un sélecteur Vidéo / Captures d'écran."
-    },
-    {
-     "en": "One setting decides whether Reelix's overlays appear in recordings and screenshots.",
-     "da": "Én indstilling bestemmer, om Reelix' overlays kommer med i optagelser og skærmbilleder.",
-     "de": "Eine Einstellung entscheidet, ob die Overlays von Reelix in Aufnahmen und Screenshots erscheinen.",
-     "es": "Un solo ajuste decide si las superposiciones de Reelix aparecen en grabaciones y capturas.",
-     "fr": "Un seul réglage décide si les overlays de Reelix apparaissent dans les enregistrements et captures."
-    },
-    {
-     "en": "Restart and install now opens the installer right away.",
-     "da": "Genstart og installér åbner nu installationsprogrammet med det samme.",
-     "de": "Neu starten und installieren öffnet das Installationsprogramm jetzt sofort.",
-     "es": "Reiniciar e instalar ahora abre el instalador al momento.",
-     "fr": "Redémarrer et installer ouvre maintenant l'installateur immédiatement."
-    }
-   ]
-  },
-  {
-   "version": "3.4.1",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "Draw on screen: Done keeps your drawings on screen; Save and Close buttons in the drawing bar.",
-     "da": "Tegn på skærmen: Færdig beholder dine tegninger på skærmen; knapperne Gem og Luk i tegnelinjen.",
-     "de": "Auf dem Bildschirm zeichnen: Fertig lässt die Zeichnungen stehen; Speichern- und Schließen-Knöpfe in der Zeichenleiste.",
-     "es": "Dibujar en pantalla: Hecho mantiene tus dibujos en pantalla; botones Guardar y Cerrar en la barra de dibujo.",
-     "fr": "Dessiner à l'écran : Terminé garde vos dessins à l'écran ; boutons Enregistrer et Fermer dans la barre de dessin."
-    },
-    {
-     "en": "Annotate asks before throwing away unsaved changes.",
-     "da": "Kommentér spørger, før ikke-gemte ændringer smides væk.",
-     "de": "Beschriften fragt, bevor ungespeicherte Änderungen verworfen werden.",
-     "es": "Anotar pregunta antes de descartar cambios sin guardar.",
-     "fr": "Annoter demande avant d'abandonner les modifications non enregistrées."
-    }
-   ]
-  },
-  {
-   "version": "3.4.0",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "Live: stream health panel, live monitor, chat commands, pinned message, stinger transitions and camera background blur.",
-     "da": "Live: streamtilstand, live-monitor, chatkommandoer, fastgjort besked, stinger-overgange og sløring af kamerabaggrund.",
-     "de": "Live: Stream-Zustand, Live-Monitor, Chat-Befehle, angeheftete Nachricht, Stinger-Übergänge und Kamera-Hintergrundunschärfe.",
-     "es": "En directo: estado de la emisión, monitor, comandos de chat, mensaje fijado, transiciones stinger y fondo de cámara difuminado.",
-     "fr": "Direct : santé du direct, moniteur, commandes de chat, message épinglé, transitions stinger et flou d'arrière-plan de la caméra."
-    },
-    {
-     "en": "Performance overlay with your choice of numbers and placement.",
-     "da": "Ydelsesoverlay med dit eget valg af tal og placering.",
-     "de": "Leistungs-Overlay mit frei wählbaren Werten und Position.",
-     "es": "Superposición de rendimiento con los datos y la ubicación que elijas.",
-     "fr": "Overlay de performance avec les valeurs et l'emplacement de votre choix."
-    },
-    {
-     "en": "New annotation tools, pixel magnifier, pause removal and Copy as GIF.",
-     "da": "Nye markeringsværktøjer, pixel-lup, fjernelse af pauser og Kopiér som GIF.",
-     "de": "Neue Beschriftungswerkzeuge, Pixel-Lupe, Pausen entfernen und Als GIF kopieren.",
-     "es": "Nuevas herramientas de anotación, lupa de píxeles, quitar pausas y Copiar como GIF.",
-     "fr": "Nouveaux outils d'annotation, loupe pixel, suppression des pauses et Copier en GIF."
-    },
-    {
-     "en": "Gallery tags and smart folders, Ctrl+K command palette, automatic cleanup and settings export/import.",
-     "da": "Tags og smarte mapper i galleriet, Ctrl+K-kommandopalet, automatisk oprydning og eksport/import af indstillinger.",
-     "de": "Tags und intelligente Ordner in der Galerie, Ctrl+K-Befehlspalette, automatische Bereinigung und Export/Import der Einstellungen.",
-     "es": "Etiquetas y carpetas inteligentes en la Galería, paleta de comandos Ctrl+K, limpieza automática y exportar/importar ajustes.",
-     "fr": "Étiquettes et dossiers intelligents dans la Galerie, palette de commandes Ctrl+K, nettoyage automatique et export/import des réglages."
-    }
-   ]
-  },
-  {
-   "version": "3.3.2",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "Clearer, high-contrast installer.",
-     "da": "Tydeligere installationsprogram med høj kontrast.",
-     "de": "Klareres Installationsprogramm mit hohem Kontrast.",
-     "es": "Instalador más claro y con alto contraste.",
-     "fr": "Installateur plus net et contrasté."
-    },
-    {
-     "en": "Restart and install closes everything before the installer starts.",
-     "da": "Genstart og installér lukker alt, før installationen starter.",
-     "de": "Neu starten und installieren schließt alles, bevor die Installation startet.",
-     "es": "Reiniciar e instalar cierra todo antes de que empiece el instalador.",
-     "fr": "Redémarrer et installer ferme tout avant le lancement de l'installateur."
-    }
-   ]
-  },
-  {
-   "version": "3.3.1",
-   "date": "2026-12-07",
-   "notes": [
-    {
-     "en": "All pages fill the app window, with equal button heights everywhere.",
-     "da": "Alle sider fylder app-vinduet, og alle knapper har samme højde.",
-     "de": "Alle Seiten füllen das App-Fenster, alle Knöpfe sind gleich hoch.",
-     "es": "Todas las páginas llenan la ventana y todos los botones tienen la misma altura.",
-     "fr": "Toutes les pages remplissent la fenêtre, avec des boutons de même hauteur partout."
-    },
-    {
-     "en": "Ruler and colour picker: reliable dragging and closing; video full screen works in every window mode.",
-     "da": "Lineal og farvevælger: pålidelig trækning og lukning; videofuldskærm virker i alle vinduestilstande.",
-     "de": "Lineal und Farbpipette: zuverlässiges Ziehen und Schließen; Video-Vollbild funktioniert in jedem Fenstermodus.",
-     "es": "Regla y selector de color: arrastre y cierre fiables; la pantalla completa de vídeo funciona en todos los modos de ventana.",
-     "fr": "Règle et pipette : glisser et fermer fiables ; le plein écran vidéo marche dans tous les modes de fenêtre."
-    }
-   ]
-  }
- ]
+  ]
 }
