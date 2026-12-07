@@ -81,7 +81,8 @@ function init({ userData, settings }) {
   // hard crash last time? (the flag is removed on a normal exit)
   if (fs.existsSync(RUN())) {
     let prev = {}; try { prev = JSON.parse(fs.readFileSync(RUN(), 'utf8')); } catch (_) {}
-    app.whenReady().then(() => setTimeout(() => show('hard', new Error('Reelix Pro closed unexpectedly the last time it ran.'), { previous: prev, dumps: dumpList() }), 1500));
+    // A different version last time means an update installer closed it: not a crash.
+    if (!prev.version || prev.version === app.getVersion()) app.whenReady().then(() => setTimeout(() => show('hard', new Error('Reelix Pro closed unexpectedly the last time it ran.'), { previous: prev, dumps: dumpList() }), 1500));
   }
   fs.writeFileSync(RUN(), JSON.stringify({ started: new Date().toISOString(), version: app.getVersion() }));
   app.on('will-quit', () => { try { fs.rmSync(RUN(), { force: true }); } catch (_) {} });
@@ -98,9 +99,11 @@ function init({ userData, settings }) {
     const r = await dialog.showSaveDialog({ defaultPath: path.join(app.getPath('desktop'), `${rep.code}.txt`) });
     if (r.canceled) return false; fs.writeFileSync(r.filePath, JSON.stringify(rep, null, 2)); return true;
   });
-  ipcMain.on('crash-restart', () => { app.relaunch(); app.exit(0); });
+  ipcMain.on('crash-restart', () => { cleanExit(); app.relaunch(); app.exit(0); });
 }
+/** Call before app.exit(): app.exit skips 'will-quit', so mark this run as closed normally first. */
+function cleanExit() { try { fs.rmSync(RUN(), { force: true }); } catch (_) {} }
 function dumpList() {
   try { const d = path.join(app.getPath('crashDumps')); return fs.readdirSync(d, { recursive: true }).filter((f) => /\.dmp$/i.test(f)).slice(-3); } catch (_) { return []; }
 }
-module.exports = { init, log, show };
+module.exports = { init, log, show, cleanExit };

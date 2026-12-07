@@ -801,7 +801,7 @@ function ipc() {
     const r = await dialog.showOpenDialog(win, { title: 'Import settings', properties: ['openFile'], filters: [{ name: 'Reelix Pro settings', extensions: ['reelix', 'json'] }] });
     if (r.canceled || !r.filePaths[0]) return null;
     try { await importBundle(r.filePaths[0]); } catch (e) { return { error: e.message }; }
-    setTimeout(() => { app.relaunch(); app.exit(0); }, 1200);
+    setTimeout(() => { app.relaunch(); (crash.cleanExit(), app.exit(0)); }, 1200);
     return { ok: true };
   });
   ipcMain.handle('platform-logos', () => {
@@ -987,13 +987,13 @@ function ipc() {
         const p = require('child_process').spawn('cmd.exe', ['/d', '/c', `start "" "${exe}" --updated --force-run`],
           { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true });
         p.unref();
-        setTimeout(() => app.exit(0), 700);
+        setTimeout(() => (crash.cleanExit(), app.exit(0)), 700);
         return;
       } catch (_) { autoUpdater.autoInstallOnAppQuit = true; }
     }
     setTimeout(() => {   // fallback: the updater's own way
       try { autoUpdater.quitAndInstall(false, true); } catch (_) {}
-      setTimeout(() => app.exit(0), 8000);
+      setTimeout(() => (crash.cleanExit(), app.exit(0)), 8000);
     }, 300);
   });
   ipcMain.handle('open-external', (_e, u) => { if (/^https:\/\//.test(u)) shell.openExternal(u); });
