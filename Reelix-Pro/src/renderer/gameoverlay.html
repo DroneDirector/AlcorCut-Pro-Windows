@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: file:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Reelix Pro overlay</title>
+<style>
+  /* Kept deliberately light for the game underneath: no blur, no animations, no shadows that need extra work. */
+  :root{--a:#7c6cff;--bgA:.30;--tx:#fff;--tx2:rgba(255,255,255,.72);--line:rgba(255,255,255,.22)}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:transparent;color:var(--tx);font:14px/1.35 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none;
+    text-shadow:0 1px 2px rgba(0,0,0,.9)}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .close{position:fixed;top:14px;right:16px;width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:rgba(10,10,18,calc(var(--bgA) + .15));font-size:20px;line-height:1}
+  .close:hover{background:rgba(200,40,60,.7)}
+  .top{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:min(1180px,calc(100vw - 140px))}
+  .brand{display:flex;align-items:center;gap:12px;padding:6px 14px;border-radius:10px;background:rgba(10,10,18,var(--bgA));border:1px solid var(--line)}
+  .brand b{letter-spacing:.04em}.brand span{color:var(--tx2);font-size:12px}
+  .tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:100%}
+  .tile{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:rgba(10,10,18,var(--bgA));border:1px solid var(--line);text-align:left;min-height:96px}
+  .tile:hover{border-color:rgba(255,255,255,.45)}
+  .tile.open{border-color:var(--a);box-shadow:inset 0 0 0 1px var(--a)}
+  .tile .h{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:600}
+  .tile .st{font-size:11px;font-weight:700;letter-spacing:.08em;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.14)}
+  .tile .st.on{background:var(--a)}
+  .tile .st.rec{background:#e5383b}
+  .tile .v{color:var(--tx2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile .go{margin-top:auto;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.08);font-weight:600}
+  .tile .go.on{background:var(--a);border-color:var(--a)}
+  .tile .go.stop{background:#c81d25;border-color:#e5383b}
+  .panel{width:100%;padding:14px 16px;border-radius:12px;background:rgba(10,10,18,calc(var(--bgA) + .05));border:1px solid var(--line)}
+  .panel h3{margin:0 0 10px;font-size:15px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+  .btn{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.1);font-weight:600;min-height:38px}
+  .btn:hover{background:rgba(255,255,255,.2)}.btn.on{background:var(--a);border-color:var(--a)}.btn.stop{background:#c81d25;border-color:#e5383b}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.1);border:1px solid var(--line);font-size:12px}
+  .chip input{accent-color:var(--a)}
+  .meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+  .m{padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.08)}.m b{font-size:20px;display:block}.m span{font-size:11px;color:var(--tx2)}
+  .m i{display:block;height:4px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:6px;overflow:hidden}.m i em{display:block;height:100%;background:var(--a)}
+  .shots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+  .shot{display:flex;flex-direction:column;gap:4px;padding:4px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);min-width:0}
+  .shot img,.shot .ph{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:5px;background:rgba(0,0,0,.4);display:grid;place-items:center;font-size:20px}
+  .shot span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx2)}
+  .s{color:var(--tx2);font-size:12px}
+  input[type=range]{accent-color:var(--a);width:200px}
+  .warn{position:fixed;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.35)}
+  .warn .box{width:min(620px,92vw);padding:20px 22px;border-radius:14px;background:rgba(14,14,24,.92);border:1px solid rgba(255,180,60,.7)}
+  .warn h2{margin:0 0 8px;font-size:18px;color:#ffd23f}.warn ul{margin:8px 0 12px 18px;padding:0}.warn li{margin:3px 0}
+  .hint{font-size:12px;color:var(--tx2);margin:0 0 12px}
+  [hidden]{display:none!important}
+  @media (max-width:1100px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.shots{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+  <button class="close" id="close" title="Close the overlay (Esc)">✕</button>
+  <div class="top" id="top" hidden>
+    <div class="brand"><b>REELIX PRO</b><span id="clock"></span><span id="keyHint"></span></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="panel" id="panel" hidden></div>
+  </div>
+  <div class="warn" id="warn" hidden>
+    <div class="box">
+      <h2>Another game overlay is running</h2>
+      <div id="warnList"></div>
+      <p class="hint">Only one overlay can run at a time. You are opening the Reelix Pro overlay, so the other overlays have to be shut down first, or turned off in their own settings, or uninstalled.</p>
+      <p class="hint">To turn them off for good: NVIDIA app → Settings → NVIDIA Overlay off. AMD Software → Settings → Preferences → In-Game Overlay off. Windows Settings → Gaming → Xbox Game Bar off. Steam → Settings → In Game → Steam Overlay off. Discord → Settings → Game Overlay off.</p>
+      <div class="row"><button class="btn on" id="killOthers">Shut them down for me</button><button class="btn" id="recheck">I closed them, check again</button><button class="btn" id="warnClose">Close the Reelix overlay</button></div>
+      <p class="s" id="warnMsg"></p>
+    </div>
+  </div>
+<script src="gameoverlay-ui.js"></script>
+<script src="i18n.js"></script>
+</body>
+</html>

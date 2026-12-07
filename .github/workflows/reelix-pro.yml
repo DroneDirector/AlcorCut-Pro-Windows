@@ -31,6 +31,8 @@ jobs:
         working-directory: Reelix-Pro
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # full history: the key check compares against every earlier version
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -38,6 +40,9 @@ jobs:
           cache-dependency-path: Reelix-Pro/package-lock.json
       - name: Install
         run: npm ci
+      - name: Check that every installation key ever issued is still valid
+        working-directory: Reelix-Pro
+        run: node scripts/check-keys.js
       - name: Build installer
         env:
           CSC_LINK: ${{ secrets.WIN_CSC_LINK }}

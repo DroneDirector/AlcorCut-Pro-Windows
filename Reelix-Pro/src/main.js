@@ -36,6 +36,16 @@ crash.init({ userData: app.getPath('userData'), settings: () => settings });
 const booster = require('./booster');
 booster.init({ userData: app.getPath('userData'), settings: () => settings, send: (ch, d) => send(ch, d), log: (l) => crash.log(l),
   foreground: () => winHelper.foreground(), apps: () => winHelper.apps() });
+const gameOverlay = require('./gameoverlay');
+gameOverlay.init({
+  settings: () => settings, gpu: () => winHelper.gpu(), recent: () => recent(), runAction: (a) => runAction(a, true), booster,
+  recState: () => ({ state: recorder ? recorder.state : 'idle', elapsed: elapsed() }),
+  boosterState: () => booster.state(),
+  liveState: () => (onAirState ? { on: true, platforms: onAirState.platforms, started: onAirState.started } : { on: false }),
+  patch: (p, v) => send('settings-patch', { path: p, value: v }),   // the main window saves it, so everything reacts as if changed there
+  protect: (w) => protect.apply(w, () => true), studio: (a) => send('studio-action', a),
+  showApp: (page) => { if (win && !win.isDestroyed()) { win.show(); win.focus(); if (page) send('go-page', page); } },
+});
 // the log file keeps what happened (errors, recordings, streams, updates) so it can be sent to support
 crash.log(`start Reelix Pro ${app.getVersion()} · ${process.platform} ${require('os').release()} ${process.arch}`);
 { const ce = console.error.bind(console); console.error = (...a) => { try { crash.log('error: ' + a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 800)); } catch (_) {} ce(...a); }; }
@@ -113,10 +123,10 @@ function defaults() {
       nameTemplate: 'Reelix_{date}_{time}', sortByDate: false, cloudDir: '', autoCloud: false,
       cleanup: { enabled: false, byAge: true, days: 90, bySpace: false, minFreeGB: 20, what: 'all', keepFavs: true, keepAlbums: true, lastRun: 0 } },
     hotkeys: { record: 'F9', pause: 'F10', screenshot: 'F8', region: 'CommandOrControl+Shift+F8', replay: 'Alt+F10',
-      ocr: 'CommandOrControl+Shift+T', scrollShot: 'CommandOrControl+Shift+S', windowShot: 'Alt+F8', picker: '', ruler: '', timelapse: '', live: '', micMute: '', marker: 'CommandOrControl+Shift+M', draw: 'CommandOrControl+Shift+D', guide: 'CommandOrControl+Shift+G', repeatShot: '', prompter: '', timer: '', qr: '', nextScene: '', prevScene: '' },
+      ocr: 'CommandOrControl+Shift+T', scrollShot: 'CommandOrControl+Shift+S', windowShot: 'Alt+F8', picker: '', ruler: '', timelapse: '', live: '', micMute: '', gameOverlay: 'Alt+G', marker: 'CommandOrControl+Shift+M', draw: 'CommandOrControl+Shift+D', guide: 'CommandOrControl+Shift+G', repeatShot: '', prompter: '', timer: '', qr: '', nextScene: '', prevScene: '' },
     // Gamepad combos are lists of standard-mapping button indices, e.g. [4,5,0] = LB + RB + A
     gamepad: { enabled: false, record: [8, 0], pause: [8, 1], screenshot: [8, 3], region: [8, 2], replay: [8, 5], ocr: [], scrollShot: [], windowShot: [] },
-    general: { uiScale: 1, background: 'dots', bgSpeed: 1, bgStrength: 1, hideOnCapture: true, minimizeOnRecord: true, hideFromCapture: true, captureSound: -1, recordSound: -1, soundVolume: 0.7, notifications: true,
+    general: { uiScale: 1, background: 'dots', bgSpeed: 1, bgStrength: 1, overlayOpacity: 30, hideOnCapture: true, minimizeOnRecord: true, hideFromCapture: true, captureSound: -1, recordSound: -1, soundVolume: 0.7, notifications: true,
       autoUpdate: true, startMinimized: false, startWithWindows: false, minimizeToTray: false, closeToTray: true,
       themeMode: 'dark', look: 'deep-blue', windowMode: 'windowed', accent: '#1f5fd6', language: 'auto', overlayCapture: 'each', captureMode: 'video' }
   };
@@ -616,7 +626,9 @@ function registerHotkeys() {
   const h = settings.hotkeys, bad = [];
   const reg = (acc, fn) => { if (!acc) return; try { if (!globalShortcut.register(acc, fn)) bad.push(acc); } catch (_) { bad.push(acc); } };
   if (hotkeysSuspended || !activated()) return bad;
-  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse', 'live', 'micMute', 'marker', 'draw', 'guide', 'repeatShot', 'prompter', 'timer', 'qr', 'nextScene', 'prevScene']) reg(h[a], () => runAction(a));
+  // while the in-game overlay is open it owns the keyboard: only its own key works (to close it), nothing else triggers
+  if (gameOverlay.isOpen()) { reg(h.gameOverlay, () => runAction('gameOverlay')); return bad; }
+  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse', 'live', 'micMute', 'gameOverlay', 'marker', 'draw', 'guide', 'repeatShot', 'prompter', 'timer', 'qr', 'nextScene', 'prevScene']) reg(h[a], () => runAction(a));
   return bad;
 }
 // ---------------- ON AIR sign (while live streaming) ----------------
@@ -724,8 +736,9 @@ function setupGamepad() {
 }
 function pushPadConfig() { if (padWin && !padWin.isDestroyed()) padWin.webContents.send('pad-config', settings.gamepad); }
 let hotkeysSuspended = false;
-function runAction(a) {
+function runAction(a, fromOverlay) {
   if (hotkeysSuspended) return;
+  if (gameOverlay.isOpen() && a !== 'gameOverlay' && !fromOverlay) return;   // overlay open: other shortcuts (keys, gamepad, MIDI) are paused
   if (!activated()) return needActivation();
   if (a === 'record') recorder ? stopRecording() : startRecording();
   else if (a === 'pause') pauseRecording();
@@ -739,6 +752,7 @@ function runAction(a) {
   else if (a === 'ruler') features.tool('ruler');
   else if (a === 'timelapse') features.timelapseToggle();
   else if (a === 'live' || a === 'micMute') send('studio-action', a);
+  else if (a === 'gameOverlay') gameOverlay.toggle();
   else if (a === 'marker') addMarker();
   else if (a === 'draw') extras.drawToggle();
   else if (a === 'guide') extras.guideToggle();

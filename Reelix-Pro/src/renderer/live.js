@@ -436,6 +436,7 @@
   };
   window.reelix.on('studio-action', (a) => {
     if (a === 'live') $('#goLive').click();
+    if (a === 'liveEnd' && ST.live && ST.live.on) { ST.endLive(); paintLive(false); api.chatStop(); endOnYouTube(); }   // from the in-game overlay: no question in a hidden window
     if (a === 'nextScene' || a === 'prevScene') {   // remote, MIDI and hotkeys: step through the scenes
       const sc = (ST.doc && ST.doc.scenes) || []; if (!sc.length) return;
       const i = sc.findIndex((x) => x.id === ST.doc.current), j = (i + (a === 'nextScene' ? 1 : -1) + sc.length) % sc.length;

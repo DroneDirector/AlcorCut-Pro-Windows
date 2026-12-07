@@ -1263,7 +1263,7 @@ setTimeout(() => S && applyUiScale(), 0);
 // ---------- shortcut cheat sheet: press ? ----------
 (function () {
   const NAMES = { record: 'Start / stop recording', pause: 'Pause / resume', screenshot: 'Screenshot', region: 'Region screenshot', replay: 'Save instant replay', ocr: 'Copy text from the screen',
-    scrollShot: 'Scrolling screenshot', windowShot: 'Window screenshot', picker: 'Colour picker', ruler: 'Ruler', timelapse: 'Timelapse', live: 'Go live / end stream', micMute: 'Mute microphone (Live)',
+    scrollShot: 'Scrolling screenshot', windowShot: 'Window screenshot', picker: 'Colour picker', ruler: 'Ruler', timelapse: 'Timelapse', live: 'Go live / end stream', gameOverlay: 'In-game overlay', micMute: 'Mute microphone (Live)',
     marker: 'Add a marker', draw: 'Draw on screen', guide: 'Step-by-step guide', repeatShot: 'Repeat screenshots', prompter: 'Teleprompter', timer: 'On-screen timer', qr: 'Read a QR code', nextScene: 'Next scene', prevScene: 'Previous scene' };
   const box = document.createElement('div'); box.className = 'palette'; box.hidden = true; box.id = 'keysSheet';
   document.body.append(box);
@@ -1531,3 +1531,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.cla
   new MutationObserver(() => { if (pg.classList.contains('active')) { if (!stops.length) paint(); } else { stops.forEach((f) => f()); stops = []; } }).observe(pg, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('reelix-settings-replaced', () => BG.set(cur()));
 })();
+
+// ---------- changes made from the in-game overlay ----------
+api.on('settings-patch', (d) => { if (!d || !d.path) return; set(d.path, d.value); bindAll(); save(); });
+api.on('go-page', (p) => { if (p) go(p); });

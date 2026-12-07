@@ -120,4 +120,5 @@ function init(c) {
   ipcMain.handle('booster-game-start', (_e, g) => startGame(g && { name: String(g.name || ''), path: String(g.path || '') }));
 }
 function active() { return !!boosted; }
-module.exports = { init, boost, restore, active };
+function state() { return { on: !!boosted, since: boosted ? boosted.since : 0, result: boosted ? boosted.result : null }; }
+module.exports = { init, boost, restore, active, state };

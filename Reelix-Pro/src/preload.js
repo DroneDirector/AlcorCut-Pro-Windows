@@ -134,7 +134,7 @@ contextBridge.exposeInMainWorld('reelix', {
   qrRead: invoke('qr-read'),
   uiScale: (z) => ipcRenderer.send('ui-scale', z),
   videoFs: (on) => ipcRenderer.send('video-fs', on),
-  supportSend: invoke('support-send'), supportSave: invoke('support-save'), supportFolder: invoke('support-folder'), supportAddress: invoke('support-address'), supportFeedback: invoke('support-feedback'), statsForget: invoke('stats-forget'), boosterState: invoke('booster-state'), boosterBoost: invoke('booster-boost'), boosterRestore: invoke('booster-restore'), boosterGamePick: invoke('booster-game-pick'), boosterGameIcon: invoke('booster-game-icon'), boosterGameStart: invoke('booster-game-start'),
+  supportSend: invoke('support-send'), supportSave: invoke('support-save'), supportFolder: invoke('support-folder'), supportAddress: invoke('support-address'), supportFeedback: invoke('support-feedback'), statsForget: invoke('stats-forget'), boosterState: invoke('booster-state'), boosterBoost: invoke('booster-boost'), boosterRestore: invoke('booster-restore'), goState: invoke('go-state'), goOthers: invoke('go-others'), goCloseOthers: invoke('go-close-others'), goAct: invoke('go-act'), goClose: () => ipcRenderer.send('go-close'), boosterGamePick: invoke('booster-game-pick'), boosterGameIcon: invoke('booster-game-icon'), boosterGameStart: invoke('booster-game-start'),
   remoteStart: invoke('remote-start'), remoteInfo: invoke('remote-info'), remoteQr: invoke('remote-qr'), remoteNewKey: invoke('remote-newkey'),
   audioSave: invoke('audio-save'), musicMix: invoke('music-mix'),
   settingsExport: invoke('settings-export'),
@@ -150,7 +150,7 @@ contextBridge.exposeInMainWorld('reelix', {
   padInput: (d) => ipcRenderer.send('pad-input', d),
   on: (ch, fn) => {
     const allowed = ['captured', 'toast', 'rec-state', 'rec-tick', 'update', 'encoders', 'log', 'win-state', 'audio-stop',
-      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation', 'ocr-result', 'window-shot', 'timelapse', 'fb-progress', 'audio-rotate', 'audio-start', 'stream-stats', 'stream-ended', 'studio-action', 'window-mode', 'widget-frame', 'widget-error', 'hud-marker', 'draw-config', 'guide-state', 'repeat-state', 'task-progress', 'i18n', 'onair', 'onair-state', 'monitor-frame', 'monitor-state', 'chat-msg', 'chat-state', 'cleanup-done', 'prompter-config', 'prompter-state', 'timer-config', 'timer-state', 'qr-result', 'booster'];
+      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation', 'ocr-result', 'window-shot', 'timelapse', 'fb-progress', 'audio-rotate', 'audio-start', 'stream-stats', 'stream-ended', 'studio-action', 'window-mode', 'widget-frame', 'widget-error', 'hud-marker', 'draw-config', 'guide-state', 'repeat-state', 'task-progress', 'i18n', 'onair', 'onair-state', 'monitor-frame', 'monitor-state', 'chat-msg', 'chat-state', 'cleanup-done', 'prompter-config', 'prompter-state', 'timer-config', 'timer-state', 'qr-result', 'booster', 'settings-patch', 'go-page', 'go-state'];
     if (allowed.includes(ch)) ipcRenderer.on(ch, (_e, d) => fn(d));
   }
 });
