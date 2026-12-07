@@ -1,6 +1,19 @@
 {
  "versions": [
   {
+   "version": "3.7.6",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Settings bar: easy to read in the light look too.",
+     "da": "Indstillingslinjen: let at læse også i det lyse tema.",
+     "de": "Einstellungsleiste: auch im hellen Look gut lesbar.",
+     "es": "Barra de ajustes: fácil de leer también con el tema claro.",
+     "fr": "Barre des réglages : bien lisible aussi avec le thème clair."
+    }
+   ]
+  },
+  {
    "version": "3.7.5",
    "date": "2026-12-07",
    "notes": [
