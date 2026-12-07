@@ -936,3 +936,10 @@ section[data-page="general"] > .card{scroll-margin-top:var(--setnav-h,140px)}
   filter:drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 2px #fff);animation:goSpin 2.6s linear infinite;transition:opacity .35s}
 @keyframes goSpin{to{--go-a:360deg}}
 .btn.go-ring.go-clicked::after,.btn.go-ring.ending::after,.btn.go-ring:disabled::after{opacity:0;animation-play-state:paused}
+/* Live: the project "More" menu always opens in front of the Broadcast panel and is fully solid */
+.page[data-page="live"] > .live-top{position:relative;z-index:60}
+.proj-pop{z-index:61;background:hsl(var(--h) calc(55% * var(--sf)) calc(13% * var(--lf)));backdrop-filter:none;border-color:rgba(var(--accent-rgb),.45);
+  box-shadow:0 18px 44px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.4)}
+.proj-pop .btn{background:hsl(var(--h) calc(45% * var(--sf)) calc(20% * var(--lf)));opacity:1}
+.proj-pop .btn:hover{background:hsl(var(--h) calc(60% * var(--sf)) calc(30% * var(--lf)))}
+.proj-pop .btn.danger:hover{background:hsl(0 60% 34%)}

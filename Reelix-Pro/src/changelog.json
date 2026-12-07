@@ -17,6 +17,13 @@
      "de": "Live: Der Knopf Live gehen hat ein Licht, das um den Rand kreist, statt zu blinken; es verschwindet beim Klicken.",
      "es": "En directo: el botón Emitir tiene una luz que recorre su borde en lugar de parpadear; desaparece al pulsarlo.",
      "fr": "Direct : le bouton Passer en direct a une lumière qui tourne autour de son contour au lieu de clignoter ; elle disparaît au clic."
+    },
+    {
+     "en": "Live: the project More menu opens in front of the Broadcast panel and is no longer see-through.",
+     "da": "Live: projektmenuen Mere åbner foran Broadcast-panelet og er ikke længere gennemsigtig.",
+     "de": "Live: Das Projektmenü Mehr öffnet sich vor dem Broadcast-Bereich und ist nicht mehr durchsichtig.",
+     "es": "En directo: el menú Más del proyecto se abre delante del panel Emisión y ya no es transparente.",
+     "fr": "Direct : le menu Plus du projet s'ouvre devant le panneau Diffusion et n'est plus transparent."
     }
    ]
   },
