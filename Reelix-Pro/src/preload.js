@@ -126,6 +126,7 @@ contextBridge.exposeInMainWorld('reelix', {
   chatStart: invoke('chat-start'),
   cleanupNow: invoke('cleanup-now'),
   shotFromApp: invoke('shot-from-app'),
+  changelog: invoke('changelog'),
   settingsExport: invoke('settings-export'),
   settingsImport: invoke('settings-import'),
   chatStop: () => ipcRenderer.send('chat-stop'),

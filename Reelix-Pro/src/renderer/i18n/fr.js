@@ -1216,5 +1216,11 @@
 "Capturing…": "Capture en cours…",
 "Full screen, region, window or whole scrolling pages. Press {0} anywhere to take a screenshot.": "Plein écran, zone, fenêtre ou pages défilantes entières. Appuyez sur {0} n'importe où pour prendre une capture.",
 "Full screen, region, window or whole scrolling pages. Press": "Plein écran, zone, fenêtre ou pages défilantes entières. Appuyez sur",
-"anywhere to take a screenshot.": "n'importe où pour prendre une capture."
+"anywhere to take a screenshot.": "n'importe où pour prendre une capture.",
+"What's new": "Nouveautés",
+"The latest version and the 5 before it": "La dernière version et les 5 précédentes",
+"Latest": "Dernière",
+"Installed": "Installée",
+"Version {0}": "Version {0}",
+"No release notes available": "Aucune note de version disponible"
 });

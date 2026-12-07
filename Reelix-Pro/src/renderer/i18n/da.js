@@ -1216,5 +1216,11 @@
 "Capturing…": "Tager billede…",
 "Full screen, region, window or whole scrolling pages. Press {0} anywhere to take a screenshot.": "Hele skærmen, et område, et vindue eller hele rullende sider. Tryk på {0} hvor som helst for at tage et skærmbillede.",
 "Full screen, region, window or whole scrolling pages. Press": "Hele skærmen, et område, et vindue eller hele rullende sider. Tryk på",
-"anywhere to take a screenshot.": "hvor som helst for at tage et skærmbillede."
+"anywhere to take a screenshot.": "hvor som helst for at tage et skærmbillede.",
+"What's new": "Nyheder",
+"The latest version and the 5 before it": "Den nyeste version og de 5 før den",
+"Latest": "Nyeste",
+"Installed": "Installeret",
+"Version {0}": "Version {0}",
+"No release notes available": "Ingen versionsnoter tilgængelige"
 });

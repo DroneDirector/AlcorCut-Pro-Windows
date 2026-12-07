@@ -791,6 +791,19 @@ function ipc() {
     if (was && win && !win.isDestroyed()) { win.restore(); win.show(); win.moveTop(); win.focus(); }
     return file;
   });
+  // What's new: the changelog from the update channel (newest), merged with the one shipped in the app (works offline).
+  ipcMain.handle('changelog', async () => {
+    let local = []; try { local = JSON.parse(fs.readFileSync(path.join(__dirname, 'changelog.json'), 'utf8')).versions || []; } catch (_) {}
+    let remote = [];
+    try {
+      const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 6000);
+      const r = await fetch('https://github.com/DroneDirector/AlcorCut-Pro-Windows/releases/download/reelix-pro-latest/changelog.json', { signal: ac.signal, cache: 'no-store' });
+      clearTimeout(t); if (r.ok) remote = (await r.json()).versions || [];
+    } catch (_) {}
+    const byV = new Map(); for (const e of [...local, ...remote]) if (e && e.version) byV.set(e.version, e);
+    const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (y[i] || 0) - (x[i] || 0); return 0; };
+    return { current: app.getVersion(), versions: [...byV.values()].sort((a, b) => cmp(a.version, b.version)).slice(0, 6) };
+  });
   ipcMain.handle('cleanup-now', () => runCleanup(true).catch((e) => ({ error: e.message })));
   ipcMain.handle('settings-export', async () => {
     const r = await dialog.showSaveDialog(win, { title: 'Export settings', defaultPath: path.join(app.getPath('documents'), `Reelix Pro settings ${new Date().toISOString().slice(0, 10)}.reelix`), filters: [{ name: 'Reelix Pro settings', extensions: ['reelix'] }] });

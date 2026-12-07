@@ -1135,3 +1135,29 @@ $$('[data-bind="general.overlayCapture"]').forEach((el) => el.addEventListener('
 // Capture page: Video / Screenshots switch
 $$('#capMode button').forEach((b) => (b.onclick = () => { setCapMode(b.dataset.v); save(); }));
 window.__reelixGo = (p) => go(p);
+
+// ---------- What's new (Updates page): dropdown with the latest version and the 5 before it ----------
+(function () {
+  let CL = null, pick = null;
+  const esc2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const lang = () => { const l = (window.i18n && window.i18n.lang) || 'en'; return ['da', 'de', 'es', 'fr'].includes(l) ? l : 'en'; };
+  const fmtDate = (d) => { try { return new Date(d + 'T12:00:00').toLocaleDateString(lang() === 'en' ? undefined : lang(), { day: 'numeric', month: 'long', year: 'numeric' }); } catch (_) { return d; } };
+  function tag(e, i) { const t = []; if (i === 0) t.push('<em class="wn-tag new">Latest</em>'); if (CL && e.version === CL.current) t.push('<em class="wn-tag you">Installed</em>'); return t.join(''); }
+  function label(e, i) { return `<b>Version ${esc2(e.version)}</b>${tag(e, i)}<span class="wn-date">${esc2(fmtDate(e.date))}</span>`; }
+  function paint() {
+    if (!CL || !CL.versions.length) { $('#wnCur').textContent = 'No release notes available'; $('#wnNotes').innerHTML = ''; return; }
+    const i = Math.max(0, CL.versions.findIndex((e) => e.version === pick)), e = CL.versions[i]; pick = e.version;
+    $('#wnCur').innerHTML = label(e, i);
+    $('#wnNotes').innerHTML = (e.notes || []).map((n) => `<li data-noi18n>${esc2(n[lang()] || n.en)}</li>`).join('');
+    $('#wnMenu').innerHTML = CL.versions.map((v, k) => `<button class="wn-opt ${v.version === pick ? 'on' : ''}" role="option" data-v="${esc2(v.version)}">${label(v, k)}</button>`).join('');
+    $$('#wnMenu .wn-opt').forEach((b) => (b.onclick = () => { pick = b.dataset.v; close(); paint(); }));
+  }
+  const open = () => { $('#wnMenu').hidden = false; $('#wnBtn').setAttribute('aria-expanded', 'true'); $('#whatsNew').classList.add('open'); };
+  const close = () => { $('#wnMenu').hidden = true; $('#wnBtn').setAttribute('aria-expanded', 'false'); $('#whatsNew').classList.remove('open'); };
+  $('#wnBtn').onclick = (e) => { e.stopPropagation(); $('#wnMenu').hidden ? open() : close(); };
+  addEventListener('mousedown', (e) => { if (!$('#whatsNew').contains(e.target)) close(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  async function load() { try { CL = await api.changelog(); } catch (_) { CL = null; } if (CL && !pick) pick = (CL.versions[0] || {}).version; paint(); }
+  document.querySelector('.nav[data-page="update"]').addEventListener('click', load);
+  load();
+})();

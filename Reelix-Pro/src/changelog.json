@@ -1,0 +1,171 @@
+{
+ "versions": [
+  {
+   "version": "3.6.0",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "What's new: see what changed in the latest version and the 5 before it, right here on the Updates page.",
+     "da": "Nyheder: se hvad der er ændret i den nyeste version og de 5 før den, her på siden Opdateringer.",
+     "de": "Neuigkeiten: Sieh hier auf der Seite Updates, was sich in der neuesten Version und den 5 davor geändert hat.",
+     "es": "Novedades: mira qué ha cambiado en la última versión y en las 5 anteriores, aquí en la página Actualizaciones.",
+     "fr": "Nouveautés : découvrez ce qui a changé dans la dernière version et les 5 précédentes, ici sur la page Mises à jour."
+    }
+   ]
+  },
+  {
+   "version": "3.5.2",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "No more false \"closed unexpectedly\" message after installing an update or importing settings.",
+     "da": "Ingen falsk besked om \"lukket uventet\" efter installation af en opdatering eller import af indstillinger.",
+     "de": "Keine falsche Meldung „unerwartet geschlossen“ mehr nach einem Update oder dem Import von Einstellungen.",
+     "es": "Se acabó el falso aviso de \"cerrado inesperadamente\" tras instalar una actualización o importar ajustes.",
+     "fr": "Plus de faux message « fermé de manière inattendue » après une mise à jour ou l'import de réglages."
+    }
+   ]
+  },
+  {
+   "version": "3.5.1",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Screenshots mode: the big button now says \"Capture screenshot\".",
+     "da": "Skærmbillede-tilstand: den store knap hedder nu \"Tag skærmbillede\".",
+     "de": "Screenshot-Modus: Der große Knopf heißt jetzt „Screenshot aufnehmen“.",
+     "es": "Modo Capturas: el botón grande ahora dice \"Hacer captura\".",
+     "fr": "Mode Captures d'écran : le grand bouton indique maintenant « Prendre une capture »."
+    },
+    {
+     "en": "Reelix steps aside for 1.5 seconds, takes the screenshot, and comes back 1.5 seconds later.",
+     "da": "Reelix træder til side i 1,5 sekund, tager skærmbilledet og kommer tilbage 1,5 sekund senere.",
+     "de": "Reelix geht 1,5 Sekunden aus dem Weg, macht den Screenshot und kommt 1,5 Sekunden später zurück.",
+     "es": "Reelix se aparta 1,5 segundos, hace la captura y vuelve 1,5 segundos después.",
+     "fr": "Reelix s'efface 1,5 seconde, prend la capture et revient 1,5 seconde plus tard."
+    }
+   ]
+  },
+  {
+   "version": "3.5.0",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Video and screenshot settings are now on the Capture page, with a Video / Screenshots switch.",
+     "da": "Video- og skærmbilledindstillinger er nu på siden Optag med en Video/Skærmbilleder-kontakt.",
+     "de": "Video- und Screenshot-Einstellungen sind jetzt auf der Seite Aufnehmen, mit einem Video/Screenshots-Schalter.",
+     "es": "Los ajustes de vídeo y de capturas están ahora en la página Capturar, con un selector Vídeo / Capturas.",
+     "fr": "Les réglages vidéo et captures sont désormais sur la page Capture, avec un sélecteur Vidéo / Captures d'écran."
+    },
+    {
+     "en": "One setting decides whether Reelix's overlays appear in recordings and screenshots.",
+     "da": "Én indstilling bestemmer, om Reelix' overlays kommer med i optagelser og skærmbilleder.",
+     "de": "Eine Einstellung entscheidet, ob die Overlays von Reelix in Aufnahmen und Screenshots erscheinen.",
+     "es": "Un solo ajuste decide si las superposiciones de Reelix aparecen en grabaciones y capturas.",
+     "fr": "Un seul réglage décide si les overlays de Reelix apparaissent dans les enregistrements et captures."
+    },
+    {
+     "en": "Restart and install now opens the installer right away.",
+     "da": "Genstart og installér åbner nu installationsprogrammet med det samme.",
+     "de": "Neu starten und installieren öffnet das Installationsprogramm jetzt sofort.",
+     "es": "Reiniciar e instalar ahora abre el instalador al momento.",
+     "fr": "Redémarrer et installer ouvre maintenant l'installateur immédiatement."
+    }
+   ]
+  },
+  {
+   "version": "3.4.1",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Draw on screen: Done keeps your drawings on screen; Save and Close buttons in the drawing bar.",
+     "da": "Tegn på skærmen: Færdig beholder dine tegninger på skærmen; knapperne Gem og Luk i tegnelinjen.",
+     "de": "Auf dem Bildschirm zeichnen: Fertig lässt die Zeichnungen stehen; Speichern- und Schließen-Knöpfe in der Zeichenleiste.",
+     "es": "Dibujar en pantalla: Hecho mantiene tus dibujos en pantalla; botones Guardar y Cerrar en la barra de dibujo.",
+     "fr": "Dessiner à l'écran : Terminé garde vos dessins à l'écran ; boutons Enregistrer et Fermer dans la barre de dessin."
+    },
+    {
+     "en": "Annotate asks before throwing away unsaved changes.",
+     "da": "Kommentér spørger, før ikke-gemte ændringer smides væk.",
+     "de": "Beschriften fragt, bevor ungespeicherte Änderungen verworfen werden.",
+     "es": "Anotar pregunta antes de descartar cambios sin guardar.",
+     "fr": "Annoter demande avant d'abandonner les modifications non enregistrées."
+    }
+   ]
+  },
+  {
+   "version": "3.4.0",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Live: stream health panel, live monitor, chat commands, pinned message, stinger transitions and camera background blur.",
+     "da": "Live: streamtilstand, live-monitor, chatkommandoer, fastgjort besked, stinger-overgange og sløring af kamerabaggrund.",
+     "de": "Live: Stream-Zustand, Live-Monitor, Chat-Befehle, angeheftete Nachricht, Stinger-Übergänge und Kamera-Hintergrundunschärfe.",
+     "es": "En directo: estado de la emisión, monitor, comandos de chat, mensaje fijado, transiciones stinger y fondo de cámara difuminado.",
+     "fr": "Direct : santé du direct, moniteur, commandes de chat, message épinglé, transitions stinger et flou d'arrière-plan de la caméra."
+    },
+    {
+     "en": "Performance overlay with your choice of numbers and placement.",
+     "da": "Ydelsesoverlay med dit eget valg af tal og placering.",
+     "de": "Leistungs-Overlay mit frei wählbaren Werten und Position.",
+     "es": "Superposición de rendimiento con los datos y la ubicación que elijas.",
+     "fr": "Overlay de performance avec les valeurs et l'emplacement de votre choix."
+    },
+    {
+     "en": "New annotation tools, pixel magnifier, pause removal and Copy as GIF.",
+     "da": "Nye markeringsværktøjer, pixel-lup, fjernelse af pauser og Kopiér som GIF.",
+     "de": "Neue Beschriftungswerkzeuge, Pixel-Lupe, Pausen entfernen und Als GIF kopieren.",
+     "es": "Nuevas herramientas de anotación, lupa de píxeles, quitar pausas y Copiar como GIF.",
+     "fr": "Nouveaux outils d'annotation, loupe pixel, suppression des pauses et Copier en GIF."
+    },
+    {
+     "en": "Gallery tags and smart folders, Ctrl+K command palette, automatic cleanup and settings export/import.",
+     "da": "Tags og smarte mapper i galleriet, Ctrl+K-kommandopalet, automatisk oprydning og eksport/import af indstillinger.",
+     "de": "Tags und intelligente Ordner in der Galerie, Ctrl+K-Befehlspalette, automatische Bereinigung und Export/Import der Einstellungen.",
+     "es": "Etiquetas y carpetas inteligentes en la Galería, paleta de comandos Ctrl+K, limpieza automática y exportar/importar ajustes.",
+     "fr": "Étiquettes et dossiers intelligents dans la Galerie, palette de commandes Ctrl+K, nettoyage automatique et export/import des réglages."
+    }
+   ]
+  },
+  {
+   "version": "3.3.2",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Clearer, high-contrast installer.",
+     "da": "Tydeligere installationsprogram med høj kontrast.",
+     "de": "Klareres Installationsprogramm mit hohem Kontrast.",
+     "es": "Instalador más claro y con alto contraste.",
+     "fr": "Installateur plus net et contrasté."
+    },
+    {
+     "en": "Restart and install closes everything before the installer starts.",
+     "da": "Genstart og installér lukker alt, før installationen starter.",
+     "de": "Neu starten und installieren schließt alles, bevor die Installation startet.",
+     "es": "Reiniciar e instalar cierra todo antes de que empiece el instalador.",
+     "fr": "Redémarrer et installer ferme tout avant le lancement de l'installateur."
+    }
+   ]
+  },
+  {
+   "version": "3.3.1",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "All pages fill the app window, with equal button heights everywhere.",
+     "da": "Alle sider fylder app-vinduet, og alle knapper har samme højde.",
+     "de": "Alle Seiten füllen das App-Fenster, alle Knöpfe sind gleich hoch.",
+     "es": "Todas las páginas llenan la ventana y todos los botones tienen la misma altura.",
+     "fr": "Toutes les pages remplissent la fenêtre, avec des boutons de même hauteur partout."
+    },
+    {
+     "en": "Ruler and colour picker: reliable dragging and closing; video full screen works in every window mode.",
+     "da": "Lineal og farvevælger: pålidelig trækning og lukning; videofuldskærm virker i alle vinduestilstande.",
+     "de": "Lineal und Farbpipette: zuverlässiges Ziehen und Schließen; Video-Vollbild funktioniert in jedem Fenstermodus.",
+     "es": "Regla y selector de color: arrastre y cierre fiables; la pantalla completa de vídeo funciona en todos los modos de ventana.",
+     "fr": "Règle et pipette : glisser et fermer fiables ; le plein écran vidéo marche dans tous les modes de fenêtre."
+    }
+   ]
+  }
+ ]
+}

@@ -854,3 +854,24 @@ section[data-page="home"].cm-video [data-cmode="image"],section[data-page="home"
 section[data-page="home"] .cap-grid{grid-template-columns:1fr}
 /* Screenshots mode: the big button takes a screenshot, no recording timer */
 section[data-page="home"].shot-btn .rec-time{display:none}
+/* What's new dropdown (Updates page) */
+.wn{position:relative}
+.wn-btn{width:100%;box-sizing:border-box;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-radius:14px;cursor:pointer;
+  border:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 16%,var(--panel2)),var(--panel2));color:var(--tx);font:inherit;text-align:left;transition:border-color .2s,box-shadow .2s}
+.wn-btn:hover,.wn.open .wn-btn{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.wn-btn svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.wn.open .wn-btn svg{transform:rotate(180deg)}
+.wn-cur,.wn-opt{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.wn-cur b,.wn-opt b{font-size:15px}
+.wn-date{color:var(--tx3);font-size:12.5px}
+.wn-tag{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--accent) 26%,transparent);color:var(--tx)}
+.wn-tag.you{background:transparent;border:1px solid var(--accent)}
+.wn-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;padding:6px;border-radius:14px;background:var(--panel);border:1px solid var(--line);
+  box-shadow:var(--shadow),0 18px 40px rgba(0,0,0,.4);animation:wnIn .15s ease-out}
+@keyframes wnIn{from{transform:translateY(-6px);opacity:0}}
+.wn-opt{width:100%;box-sizing:border-box;min-height:44px;padding:9px 12px;border:0;border-radius:10px;background:transparent;color:var(--tx);font:inherit;cursor:pointer;text-align:left}
+.wn-opt:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.wn-opt.on{background:color-mix(in srgb,var(--accent) 24%,transparent);box-shadow:inset 3px 0 0 var(--accent)}
+.wn-notes{margin:14px 0 0;padding:0 0 0 4px;list-style:none;display:flex;flex-direction:column;gap:9px}
+.wn-notes li{position:relative;padding-left:20px;line-height:1.45;color:var(--tx2)}
+.wn-notes li::before{content:"";position:absolute;left:2px;top:.55em;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
