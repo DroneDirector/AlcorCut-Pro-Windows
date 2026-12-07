@@ -1,5 +1,14 @@
 /* Reelix Pro - fr interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['fr'] = d; })({
+"Desktop audio device": "Périphérique du son du bureau",
+"All PC sound (what you hear)": "Tout le son du PC (ce que vous entendez)",
+"Windows default ({0})": "Par défaut de Windows ({0})",
+"Windows default": "Par défaut de Windows",
+"Unplugged device": "Périphérique débranché",
+"● Active: {0}": "● Actif : {0}",
+"○ Not working": "○ Ne fonctionne pas",
+"○ Starting…": "○ Démarrage…",
+"The device this channel is using right now": "Le périphérique utilisé par ce canal en ce moment",
 "Booster": "Booster",
 "Game": "Game",
 "Frees memory, closes what slows your games down and switches Windows to full power with one click. Everything goes back to how it was when you stop.": "Libère de la mémoire, ferme ce qui ralentit vos jeux et passe Windows en pleine puissance d'un clic. Tout redevient comme avant quand vous arrêtez.",

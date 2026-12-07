@@ -353,12 +353,33 @@
   const get = (o, p) => p.split('.').reduce((a, k) => (a ? a[k] : undefined), o);
 
   // ---------- audio mixer ----------
+  // recording devices plugged in right now; the list refreshes when something is plugged in or out
+  let audioIns = [];
+  async function loadAudioIns() {
+    try { audioIns = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId !== 'communications'); } catch (_) { audioIns = []; }
+    const ae = document.activeElement;
+    if (ST.doc && !($('#mixer').contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) renderMixer();
+  }
+  navigator.mediaDevices.addEventListener('devicechange', loadAudioIns);
+  setTimeout(loadAudioIns, 500);
+  function devOptions(a) {
+    const cur = a.deviceId || '', lab = (d, i) => (d.label || `Recording device ${i + 1}`).replace(/^Default - /, '');
+    const def = audioIns.find((d) => d.deviceId === 'default'), list = audioIns.filter((d) => d.deviceId !== 'default');
+    const mark = (on) => (on ? '● ' : '');
+    let o = '';
+    if (a.kind === 'desktop') o += `<option value="" ${!cur ? 'selected' : ''}>${mark(!cur)}All PC sound (what you hear)</option>`;
+    else o += `<option value="" ${!cur || cur === 'default' ? 'selected' : ''}>${mark(!cur || cur === 'default')}Windows default${def ? ' (' + esc(lab(def, 0)) + ')' : ''}</option>`;
+    o += list.map((d, i) => `<option value="${esc(d.deviceId)}" ${d.deviceId === cur ? 'selected' : ''}>${mark(d.deviceId === cur)}${esc(lab(d, i))}</option>`).join('');
+    if (cur && cur !== 'default' && !list.some((d) => d.deviceId === cur)) o += `<option value="${esc(cur)}" selected>Unplugged device</option>`;
+    return o;
+  }
   function renderMixer() {
     const box = $('#mixer'); box.innerHTML = '';
     ST.doc.audio.forEach((a) => {
       const f = a.filters, r = document.createElement('div'); r.className = 'ch';
       r.innerHTML = `<div class="ch-top"><b>${esc(a.name)}</b>${a.error ? `<span class="s"> · ${esc(a.error)}</span>` : ''}
         <span class="ops"><button class="tbtn ${a.muted ? 'on' : ''}" data-a="mute" title="Mute">${a.muted ? 'Muted' : 'Mute'}</button><button class="tbtn ${a.monitor ? 'on' : ''}" data-a="mon" title="Hear this source in your headphones">Monitor</button><button class="tbtn" data-a="fx">Filters</button>${a.kind !== 'desktop' ? '<button class="tbtn" data-a="del" title="Remove">✕</button>' : ''}</span></div>
+        ${a.kind === 'desktop' || a.kind === 'mic' ? `<div class="ch-dev"><label class="field sm">${a.kind === 'desktop' ? 'Desktop audio device' : 'Microphone'}<select data-a="dev">${devOptions(a)}</select></label><span class="ch-active ${a.activeLabel ? 'on' : ''}" title="The device this channel is using right now">${a.activeLabel ? '● Active: ' + esc(a.activeLabel) : a.error ? '○ Not working' : '○ Starting…'}</span></div>` : ''}
         <div class="meter-l"><i data-m="${a.id}"></i></div>
         <input type="range" class="slider" min="0" max="2" step="0.01" value="${a.vol}" data-a="vol">
         <div class="ch-fx" hidden>
@@ -371,6 +392,7 @@
       $('[data-a="mon"]', r).onclick = () => { a.monitor = !a.monitor; ST.updateAudio(a); renderMixer(); };
       $('[data-a="fx"]', r).onclick = () => { const x = $('.ch-fx', r); x.hidden = !x.hidden; };
       const del = $('[data-a="del"]', r); if (del) del.onclick = async () => { if (await window.__reelixAsk({ title: `Remove "${a.name}"?`, text: 'Are you sure?', ok: 'Remove', danger: true })) { ST.removeAudio(a.id); renderMixer(); } };
+      const dv = $('[data-a="dev"]', r); if (dv) dv.onchange = () => { a.deviceId = dv.value; a.activeLabel = ''; ST.updateAudio(a, true); renderMixer(); setTimeout(renderMixer, 1200); };
       $('[data-a="vol"]', r).oninput = (e) => { a.vol = +e.target.value; ST.updateAudio(a); };
       $$('[data-f]', r).forEach((i) => (i.onchange = () => { f[i.dataset.f] = i.checked; ST.updateAudio(a, i.dataset.f === 'noise' || i.dataset.f === 'echo'); }));
       $$('[data-n]', r).forEach((i) => (i.oninput = () => { f[i.dataset.n] = +i.value || 0; ST.updateAudio(a); }));

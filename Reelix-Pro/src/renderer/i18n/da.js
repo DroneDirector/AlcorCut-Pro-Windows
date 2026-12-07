@@ -1,5 +1,14 @@
 /* Reelix Pro - da interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['da'] = d; })({
+"Desktop audio device": "Enhed til skrivebordslyd",
+"All PC sound (what you hear)": "Al lyd fra pc'en (det du hører)",
+"Windows default ({0})": "Windows-standard ({0})",
+"Windows default": "Windows-standard",
+"Unplugged device": "Frakoblet enhed",
+"● Active: {0}": "● Aktiv: {0}",
+"○ Not working": "○ Virker ikke",
+"○ Starting…": "○ Starter…",
+"The device this channel is using right now": "Den enhed, kanalen bruger lige nu",
 "Booster": "Booster",
 "Game": "Spil",
 "Frees memory, closes what slows your games down and switches Windows to full power with one click. Everything goes back to how it was when you stop.": "Frigør hukommelse, lukker det, der gør dine spil langsomme, og sætter Windows på fuld kraft med ét klik. Alt bliver som før, når du stopper.",

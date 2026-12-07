@@ -380,9 +380,11 @@ window.ReelixStudio = (function () {
     closeChannel(a.id);
     let st;
     try {
-      if (a.kind === 'desktop') { const ds = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); ds.getVideoTracks().forEach((t) => t.stop()); st = new MediaStream(ds.getAudioTracks()); }
+      if (a.kind === 'desktop' && a.deviceId) st = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: a.deviceId }, noiseSuppression: false, echoCancellation: false, autoGainControl: false, channelCount: 2 } });
+      else if (a.kind === 'desktop') { const ds = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); ds.getVideoTracks().forEach((t) => t.stop()); st = new MediaStream(ds.getAudioTracks()); }
       else st = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: a.deviceId ? { exact: a.deviceId } : undefined, noiseSuppression: !!a.filters.noise, echoCancellation: !!a.filters.echo, autoGainControl: false, channelCount: 2 } });
-    } catch (e) { a.error = e.message; return; }
+    } catch (e) { a.error = e.message; a.activeLabel = ''; return; }
+    a.error = ''; { const t = st.getAudioTracks()[0]; a.activeLabel = a.kind === 'desktop' && !a.deviceId ? 'All PC sound (what you hear)' : (t && t.label) || ''; }
     const n = { st, src: AC.createMediaStreamSource(st) };
     n.gainIn = AC.createGain(); n.low = AC.createBiquadFilter(); n.mid = AC.createBiquadFilter(); n.high = AC.createBiquadFilter();
     n.low.type = 'lowshelf'; n.low.frequency.value = 200; n.mid.type = 'peaking'; n.mid.frequency.value = 1500; n.mid.Q.value = 0.8; n.high.type = 'highshelf'; n.high.frequency.value = 5000;
