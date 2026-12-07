@@ -4,7 +4,7 @@
   const api = window.reelix, $ = (q, r = document) => r.querySelector(q);
   const S = () => window.__reelixSettings(), save = () => window.__reelixSave(), toast = (t, k, ms) => window.__reelixToast(t, k, ms);
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const B = () => { const s = S(); s.booster = s.booster || {}; s.booster.closeApps = s.booster.closeApps || []; s.booster.games = s.booster.games || []; return s.booster; };
+  const B = () => { const s = S() || { booster: {} }; s.booster = s.booster || {}; s.booster.closeApps = s.booster.closeApps || []; s.booster.games = s.booster.games || []; return s.booster; };
   const page = () => $('section[data-page="booster"]');
   let on = false, busy = false, since = 0, info = null, loadT = 0, tickT = 0;
   // apps that usually run in the background and are safe to close for a game
@@ -170,7 +170,7 @@
     const g = { id: 'g' + Date.now().toString(36), name: r.name, path: r.path };
     l.games.push(g); if (!l.active) l.active = g.id; save(); paintLaunch();
   };
-  paintLaunch();
+  (function wait() { const s = window.__reelixSettings && window.__reelixSettings(); if (s && s.general) paintLaunch(); else setTimeout(wait, 150); })();   // settings load a moment after start
   $('#bstGameAdd').onchange = () => { const n = $('#bstGameAdd').value; if (!n) return; const b = B(); if (!b.games.some((x) => x.toLowerCase() === n.toLowerCase())) b.games.push(n); save(); $('#bstGameAdd').value = ''; paintGames(); };
   $('#bstRefresh').onclick = loadInfo;
 

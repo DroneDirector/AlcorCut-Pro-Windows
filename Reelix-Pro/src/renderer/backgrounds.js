@@ -176,7 +176,7 @@
     requestAnimationFrame(frame);
     if (document.hidden || !step) return;
     const dt = Math.min(64, last ? t - last : 16); last = t;
-    const s = (window.__reelixSettings && window.__reelixSettings().general) || {};
+    const all = window.__reelixSettings && window.__reelixSettings(), s = (all && all.general) || {};
     ctx.speed = (s.bgSpeed || 1) * (document.body.classList.contains('recording') ? 3 : 1);
     x.clearRect(0, 0, ctx.W, ctx.H);
     x.globalAlpha = Math.max(0.2, Math.min(1, s.bgStrength == null ? 1 : s.bgStrength));

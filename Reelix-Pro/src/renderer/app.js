@@ -1516,22 +1516,24 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.cla
 (function () {
   const BG = window.ReelixBackgrounds; if (!BG) return;
   const box = $('#bgPicker'); let stops = [];
-  const cur = () => S.general.background || 'dots';
+  const cur = () => (S && S.general && S.general.background) || 'dots';
   function paint() {
     stops.forEach((f) => f()); stops = [];
     box.innerHTML = BG.list().map((b) => `<button class="bg-tile ${b.id === cur() ? 'on' : ''}" data-bg="${b.id}" title="${b.name}"><canvas width="160" height="90"></canvas><span>${b.name}</span></button>`).join('');
     box.querySelectorAll('.bg-tile').forEach((t) => {
       stops.push(BG.preview(t.querySelector('canvas'), t.dataset.bg));
-      t.onclick = () => { S.general.background = t.dataset.bg; save(); BG.set(t.dataset.bg); box.querySelectorAll('.bg-tile').forEach((x) => x.classList.toggle('on', x === t)); };
+      t.onclick = () => { if (!S) return; S.general.background = t.dataset.bg; save(); BG.set(t.dataset.bg); box.querySelectorAll('.bg-tile').forEach((x) => x.classList.toggle('on', x === t)); };
     });
   }
-  BG.set(cur());
+  // settings load a moment after start: apply the saved background as soon as they are there
+  (function wait() { if (S && S.general) BG.set(cur()); else setTimeout(wait, 100); })();
   // previews only run while the Settings page is open
   const pg = $('section[data-page="general"]');
+  if (pg.classList.contains('active')) paint();
   new MutationObserver(() => { if (pg.classList.contains('active')) { if (!stops.length) paint(); } else { stops.forEach((f) => f()); stops = []; } }).observe(pg, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('reelix-settings-replaced', () => BG.set(cur()));
 })();
 
 // ---------- changes made from the in-game overlay ----------
-api.on('settings-patch', (d) => { if (!d || !d.path) return; set(d.path, d.value); bindAll(); save(); });
+api.on('settings-patch', (d) => { if (!d || !d.path || !S) return; set(d.path, d.value); bindAll(); save(); });
 api.on('go-page', (p) => { if (p) go(p); });
