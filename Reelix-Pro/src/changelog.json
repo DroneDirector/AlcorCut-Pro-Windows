@@ -1,6 +1,26 @@
 {
  "versions": [
   {
+   "version": "3.7.5",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Window recording works for every app, including browsers, games and Reelix itself (no more black video).",
+     "da": "Vinduesoptagelse virker for alle apps, også browsere, spil og Reelix selv (ikke længere sort video).",
+     "de": "Die Fensteraufnahme funktioniert mit jeder App, auch mit Browsern, Spielen und Reelix selbst (kein schwarzes Video mehr).",
+     "es": "La grabación de ventana funciona con cualquier app, también navegadores, juegos y el propio Reelix (se acabó el vídeo negro).",
+     "fr": "L'enregistrement de fenêtre fonctionne avec toutes les applis, y compris navigateurs, jeux et Reelix lui-même (fini la vidéo noire)."
+    },
+    {
+     "en": "Recording Reelix's own window keeps it open instead of minimising it.",
+     "da": "Når Reelix optager sit eget vindue, forbliver det åbent i stedet for at blive minimeret.",
+     "de": "Nimmt Reelix sein eigenes Fenster auf, bleibt es offen, statt sich zu minimieren.",
+     "es": "Al grabar la propia ventana de Reelix, se queda abierta en lugar de minimizarse.",
+     "fr": "Quand Reelix enregistre sa propre fenêtre, elle reste ouverte au lieu d'être réduite."
+    }
+   ]
+  },
+  {
    "version": "3.7.4",
    "date": "2026-12-07",
    "notes": [

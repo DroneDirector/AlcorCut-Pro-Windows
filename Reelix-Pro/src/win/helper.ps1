@@ -16,6 +16,12 @@ public static class RxWin {
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, int dx, int dy, int data, UIntPtr extra);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+  [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 }
 "@
 [RxWin]::SetProcessDPIAware() | Out-Null
@@ -96,6 +102,21 @@ while ($true) {
         $root = $procs | Where-Object { $ids -notcontains $_.ParentProcessId } | Select-Object -First 1
         if (-not $root) { $root = $procs | Select-Object -First 1 }
         $data = @{ pid = if ($root) { [int]$root.ProcessId } else { 0 } }
+      }
+      'winrect' {
+        # the on-screen rectangle (physical pixels, without the shadow) of the window with this title
+        $t = [string]$req.title
+        $p = Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -eq $t } | Select-Object -First 1
+        if (-not $p) { $p = Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like "*$t*" } | Select-Object -First 1 }
+        if (-not $p) { $data = @{ found = $false } }
+        else {
+          $h = $p.MainWindowHandle
+          if ([RxWin]::IsIconic($h)) { [RxWin]::ShowWindow($h, 9) | Out-Null; Start-Sleep -Milliseconds 350 }
+          if ($req.front) { [RxWin]::SetForegroundWindow($h) | Out-Null; Start-Sleep -Milliseconds 200 }
+          $r = New-Object RxWin+RECT
+          if ([RxWin]::DwmGetWindowAttribute($h, 9, [ref]$r, 16) -ne 0) { [RxWin]::GetWindowRect($h, [ref]$r) | Out-Null }
+          $data = @{ found = $true; x = $r.Left; y = $r.Top; w = $r.Right - $r.Left; h = $r.Bottom - $r.Top; process = $p.ProcessName }
+        }
       }
       'gpu' {
         $smp = (Get-Counter '\GPU Engine(*)\Utilization Percentage' -ErrorAction SilentlyContinue).CounterSamples

@@ -1403,5 +1403,6 @@
 "Scroll right": "Rul til højre",
 "Shutter sound (screenshots)": "Lukkerlyd (skærmbilleder)",
 "Record sound (start and stop)": "Optagelyd (start og stop)",
-"Click a sound to hear it and choose it": "Klik på en lyd for at høre og vælge den"
+"Click a sound to hear it and choose it": "Klik på en lyd for at høre og vælge den",
+"Window recording records the window's place on the screen, so keep it in front and don't move it while recording. Reelix brings it forward when you start. You can also record Reelix itself; it then stays open instead of minimising.": "Vinduesoptagelse optager vinduets plads på skærmen, så hold det forrest og flyt det ikke under optagelsen. Reelix henter det frem, når du starter. Du kan også optage Reelix selv; så forbliver det åbent i stedet for at blive minimeret."
 });

@@ -170,6 +170,29 @@ function geoFor(region, displayOverride) {
   return g;
 }
 
+// Window recording: capture the window's area of the screen (works for every app, also GPU-drawn ones like
+// browsers, games and Reelix itself, which the old window-title capture showed as black).
+let recordingSelf = false;
+function isOwnWindowTitle(t) { return !!(win && t && (t === win.getTitle() || /^Reelix Pro\b/.test(t))); }
+async function windowGeo(title) {
+  let rect = null;
+  if (isOwnWindowTitle(title)) {
+    if (win.isMinimized()) win.restore(); if (!win.isVisible()) win.show();
+    const b = win.getBounds(); rect = process.platform === 'win32' ? screen.dipToScreenRect(win, b) : b;
+  } else {
+    const r = await winHelper.winRect(title, true);
+    if (!r || !r.found || r.w < 16 || r.h < 16) return null;
+    rect = { x: r.x, y: r.y, width: r.w, height: r.h };
+  }
+  const all = screen.getAllDisplays(), cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2;
+  let idx = 0, phys = null;
+  all.forEach((d, i) => { const p = process.platform === 'win32' ? screen.dipToScreenRect(null, d.bounds) : d.bounds; if (cx >= p.x && cx < p.x + p.width && cy >= p.y && cy < p.y + p.height) { idx = i; phys = p; } });
+  if (!phys) { const d = all[0]; phys = process.platform === 'win32' ? screen.dipToScreenRect(null, d.bounds) : d.bounds; idx = 0; }
+  const relX = Math.max(0, rect.x - phys.x), relY = Math.max(0, rect.y - phys.y);
+  const w = engine.even(Math.min(rect.width - Math.max(0, phys.x - rect.x), phys.width - relX)), h = engine.even(Math.min(rect.height - Math.max(0, phys.y - rect.y), phys.height - relY));
+  return { displayIndex: idx, physX: phys.x + relX, physY: phys.y + relY, physW: w, physH: h, relX, relY, windowArea: title };
+}
+
 // ---------------- windows ----------------
 function createMain() {
   // Fit the window to the screen's work area, so it never opens larger than the screen at 125-200% scaling.
@@ -323,7 +346,14 @@ async function startRecording(region) {
   if (!activated()) { needActivation(); return; }
   if (region === true) { region = await selectRegion(); if (!region) return; }
   forceDisplay = !!(region && region.full); if (forceDisplay) region = null;
-  const geo = geoFor(region || null);
+  let geo = null;
+  if (!region && !forceDisplay && settings.video.target === 'window' && settings.video.windowTitle) {
+    recordingSelf = isOwnWindowTitle(settings.video.windowTitle);
+    geo = await windowGeo(settings.video.windowTitle);
+    if (!geo) { send('toast', { kind: 'error', text: `The window "${settings.video.windowTitle}" was not found. Open it, or pick it again under Capture → Video → Source.` }); recordingSelf = false; forceDisplay = false; return; }
+    if (recordingSelf) win.setContentProtection(false);   // Reelix records itself: let its own window be seen
+  }
+  geo = geo || geoFor(region || null);
   if (settings.video.countdownEnabled) await countdown(settings.video.countdown || 3);
   await stopReplay();
   recorder = new engine.Recorder({ geo, settings: JSON.parse(JSON.stringify(settings)), dir: outDir('video'), onLog: (l) => send('log', l) });
@@ -345,7 +375,8 @@ async function startRecording(region) {
   if (settings.video.splitMinutes > 0 || settings.video.splitGB > 0) splitTimer = setInterval(checkSplit, 2000);
   if (settings.video.showHud || settings.perf.enabled) createHud();
   // let the start effect play, then get out of the way (the window is hidden from recordings anyway)
-  if (settings.general.minimizeOnRecord && win && win.isVisible()) setTimeout(() => { if (recorder && win.isVisible()) win.minimize(); }, 1100);
+  // never minimise when Reelix is recording its own window
+  if (settings.general.minimizeOnRecord && !recordingSelf && win && win.isVisible()) setTimeout(() => { if (recorder && win.isVisible()) win.minimize(); }, 1100);
   clearTimeout(autoStopTimer);
   if (settings.video.maxMinutes > 0) autoStopTimer = setInterval(() => { if (recorder && elapsed() >= settings.video.maxMinutes * 60000) { clearInterval(autoStopTimer); stopRecording(); } }, 1000);
   updateTray();
@@ -362,6 +393,7 @@ async function stopRecording() {
   const r = recorder;
   send('rec-state', { state: 'finishing' });
   if (hud) hud.close();
+  if (recordingSelf) { recordingSelf = false; applyContentProtection(); }
   clearInterval(splitTimer); stopPerf();
   const clicks = features.takeClicks();
   features.stopOverlay();

@@ -1403,5 +1403,6 @@
 "Scroll right": "Desplazar a la derecha",
 "Shutter sound (screenshots)": "Sonido de obturador (capturas)",
 "Record sound (start and stop)": "Sonido de grabación (inicio y fin)",
-"Click a sound to hear it and choose it": "Haz clic en un sonido para oírlo y elegirlo"
+"Click a sound to hear it and choose it": "Haz clic en un sonido para oírlo y elegirlo",
+"Window recording records the window's place on the screen, so keep it in front and don't move it while recording. Reelix brings it forward when you start. You can also record Reelix itself; it then stays open instead of minimising.": "La grabación de ventana graba el lugar que ocupa la ventana en la pantalla, así que mantenla delante y no la muevas mientras grabas. Reelix la trae al frente al empezar. También puedes grabar Reelix; entonces se queda abierto en vez de minimizarse."
 });
