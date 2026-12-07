@@ -32,20 +32,20 @@ function historyFor(file) { loadHistory(); return history[file] || null; }
 
 // ============ overlay: clicks, keys, spotlight (visible IN recordings) ============
 let overlay = null, unsub = null, clickLog = [], captureRect = null;
-function overlayNeeded() { const v = S().video; return v.showClicks || v.showKeys || v.spotlight || v.autoZoom; }
+function overlayNeeded() { const v = S().video; return v.showClicks || v.showKeys || v.spotlight || v.cursorHalo || v.autoZoom; }
 function startOverlay(displayIndex, rectDip) {
   stopOverlay();
   const v = S().video;
   captureRect = rectDip; clickLog = [];
   if (!overlayNeeded() || !input.available()) return;
   const d = screen.getAllDisplays()[Math.min(displayIndex || 0, screen.getAllDisplays().length - 1)];
-  if (v.showClicks || v.showKeys || v.spotlight) {
+  if (v.showClicks || v.showKeys || v.spotlight || v.cursorHalo) {
     overlay = new BrowserWindow({ ...d.bounds, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false, resizable: false,
       hasShadow: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false } });
     overlay.setIgnoreMouseEvents(true);
     overlay.setAlwaysOnTop(true, 'screen-saver');
     overlay.loadFile(R('overlay.html'));
-    overlay.once('ready-to-show', () => { overlay.showInactive(); overlay.webContents.send('overlay', { type: 'opts', opts: { clicks: !!v.showClicks, keys: !!v.showKeys, spotlight: !!v.spotlight, spotSize: v.spotSize || 170 } }); });
+    overlay.once('ready-to-show', () => { overlay.showInactive(); overlay.webContents.send('overlay', { type: 'opts', opts: { clicks: !!v.showClicks, keys: !!v.showKeys, spotlight: !!v.spotlight, spotSize: v.spotSize || 170, halo: !!v.cursorHalo, haloSize: v.haloSize || 26, haloColor: v.haloColor || '' } }); });
     overlay.on('closed', () => { overlay = null; });
   }
   const ob = d.bounds;

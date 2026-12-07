@@ -6,7 +6,7 @@
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const getS = () => window.__reelixSettings();
   const saveS = () => window.__reelixSave();
-  let started = false, meterTimer = 0, liveT0 = 0;
+  let started = false, meterTimer = 0, liveT0 = 0, liveOuts = [];
   const PLAT = { youtube: 'YouTube', twitch: 'Twitch', facebook: 'Facebook', custom: 'Custom server' };
   const KEYHELP = {
     youtube: 'YouTube Studio → Create → Go live → Stream → copy "Stream key".',
@@ -244,7 +244,7 @@
     const box = $('#props'), l = ST.selected && ST.layer(ST.selected);
     if (!l) { box.innerHTML = '<div class="s">Select a source to change it.</div>'; return; }
     if (onlyNumbers) { for (const k of ['x', 'y', 'w', 'h']) { const i = $(`[data-k="${k}"]`, box); if (i && document.activeElement !== i) i.value = l[k]; } return; }
-    const f = l.filters, c = f.color, k = f.chroma;
+    const f = l.filters, c = f.color, k = f.chroma; if (!f.bg) f.bg = { mode: 'off', blur: 14 }; const bgf = f.bg;
     const num = (key, label, v) => `<label class="field sm">${label}<input type="number" data-k="${key}" value="${v}"></label>`;
     const rng = (path, label, min, max, step, v) => `<label class="field wide">${label}<input type="range" class="slider" data-p="${path}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
     let typeBox = '';
@@ -302,13 +302,20 @@
           <button class="btn ghost small" id="gsAuto" title="Detects your backdrop colour from the edges of the picture">Auto-detect</button><button class="btn ghost small" id="gsPick" title="Then click on the backdrop in the preview">Pick from preview</button></div>
         ${rng('filters.chroma.sim', 'Similarity', 0.05, 1, 0.01, k.sim)}${rng('filters.chroma.smooth', 'Smoothness', 0.01, 0.5, 0.01, k.smooth)}${rng('filters.chroma.spill', 'Spill reduction', 0, 1, 0.01, k.spill)}
         <div class="row gap"><button class="btn ghost small" id="gsBg">Add a background behind it…</button></div>
-        <p class="hint">Even light on the backdrop and no green clothing give the cleanest result. Raise Similarity if bits of green remain, lower it if parts of you disappear.</p></details>` : ''}`;
+        <p class="hint">Even light on the backdrop and no green clothing give the cleanest result. Raise Similarity if bits of green remain, lower it if parts of you disappear.</p></details>` : ''}
+      ${l.type === 'camera' ? `<details class="gs" ${bgf.mode !== 'off' ? 'open' : ''}><summary class="sub-h">Background (no green screen)</summary>
+        <div class="row gap"><label class="field">Background<select data-p="filters.bg.mode"><option value="off">Keep as is</option><option value="blur">Blur it</option><option value="remove">Remove it</option></select></label></div>
+        ${rng('filters.bg.blur', 'Blur strength', 4, 40, 1, bgf.blur || 14)}
+        <div class="row gap"><button class="btn ghost small" id="segBg">Add a background behind me…</button></div>
+        <p class="hint">Finds you in the picture automatically. "Remove it" lets the layers underneath show through. Works best with you clearly in front of the camera.</p></details>` : ''}`;
     $$('select[data-p]', box).forEach((s) => (s.value = get(l, s.dataset.p)));
     const set = (p, v) => { const ks = p.split('.'); let o = l; ks.slice(0, -1).forEach((x) => (o = o[x])); o[ks.at(-1)] = v; ST.save(); if (p === 'name') renderLayers(); };
     $$('[data-k]', box).forEach((i) => (i.oninput = () => { l[i.dataset.k] = +i.value || 0; ST.save(); }));
     $$('[data-p]', box).forEach((i) => (i.oninput = () => { let v = i.type === 'range' || i.type === 'number' ? +i.value : i.value; if (i.dataset.p === 'src.bg' && !$('[data-c="src.bgOn"]', box).checked) return; set(i.dataset.p, v); }));
     $$('[data-c]', box).forEach((i) => (i.onchange = () => { if (i.dataset.c === 'src.bgOn') set('src.bg', i.checked ? $('[data-p="src.bg"]', box).value : ''); else set(i.dataset.c, i.checked); }));
     $$('[data-fit]', box).forEach((b) => (b.onclick = () => { ST.fit(l.id, b.dataset.fit); renderProps(); }));
+    const sb = $('#segBg', box); if (sb) sb.onclick = async () => { const p = await api.pickMedia('background'); if (!p) return; if (l.filters.bg.mode !== 'remove') set('filters.bg.mode', 'remove');
+      const vid = /\.(mp4|webm|mov)$/i.test(p); const bg = ST.addLayerBelow(l.id, vid ? 'media' : 'image', { name: 'Background · ' + p.split(/[\\/]/).pop(), src: { path: p, loop: true, audio: false } }); setTimeout(() => ST.fit(bg.id, 'fill'), 600); renderLayers(); renderProps(); };
     const fl = $('[data-flip]', box); if (fl) fl.onclick = () => { l.flipH = !l.flipH; ST.save(); };
     $$('[data-key]', box).forEach((b) => (b.onclick = () => { set('filters.chroma.color', b.dataset.key); renderProps(); }));
     const ro = $('#pReopen'); if (ro) ro.onclick = () => ST.reopen(l.id);
@@ -356,7 +363,7 @@
         <input type="range" class="slider" min="0" max="2" step="0.01" value="${a.vol}" data-a="vol">
         <div class="ch-fx" hidden>
           <div class="toggles"><label class="tg"><input type="checkbox" data-f="noise" ${f.noise ? 'checked' : ''}><i></i>Noise suppression</label><label class="tg"><input type="checkbox" data-f="echo" ${f.echo ? 'checked' : ''}><i></i>Echo cancellation</label>
-          <label class="tg"><input type="checkbox" data-f="gate" ${f.gate ? 'checked' : ''}><i></i>Noise gate</label><label class="tg"><input type="checkbox" data-f="comp" ${f.comp ? 'checked' : ''}><i></i>Compressor</label></div>
+          <label class="tg"><input type="checkbox" data-f="gate" ${f.gate ? 'checked' : ''}><i></i>Noise gate</label><label class="tg"><input type="checkbox" data-f="comp" ${f.comp ? 'checked' : ''}><i></i>Compressor</label><label class="tg"><input type="checkbox" data-f="limit" ${f.limit ? 'checked' : ''}><i></i>Limiter (no clipping)</label></div>
           <div class="row gap"><label class="field sm">Gate at (dB)<input type="number" data-n="gateDb" value="${f.gateDb}"></label><label class="field sm">Gain (dB)<input type="number" data-n="gain" value="${f.gain}"></label><label class="field sm">Sync delay (ms)<input type="number" data-n="delay" value="${f.delay}"></label></div>
           <div class="row gap"><label class="field sm">Bass<input type="range" class="slider" min="-12" max="12" data-eq="low" value="${f.eq.low}"></label><label class="field sm">Mids<input type="range" class="slider" min="-12" max="12" data-eq="mid" value="${f.eq.mid}"></label><label class="field sm">Treble<input type="range" class="slider" min="-12" max="12" data-eq="high" value="${f.eq.high}"></label></div>
         </div>`;
@@ -419,7 +426,7 @@
   }
   $('#goLive').onclick = async () => {
     await ensure();
-    if (ST.live.on) { if (await window.__reelixAsk({ title: 'End the stream?', text: 'Are you sure you want to stop streaming?', ok: 'End stream', danger: true })) { ST.endLive(); paintLive(false); } return; }
+    if (ST.live.on) { if (await window.__reelixAsk({ title: 'End the stream?', text: 'Are you sure you want to stop streaming?', ok: 'End stream', danger: true })) { ST.endLive(); paintLive(false); api.chatStop(); } return; }
     const plan = await api.streamPlan(cfg()); if (plan.error) return window.__reelixToast(plan.error, 'error');
     if (getS().live.connCheck) return openConnCheck(plan);
     start();
@@ -427,7 +434,7 @@
   async function start() {
     const r = await ST.goLive(cfg());
     if (r.error) return window.__reelixToast(r.error, 'error');
-    liveT0 = Date.now(); paintLive(true);
+    liveT0 = Date.now(); liveOuts = r.outputs || []; health.reset(); paintLive(true); api.chatStart();
     window.__reelixToast(`You're live: ${r.outputs.filter((o) => o.id !== 'record').map((o) => `${o.name} ${o.res}@${o.fps} ${(o.kbps / 1000).toFixed(1)} Mbps`).join(' · ')}`, 'ok', 7000);
   }
   function paintLive(on, st) {
@@ -436,12 +443,41 @@
     if (on) $('#goLive').textContent = 'End stream'; else paintDest();
     const t = on ? new Date(Date.now() - liveT0).toISOString().slice(11, 19) : '';
     $('span', el).textContent = on ? `LIVE ${t}` : 'Offline';
-    $('#liveStats').textContent = on && st ? `${st.bitrate} · ${Math.round(st.fps)} fps · ${st.dropped || 0} dropped` : '';
+    $('#liveStats').textContent = ''; health.paint(on, st);
     document.querySelector('.bc').classList.toggle('on', on);
     $('#pvAir').classList.toggle('live', on);
   }
+  // ---- stream health: actual vs planned bitrate and frame rate, dropped frames, encoder speed, PC load ----
+  const health = (() => {
+    const hist = []; let last = null, sysT = 0;
+    const kb = (b) => { const m = String(b || '').match(/([\d.]+)\s*kbits/); return m ? +m[1] : 0; };
+    function reset() { hist.length = 0; last = null; }
+    async function sys() { if (Date.now() - sysT < 2500) return; sysT = Date.now(); const l = await api.sysLoad().catch(() => null); if (!l) return;
+      $('#hCpu').textContent = l.cpu + '%'; $('#hCpu').className = l.cpu >= 92 ? 'bad' : l.cpu >= 75 ? 'warn' : ''; $('#hRam').textContent = l.ram + '%'; $('#hRam').className = l.ram >= 95 ? 'bad' : l.ram >= 85 ? 'warn' : ''; }
+    function paint(on, st) {
+      $('#liveHealth').hidden = !on; if (!on || !st) return;
+      const target = liveOuts.reduce((a, o) => a + (o.kbps || 0), 0), fpsT = liveOuts.length ? Math.max(...liveOuts.map((o) => o.fps || 0)) : 0;
+      const br = kb(st.bitrate), spd = parseFloat(st.speed) || 0, drops = st.dropped || 0, frames = st.frame || 1;
+      const dropPct = (drops / Math.max(1, frames + drops)) * 100;
+      hist.push(br); if (hist.length > 90) hist.shift();
+      $('#hBr').textContent = br ? `${(br / 1000).toFixed(1)} / ${(target / 1000).toFixed(1)} Mbps` : (st.bitrate || '–');
+      $('#hFps').textContent = `${Math.round(st.fps || 0)}${fpsT ? ' / ' + fpsT : ''}`;
+      $('#hDrop').textContent = `${drops} (${dropPct.toFixed(1)}%)`; $('#hDrop').className = dropPct > 2 ? 'bad' : dropPct > 0.3 ? 'warn' : '';
+      $('#hSpd').textContent = spd ? spd.toFixed(2) + '×' : '–'; $('#hSpd').className = spd && spd < 0.95 ? 'bad' : spd && spd < 0.99 ? 'warn' : '';
+      const bad = dropPct > 2 || (spd && spd < 0.95), warn = dropPct > 0.3 || (spd && spd < 0.99) || (fpsT && st.fps < fpsT * 0.9);
+      $('#hRate').textContent = bad ? 'Poor' : warn ? 'Fair' : 'Excellent'; $('#hRate').className = bad ? 'bad' : warn ? 'warn' : 'good';
+      const c = $('#hSpark'), w = c.clientWidth || 240, h = c.clientHeight || 36; if (c.width !== w * 2) { c.width = w * 2; c.height = h * 2; }
+      const x = c.getContext('2d'), mx = Math.max(target, ...hist) * 1.1 || 1, acc = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb') || '31,95,214';
+      x.clearRect(0, 0, c.width, c.height);
+      if (target) { const ty = c.height - (target / mx) * c.height; x.strokeStyle = 'rgba(255,255,255,.25)'; x.setLineDash([6, 6]); x.beginPath(); x.moveTo(0, ty); x.lineTo(c.width, ty); x.stroke(); x.setLineDash([]); }
+      x.beginPath(); hist.forEach((v, i) => { const px = (i / 89) * c.width, py = c.height - (v / mx) * c.height; i ? x.lineTo(px, py) : x.moveTo(px, py); });
+      x.strokeStyle = `rgb(${acc})`; x.lineWidth = 3; x.stroke(); x.lineTo((hist.length - 1) / 89 * c.width, c.height); x.lineTo(0, c.height); x.closePath(); x.fillStyle = `rgba(${acc},.18)`; x.fill();
+      sys();
+    }
+    return { reset, paint };
+  })();
   api.on('stream-stats', (st) => paintLive(true, st));
-  api.on('stream-ended', (d) => { ST.endLive(); paintLive(false); if (d.error) window.__reelixToast('The stream stopped: ' + d.error, 'error', 12000); });
+  api.on('stream-ended', (d) => { ST.endLive(); paintLive(false); api.chatStop(); if (d.error) window.__reelixToast('The stream stopped: ' + d.error, 'error', 12000); });
 
   // ---------- connection check (red → green) ----------
   let lastNet = null;
@@ -527,4 +563,54 @@
   $('#lsCanvas').onchange = (e) => { const [w, h] = e.target.value.split('x').map(Number); const L = getS().live; L.canvas.w = w; L.canvas.h = h; saveS(); paintSettingsPlan(); if (started) ST.applySettings(getS()); };
   document.querySelector('.nav[data-page="general"]').addEventListener('click', () => { fillDevices(); paintSettings(); });
   window.__reelixLiveSettingsChanged = () => { if (started) ST.applySettings(getS()); paintSettingsPlan(); };
+
+  // ---- pinned message ----
+  function paintPin() { const p = getS().live.pinned || {}; $('#pinText').value = p.text || ''; $('#pinPlace').value = p.place || 'bc'; $('#pinShow').textContent = p.show ? 'Unpin' : 'Pin'; $('#pinShow').classList.toggle('glow', !!p.show); }
+  const pinSet = (o) => { const L = getS().live; L.pinned = { ...(L.pinned || {}), ...o }; saveS(); paintPin(); };
+  $('#pinShow').onclick = () => { const p = getS().live.pinned || {}; const text = $('#pinText').value.trim(); pinSet({ text, show: !p.show && !!text }); };
+  $('#pinText').addEventListener('input', () => pinSet({ text: $('#pinText').value.trim() }));
+  $('#pinText').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pinSet({ text: $('#pinText').value.trim(), show: !!$('#pinText').value.trim() }); } });
+  $('#pinPlace').onchange = (e) => pinSet({ place: e.target.value });
+  paintPin();
+
+  // ---- chat commands ----
+  const lastUse = {};
+  function paintCmds() {
+    const C = getS().live.chat, layers = ST.allLayers ? ST.allLayers() : [];
+    $('#chatCmds').innerHTML = (C.commands || []).map((c, i) => `<div class="row gap chat-cmd" data-i="${i}">
+      <label class="field">Command<input data-k="cmd" value="${esc(c.cmd || '')}" placeholder="!socials"></label>
+      <label class="field wide">Show layer<select data-k="layer"><option value="">Choose a layer…</option>${layers.map((l) => `<option value="${l.id}" ${l.id === c.layer ? 'selected' : ''}>${esc(l.name)} · ${esc(l.scene)}</option>`).join('')}</select></label>
+      <label class="field">For<select data-k="seconds">${[5, 10, 15, 30, 60].map((n) => `<option value="${n}" ${+c.seconds === n ? 'selected' : ''}>${n} s</option>`).join('')}</select></label>
+      <button class="btn ghost small danger" data-del>Remove</button></div>`).join('');
+    $$('#chatCmds .chat-cmd').forEach((r) => {
+      const c = C.commands[+r.dataset.i];
+      $$('[data-k]', r).forEach((el) => el.addEventListener('change', () => { c[el.dataset.k] = el.dataset.k === 'seconds' ? +el.value : el.dataset.k === 'cmd' ? el.value.trim().toLowerCase() : el.value; saveS(); }));
+      $('[data-del]', r).onclick = () => { C.commands.splice(+r.dataset.i, 1); saveS(); paintCmds(); };
+    });
+  }
+  $('#chatAdd').onclick = () => { const C = getS().live.chat; (C.commands = C.commands || []).push({ cmd: '!', layer: '', seconds: 10 }); saveS(); paintCmds(); };
+  document.querySelector('.nav[data-page="general"]').addEventListener('click', paintCmds);
+  api.on('chat-msg', (m) => {
+    const C = getS().live.chat; if (!C.enabled) return;
+    const word = String(m.text || '').trim().split(/\s+/)[0].toLowerCase(); if (!word.startsWith('!')) return;
+    const c = (C.commands || []).find((x) => x.cmd && x.cmd.toLowerCase() === word && x.layer); if (!c) return;
+    if (Date.now() - (lastUse[word] || 0) < (C.cooldown || 20) * 1000) return;
+    lastUse[word] = Date.now(); ST.flashLayer(c.layer, c.seconds);
+  });
+  const chatSt = {};
+  api.on('chat-state', (d) => {
+    chatSt[d.platform] = d;
+    $('#chatState').textContent = Object.values(chatSt).filter((x) => x.state !== 'off').map((x) => `${x.platform === 'twitch' ? 'Twitch' : 'YouTube'} chat: ${x.state === 'on' ? 'listening' : x.state === 'retry' ? 'reconnecting…' : x.detail || x.state}`).join(' · ');
+  });
+
+  // ---- stinger transition ----
+  function paintStinger() {
+    const st = getS().live.stinger || {}; $('#stingerFile').value = st.file ? st.file.split(/[\\/]/).pop() : ''; $('#stingerCut').value = String(st.cut || 500);
+    $('#stingerClear').hidden = !st.file;
+  }
+  $('#stingerPick').onclick = async () => { const p = await api.pickMedia('stinger'); if (!p) return; const L = getS().live; L.stinger = { ...(L.stinger || {}), file: p }; if (L.transition !== 'stinger') L.transition = 'stinger'; saveS(); paintStinger(); window.__reelixBind && window.__reelixBind(); };
+  $('#stingerClear').onclick = () => { const L = getS().live; L.stinger = { ...(L.stinger || {}), file: '' }; if (L.transition === 'stinger') L.transition = 'fade'; saveS(); paintStinger(); window.__reelixBind && window.__reelixBind(); };
+  $('#stingerCut').onchange = (e) => { const L = getS().live; L.stinger = { ...(L.stinger || {}), cut: +e.target.value }; saveS(); };
+  document.querySelector('.nav[data-page="general"]').addEventListener('click', paintStinger);
+  paintStinger();
 })();

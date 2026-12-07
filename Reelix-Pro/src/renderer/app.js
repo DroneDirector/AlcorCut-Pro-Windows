@@ -163,6 +163,7 @@ function buildEncoders() {
 function buildDisplays() {
   $('#displaySel').innerHTML = INIT.displays.map((d) => `<option value="${d.index}">${d.label} · ${d.w}×${d.h}</option>`).join('');
   $('#displaySel').value = S.video.display;
+  $('#monDisplay').innerHTML = $('#displaySel').innerHTML; $('#monDisplay').value = String((S.live.monitor && S.live.monitor.display) || 0);
 }
 async function loadWindows() {
   const list = await api.listWindows();
@@ -509,7 +510,8 @@ function renderGallery() {
   const g = $('#gallery'); g.innerHTML = '';
   const list = galItems();
   const v = LIB.view;
-  $('#galTitle').textContent = v === 'all' ? `All captures · ${list.length}` : v === 'fav' ? `Favourites · ${list.length}` : `${LIB.pathOf(v)} · ${list.length}`;
+  const smartName = { today: 'Today', week: 'Last 7 days', month: 'Last 30 days', videos: 'Videos only', images: 'Screenshots only', big: 'Large files', loose: 'Not in an album', untagged: 'Without tags' };
+  $('#galTitle').textContent = v === 'all' ? `All captures · ${list.length}` : v === 'fav' ? `Favourites · ${list.length}` : v.startsWith('smart:') ? `${smartName[v.slice(6)] || ''} · ${list.length}` : v.startsWith('tag:') ? `#${v.slice(4)} · ${list.length}` : `${LIB.pathOf(v)} · ${list.length}`;
   if (!list.length) g.innerHTML = `<div class="empty">${$('#galSearch').value ? 'Nothing matches your search.' : 'No captures here yet.'}</div>`;
   list.forEach((f, i) => g.append(thumbEl(f, i, true)));
   renderSelBar();
@@ -539,9 +541,9 @@ function toggleSel(f, range) {
 function renderSelBar() {
   let bar = $('#selBar');
   if (!bar) { bar = document.createElement('div'); bar.id = 'selBar'; bar.className = 'sel-bar'; $('.gal-main').insertBefore(bar, $('#gallery')); }
-  const n = LIB.sel.size, inAlbum = !['all', 'fav'].includes(LIB.view);
+  const n = LIB.sel.size, inAlbum = !['all', 'fav'].includes(LIB.view) && !/^(smart|tag):/.test(LIB.view), inTag = LIB.view.startsWith('tag:');
   bar.innerHTML = `<button class="btn ghost small" data-s="mode">${n ? `${n} selected` : 'Select'}</button><button class="btn ghost small" data-s="all">Select all</button>`
-    + (n ? `<button class="btn ghost small" data-s="none">Clear</button><button class="btn ghost small" data-s="fav">★ Favourite</button><button class="btn ghost small" data-s="move">Move to album…</button><button class="btn ghost small" data-s="copy">Copy to album…</button>`
+    + (n ? `<button class="btn ghost small" data-s="none">Clear</button><button class="btn ghost small" data-s="fav">★ Favourite</button><button class="btn ghost small" data-s="move">Move to album…</button><button class="btn ghost small" data-s="copy">Copy to album…</button><button class="btn ghost small" data-s="tag"># Tag…</button>` + (inTag ? `<button class="btn ghost small" data-s="untag">Remove this tag</button>` : '')
       + (inAlbum ? `<button class="btn ghost small" data-s="out">Remove from this album</button>` : '') + `<button class="btn ghost small danger" data-s="del">Delete…</button>` : '');
   $$('button', bar).forEach((b) => (b.onclick = () => selAction(b.dataset.s)));
 }
@@ -554,6 +556,14 @@ async function selAction(a) {
   if (a === 'move' || a === 'copy') return pickAlbum(files, a);
   if (a === 'out') { LIB.removeFrom(LIB.view, files); LIB.sel.clear(); toast(`Removed ${files.length} from the album (the files are kept)`, 'ok'); return renderGallery(); }
   if (a === 'del') return deleteFiles(files);
+  if (a === 'tag') return tagFiles(files);
+  if (a === 'untag') { LIB.removeTag(files, LIB.view.slice(4)); LIB.sel.clear(); return renderGallery(); }
+}
+async function tagFiles(files) {
+  const have = LIB.allTags().map(([t]) => t);
+  const t = await ask({ title: files.length === 1 ? 'Add a tag' : `Tag ${files.length} captures`, text: have.length ? `Type a new tag or one you already use: ${have.slice(0, 12).join(', ')}` : 'For example: client, tutorial, bug report', input: '', ok: 'Add tag' });
+  if (!t || typeof t !== 'string') return;
+  LIB.addTag(files, t); toast(`Tagged ${files.length === 1 ? '1 capture' : files.length + ' captures'} #${t.trim().replace(/^#/, '')}`, 'ok'); renderGallery();
 }
 async function deleteFiles(files) {
   const n = files.length;
@@ -573,7 +583,11 @@ async function deleteFiles(files) {
 }
 function renderTree() {
   const box = $('#albumTree'); box.innerHTML = '';
-  $$('.gal-side > .gal-node').forEach((b) => b.classList.toggle('on', b.dataset.view === LIB.view));
+  $$('.gal-side > .gal-node, #smartTree .gal-node').forEach((b) => b.classList.toggle('on', b.dataset.view === LIB.view));
+  const tt = $('#tagTree'); tt.innerHTML = '';
+  const tags = LIB.allTags(recent);
+  if (!tags.length) tt.innerHTML = `<div class="s gal-empty">Select captures and choose “# Tag…”</div>`;
+  for (const [t, n] of tags) { const b = document.createElement('button'); b.className = 'gal-node' + (LIB.view === 'tag:' + t ? ' on' : ''); b.innerHTML = `#${esc(t)} <em>${n}</em>`; b.onclick = () => { LIB.view = 'tag:' + t; renderGallery(); }; tt.append(b); }
   const add = (parent, depth) => LIB.children(parent).forEach((a) => {
     const row = document.createElement('div'); row.className = 'gal-node album' + (LIB.view === a.id ? ' on' : ''); row.style.paddingLeft = 10 + depth * 16 + 'px';
     row.innerHTML = `<span class="nm">${depth ? '└ ' : ''}${esc(a.name)}</span><span class="ct">${a.files.length}</span><span class="ops"><button title="Add sub-album">＋</button><button title="Rename">✎</button><button title="Delete album">✕</button></span>`;
@@ -590,7 +604,7 @@ function renderTree() {
   add(null, 0);
   if (!LIB.albums.length) box.innerHTML = '<div class="s" style="padding:6px 10px">No albums yet. Drag captures onto an album to add them.</div>';
 }
-$$('.gal-side > .gal-node').forEach((b) => (b.onclick = () => { LIB.view = b.dataset.view; renderGallery(); }));
+$$('.gal-side > .gal-node, #smartTree .gal-node').forEach((b) => (b.onclick = () => { LIB.view = b.dataset.view; renderGallery(); }));
 $('#newAlbum').onclick = async () => { const n = await ask({ title: 'New album', input: '' }); if (n) { LIB.create(n, null); renderGallery(); } };
 $('#galSearch').addEventListener('input', () => renderGallery());
 $('#galSort').addEventListener('change', () => renderGallery());
@@ -661,16 +675,22 @@ function openViewer(f) {
       LIB.fileRenamed(f.file, r.file); toast('Renamed', 'ok'); closeModals(); loadRecent();
     }],
     ['Share', () => openShare(f)],
+    [LIB.tagsOf(f.file).length ? '# ' + LIB.tagsOf(f.file).join(' #') : '# Tag…', async () => { await tagFiles([f.file]); openViewer(f); }],
     ['Open', () => api.openPath(f.file)], ['Show in folder', () => api.showInFolder(f.file)],
     ['To cloud folder', async () => { const r = await api.cloud(f.file); toast(r.error || 'Copied to your cloud folder', r.error ? 'error' : 'ok'); }],
   ];
   if (f.type === 'image') acts.push(['Pin on top', () => api.pin(f.file)]);
   if (f.type === 'image') acts.push(['Copy text', async () => { toast('Reading text…'); const t = await api.ocrFile(f.file); if (t && t.error) return toast(t.error, 'error'); showOcr(String(t || '')); }]);
+  if (f.type === 'image' && f.ext === 'gif') acts.push(['Copy GIF', async () => toast((await api.copyAsFile(f.file)) ? 'GIF copied, paste it anywhere' : 'Copy failed', 'ok')]);
   if (f.type === 'image' && ['png', 'jpg', 'jpeg'].includes(f.ext)) acts.push(['Copy', async () => toast((await api.copyImage(f.file)) ? 'Copied to clipboard' : 'Copy failed', 'ok')]);
   if (f.type === 'image' && previewable) acts.push(['✎ Annotate', () => openEditor(f)]);
   if (f.type === 'video') {
     acts.push(['✂ Trim', () => setupTrim(f)]);
     acts.push(['GIF', async () => { toast('Making GIF…'); const v = $('#vMedia video'); const r = await api.gif(f.file, { start: v ? v.currentTime : 0, duration: 10 }); if (r && r.error) toast(r.error, 'error'); }]);
+    acts.push(['Copy as GIF', async () => { toast('Making GIF…'); const v = $('#vMedia video'); const r = await api.gif(f.file, { start: v ? v.currentTime : 0, duration: 10 });
+      if (r && r.error) return toast(r.error, 'error'); toast((await api.copyAsFile(r)) ? 'GIF copied, paste it anywhere' : 'GIF saved, but copying failed', 'ok'); }]);
+    acts.push(['Remove pauses', async () => { const r = await api.silenceCut(f.file); if (r && r.error) return toast(r.error, 'error');
+      toast(r && r.removed > 0 ? `Saved a tighter copy (${Math.round(r.removed)} s shorter)` : 'No long pauses found', 'ok'); }]);
   }
   if (window.__reelixViewerActs) window.__reelixViewerActs(f, acts);
   acts.push(['Delete', async () => { closeModals(); await deleteFiles([f.file]); }]);
@@ -719,6 +739,25 @@ function drawOp(x, o, src) {
     const rx = Math.min(a.x, b.x), ry = Math.min(a.y, b.y), rw = Math.abs(b.x - a.x), rh = Math.abs(b.y - a.y), px = Math.max(6, Math.round(Math.min(rw, rh) / 12));
     if (rw > 2 && rh > 2) { const t = document.createElement('canvas'); t.width = Math.max(1, rw / px); t.height = Math.max(1, rh / px);
       t.getContext('2d').drawImage(src, rx, ry, rw, rh, 0, 0, t.width, t.height); x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, t.width, t.height, rx, ry, rw, rh); }
+  } else if (o.t === 'step') {
+    const n = ED.ops.filter((q) => q.t === 'step').indexOf(o) + 1 || ED.ops.filter((q) => q.t === 'step').length + 1, r = Math.max(16, o.size * 3.2);
+    x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = r / 3; x.beginPath(); x.arc(a.x, a.y, r, 0, 6.29); x.fill();
+    x.shadowBlur = 0; x.lineWidth = Math.max(2, r / 8); x.strokeStyle = '#fff'; x.stroke();
+    x.fillStyle = '#fff'; x.font = `700 ${Math.round(r * 1.15)}px "Segoe UI",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), a.x, a.y + r * 0.05);
+  } else if (o.t === 'spot') {
+    const rx = Math.min(a.x, b.x), ry = Math.min(a.y, b.y), rw = Math.abs(b.x - a.x), rh = Math.abs(b.y - a.y);
+    if (rw > 2 && rh > 2) { x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.rect(0, 0, src.width, src.height); x.roundRect(rx, ry, rw, rh, Math.min(18, rw / 6, rh / 6)); x.fill('evenodd');
+      x.strokeStyle = o.color; x.lineWidth = Math.max(2, o.size / 2); x.beginPath(); x.roundRect(rx, ry, rw, rh, Math.min(18, rw / 6, rh / 6)); x.stroke(); }
+  } else if (o.t === 'mag') {
+    const R = Math.max(60, Math.min(src.width, src.height) * 0.12), z = 2.2, sr = R / z;
+    const t = document.createElement('canvas'); t.width = t.height = Math.ceil(sr * 2); t.getContext('2d').drawImage(ED.img, a.x - sr, a.y - sr, sr * 2, sr * 2, 0, 0, sr * 2, sr * 2);
+    x.lineWidth = Math.max(2, o.size / 2);
+    x.beginPath(); x.arc(a.x, a.y, sr, 0, 6.29); x.stroke();
+    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
+    if (d > sr + R) { x.beginPath(); x.moveTo(a.x + ux * sr, a.y + uy * sr); x.lineTo(b.x - ux * R, b.y - uy * R); x.stroke(); }
+    x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 18; x.beginPath(); x.arc(b.x, b.y, R, 0, 6.29); x.fill(); x.restore();
+    x.save(); x.beginPath(); x.arc(b.x, b.y, R, 0, 6.29); x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(t, b.x - R, b.y - R, R * 2, R * 2); x.restore();
+    x.lineWidth = Math.max(3, o.size / 1.5); x.beginPath(); x.arc(b.x, b.y, R, 0, 6.29); x.stroke();
   } else if (o.t === 'crop') { x.setLineDash([12, 8]); x.strokeStyle = '#fff'; x.lineWidth = 3; x.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y); }
   x.restore();
 }
@@ -1033,4 +1072,25 @@ function buildAll() {
   api.on('win-state', () => {});
   const rs = await api.replayStatus(); $('#replayLive').hidden = !rs.on;
   setInterval(() => { if (S.watermark.timestamp) wmPreview(); }, 1000);
+})();
+
+// ---------- automatic cleanup + settings export / import ----------
+(function () {
+  const info = () => { const c = S.storage.cleanup || {}; $('#cleanInfo').textContent = c.lastRun ? `Last run ${new Date(c.lastRun).toLocaleString()}` : ''; };
+  $('#cleanNow').onclick = async () => {
+    const c = S.storage.cleanup || {};
+    if (!c.byAge && !c.bySpace) return toast('Turn on at least one of the two cleanup rules first', 'info');
+    if (!(await ask({ title: 'Clean up now?', text: 'Captures that match your cleanup rules will be moved to the Recycle Bin.', ok: 'Clean up' }))) return;
+    const r = await api.cleanupNow(); if (r && r.error) return toast(r.error, 'error');
+    c.lastRun = Date.now(); info();
+    toast(r && r.moved ? `${r.moved} moved to the Recycle Bin (${(r.freed / 1073741824).toFixed(1)} GB freed)` : 'Nothing to clean up', 'ok');
+  };
+  api.on('cleanup-done', (d) => { LIB.filesGone(d.files || []); loadRecent(); });
+  document.querySelector('.nav[data-page="storage"]').addEventListener('click', info);
+  $('#setExport').onclick = async () => { const f = await api.settingsExport(); if (f) toast('Settings exported', 'ok'); };
+  $('#setImport').onclick = async () => {
+    if (!(await ask({ title: 'Import settings?', text: 'Your current settings, albums, tags and live projects will be replaced by the ones in the file. Reelix Pro restarts afterwards.', ok: 'Import' }))) return;
+    const r = await api.settingsImport(); if (!r) return; if (r.error) return toast(r.error, 'error');
+    toast('Settings imported. Restarting…', 'ok');
+  };
 })();

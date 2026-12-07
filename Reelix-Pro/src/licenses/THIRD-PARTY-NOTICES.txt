@@ -24,3 +24,8 @@ Reelix Pro includes the following third-party software. Each part remains under 
 Windows text recognition (OCR) and Windows APIs are part of Microsoft Windows and are used through Windows itself.
 All sounds, graphics and icons in Reelix Pro are original works of Pixel Norma.
 YouTube, Twitch, Facebook, Discord, WhatsApp, TikTok, StreamElements and Streamlabs are trademarks of their owners. Reelix Pro is not affiliated with or endorsed by them.
+
+
+MediaPipe Selfie Segmentation (@mediapipe/selfie_segmentation 0.1.1675465747)
+Copyright Google LLC. Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+Used on-device for camera background blur and removal in the Live studio.

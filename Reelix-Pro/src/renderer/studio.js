@@ -126,6 +126,42 @@ window.ReelixStudio = (function () {
     };
   }
 
+  // ---------------- background blur / removal without a green screen (on-device person segmentation) ----------------
+  const SEG = { inst: null, loading: false, busy: false, job: null, failed: false };
+  function segmenter() {
+    if (SEG.inst || SEG.loading || SEG.failed) return SEG.inst;
+    SEG.loading = true;
+    new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'vendor/selfie/selfie_segmentation.js'; sc.onload = res; sc.onerror = rej; document.head.append(sc); })
+      .then(async () => {
+        const ss = new window.SelfieSegmentation({ locateFile: (f) => 'reelix-asset://selfie/' + f });
+        ss.setOptions({ modelSelection: 1, selfieMode: false });
+        ss.onResults((r) => {
+          const m = SEG.job; SEG.busy = false; if (!m) return;
+          const w = r.segmentationMask.width, h = r.segmentationMask.height;
+          if (!m.mask) { m.mask = document.createElement('canvas'); m.maskX = m.mask.getContext('2d'); }
+          if (m.mask.width !== w || m.mask.height !== h) { m.mask.width = w; m.mask.height = h; }
+          m.maskX.clearRect(0, 0, w, h); m.maskX.drawImage(r.segmentationMask, 0, 0);
+        });
+        await ss.initialize(); SEG.inst = ss;
+      })
+      .catch(() => { SEG.failed = true; })
+      .finally(() => { SEG.loading = false; });
+    return null;
+  }
+  function segment(m, src, sw, sh, bg) {
+    const ss = segmenter();
+    if (ss && !SEG.busy && src.readyState >= 2) { SEG.busy = true; SEG.job = m; ss.send({ image: src }).catch(() => { SEG.busy = false; }); }
+    if (!m.mask) return bg.mode === 'remove' ? null : src;   // until the first mask is ready
+    if (!m.seg) { m.seg = document.createElement('canvas'); m.segX = m.seg.getContext('2d'); m.per = document.createElement('canvas'); m.perX = m.per.getContext('2d'); }
+    for (const c of [m.seg, m.per]) if (c.width !== sw || c.height !== sh) { c.width = sw; c.height = sh; }
+    const p = m.perX; p.globalCompositeOperation = 'copy'; p.filter = `blur(${Math.max(1, Math.round(sw / 640))}px)`; p.drawImage(m.mask, 0, 0, sw, sh);
+    p.filter = 'none'; p.globalCompositeOperation = 'source-in'; p.drawImage(src, 0, 0, sw, sh); p.globalCompositeOperation = 'source-over';
+    const o = m.segX; o.clearRect(0, 0, sw, sh);
+    if (bg.mode === 'blur') { o.filter = `blur(${Math.round((bg.blur || 14) * sw / 1280)}px)`; o.drawImage(src, 0, 0, sw, sh); o.filter = 'none'; }
+    o.drawImage(m.per, 0, 0);
+    return m.seg;
+  }
+
   // ---------------- rendering ----------------
   function drawLayer(x, l) {
     if (!l.visible) return;
@@ -157,6 +193,7 @@ window.ReelixStudio = (function () {
       src = m.el; sw = src.videoWidth || src.naturalWidth || src.width; sh = src.videoHeight || src.naturalHeight || src.height;
       if (!sw || !sh) return;
       if (l.filters.chroma.on) { m.keyer = m.keyer || keyer(); src = m.keyer(src, sw, sh, l.filters.chroma); }
+      else if (l.type === 'camera' && l.filters.bg && l.filters.bg.mode && l.filters.bg.mode !== 'off') { src = segment(m, src, sw, sh, l.filters.bg); if (!src) return; }
     }
     const c = l.crop, cx = c.l * sw, cy = c.t * sh, cw = sw * (1 - c.l - c.r), ch = sh * (1 - c.t - c.b);
     if (cw <= 1 || ch <= 1) return;
@@ -186,9 +223,40 @@ window.ReelixStudio = (function () {
 
   function drawScene(x, sc) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); for (const l of sc.layers) drawLayer(x, l); }
   const off = document.createElement('canvas'), offx = off.getContext('2d');
+  // Stinger transition video (webm with transparency or a full-frame clip); its sound goes into the stream mix.
+  let stingerEl = null, stingerPath = '';
+  function stingerVideo() {
+    const p = S.stinger && S.stinger.file; if (!p) return null;
+    if (stingerEl && stingerPath === p) return stingerEl;
+    stingerEl = document.createElement('video'); stingerPath = p; stingerEl.src = fileUrl(p); stingerEl.preload = 'auto'; stingerEl.playsInline = true; stingerEl.load();
+    try { audioCtx(); const src = AC.createMediaElementSource(stingerEl); src.connect(master); src.connect(monitorOut); } catch (_) { stingerEl.muted = true; }
+    return stingerEl;
+  }
+  // Pinned message: a banner on top of every scene, in the app's colours.
+  function drawPinned(x) {
+    const p = S.pinned; if (!p || !p.show || !p.text) return;
+    const fs = Math.round(H / 26), pad = Math.round(fs * 0.7), font = `600 ${fs}px "Segoe UI Variable Display","Segoe UI",sans-serif`;
+    x.save(); x.font = font;
+    const tw = Math.min(W * 0.86, x.measureText(p.text).width), bw = tw + pad * 2 + fs * 1.4, bh = fs + pad * 1.6;
+    const bx = p.place === 'bl' || p.place === 'tl' ? Math.round(W * 0.03) : Math.round((W - bw) / 2), by = p.place && p.place[0] === 't' ? Math.round(H * 0.04) : Math.round(H * 0.96 - bh);
+    const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb') || '31,95,214';
+    x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = fs * 0.8; x.shadowOffsetY = fs * 0.15;
+    const g = x.createLinearGradient(0, by, 0, by + bh); g.addColorStop(0, `rgba(${acc},.96)`); g.addColorStop(1, `rgba(${acc.split(',').map((v) => Math.round(v * 0.45)).join(',')},.96)`);
+    x.fillStyle = g; x.beginPath(); x.roundRect(bx, by, bw, bh, bh / 2); x.fill();
+    x.shadowColor = 'transparent'; x.fillStyle = '#fff';
+    x.beginPath(); x.arc(bx + pad + fs * 0.35, by + bh / 2, fs * 0.22, 0, 6.29); x.fill();   // a small dot as the "pinned" marker
+    x.textBaseline = 'middle'; x.fillText(p.text, bx + pad + fs * 1.0, by + bh / 2 + fs * 0.03, tw);
+    x.restore();
+  }
   function frame() {
     const sc = scene(); if (!sc) return;
-    if (transition) {
+    if (transition && transition.type === 'stinger') {
+      // Stinger: a video plays over the top; the scene underneath switches at the cut point.
+      const el = performance.now() - transition.t0, sv = stingerEl;
+      drawScene(ctx, el < transition.cut ? transition.from : sc);
+      if (sv && sv.readyState >= 2) ctx.drawImage(sv, 0, 0, W, H);
+      if (el >= transition.ms || !sv || sv.ended) transition = null;
+    } else if (transition) {
       const t = Math.min(1, (performance.now() - transition.t0) / transition.ms);
       if (off.width !== W) { off.width = W; off.height = H; }
       drawScene(offx, transition.from);
@@ -202,6 +270,7 @@ window.ReelixStudio = (function () {
       ctx.restore();
       if (t >= 1) transition = null;
     } else drawScene(ctx, sc);
+    drawPinned(ctx);
     if (selected && !live.on && !studioMode) { const l = layer(selected); if (l && sc.layers.includes(l)) handles(ctx, l); }
     if (studioMode && pvx) {   // next-up feed, drawn at half size (it is never streamed)
       const ns = editScene();
@@ -317,10 +386,10 @@ window.ReelixStudio = (function () {
     const n = { st, src: AC.createMediaStreamSource(st) };
     n.gainIn = AC.createGain(); n.low = AC.createBiquadFilter(); n.mid = AC.createBiquadFilter(); n.high = AC.createBiquadFilter();
     n.low.type = 'lowshelf'; n.low.frequency.value = 200; n.mid.type = 'peaking'; n.mid.frequency.value = 1500; n.mid.Q.value = 0.8; n.high.type = 'highshelf'; n.high.frequency.value = 5000;
-    n.comp = AC.createDynamicsCompressor(); n.gate = AC.createGain(); n.delay = AC.createDelay(2); n.vol = AC.createGain(); n.mon = AC.createGain();
+    n.comp = AC.createDynamicsCompressor(); n.lim = AC.createDynamicsCompressor(); n.gate = AC.createGain(); n.delay = AC.createDelay(2); n.vol = AC.createGain(); n.mon = AC.createGain();
     n.an = AC.createAnalyser(); n.an.fftSize = 1024; n.gateAn = AC.createAnalyser(); n.gateAn.fftSize = 512;
     n.src.connect(n.gainIn); n.gainIn.connect(n.gateAn); n.gainIn.connect(n.low); n.low.connect(n.mid); n.mid.connect(n.high);
-    n.high.connect(n.comp); n.comp.connect(n.gate); n.gate.connect(n.delay); n.delay.connect(n.vol); n.vol.connect(n.an);
+    n.high.connect(n.comp); n.comp.connect(n.lim); n.lim.connect(n.gate); n.gate.connect(n.delay); n.delay.connect(n.vol); n.vol.connect(n.an);
     n.vol.connect(master); n.vol.connect(n.mon); n.mon.connect(monitorOut);
     chans.set(a.id, n); applyChannel(a);
   }
@@ -330,6 +399,7 @@ window.ReelixStudio = (function () {
     n.gainIn.gain.value = Math.pow(10, (f.gain || 0) / 20);
     n.low.gain.value = f.eq.low; n.mid.gain.value = f.eq.mid; n.high.gain.value = f.eq.high;
     if (f.comp) { n.comp.threshold.value = -24; n.comp.ratio.value = 4; n.comp.knee.value = 10; n.comp.attack.value = 0.005; n.comp.release.value = 0.2; } else { n.comp.threshold.value = 0; n.comp.ratio.value = 1; }
+    if (f.limit) { n.lim.threshold.value = -3; n.lim.ratio.value = 20; n.lim.knee.value = 0; n.lim.attack.value = 0.001; n.lim.release.value = 0.08; } else { n.lim.threshold.value = 0; n.lim.ratio.value = 1; }
     n.delay.delayTime.value = (f.delay || 0) / 1000;
     n.vol.gain.value = a.muted ? 0 : a.vol;
     n.mon.gain.value = a.monitor ? 1 : 0;
@@ -354,6 +424,20 @@ window.ReelixStudio = (function () {
 
   // ---------------- going live ----------------
   const live = { on: false, rec: null, started: 0 };
+  // Program monitor: small JPEG frames of the output go to the corner window (never streamed back).
+  let monT = 0, monBusy = false; const monC = document.createElement('canvas'), monX = monC.getContext('2d');
+  async function startMonitor() {
+    stopMonitor(); if (!S.monitor || !S.monitor.show) return;
+    if (!(await api.monitorOpen())) return;
+    const w = { s: 320, m: 448, l: 640, xl: 860 }[S.monitor.size || 'm'] * 1.5 || 672;
+    monC.width = Math.round(w); monC.height = Math.round(w * H / W);
+    monT = setInterval(() => {
+      if (monBusy || !live.on) return; monBusy = true;
+      monX.drawImage(canvas, 0, 0, monC.width, monC.height);
+      monC.toBlob(async (b) => { try { if (b) api.monitorFrame(new Uint8Array(await b.arrayBuffer())); } finally { monBusy = false; } }, 'image/jpeg', 0.78);
+    }, 1000 / Math.min(30, S.monitor.fps || 24));
+  }
+  function stopMonitor() { clearInterval(monT); monT = 0; monBusy = false; api.monitorClose(); }
   async function goLive(cfg) {
     if (live.on) return { error: 'Already live' };
     audioCtx();
@@ -369,9 +453,10 @@ window.ReelixStudio = (function () {
     live.rec.ondataavailable = async (e) => { if (e.data.size) api.streamChunk(await e.data.arrayBuffer()); };
     live.rec.start(100);
     live.on = true; live.started = Date.now(); selected = null;
+    startMonitor();
     return plan;
   }
-  function endLive() { if (live.rec && live.rec.state !== 'inactive') live.rec.stop(); live.rec = null; live.on = false; setTimeout(() => api.streamStop(), 400); }
+  function endLive() { stopMonitor(); if (live.rec && live.rec.state !== 'inactive') live.rec.stop(); live.rec = null; live.on = false; setTimeout(() => api.streamStop(), 400); }
 
   // ---------------- public ----------------
   return {
@@ -406,7 +491,23 @@ window.ReelixStudio = (function () {
     renameScene(id, name) { const s = scene(id); if (s) { s.name = name; save(); } },
     removeScene(id) { if (D.scenes.length < 2) return; const s = scene(id); s.layers.forEach((l) => closeMedia(l.id)); D.scenes = D.scenes.filter((x) => x.id !== id); if (D.current === id) D.current = D.scenes[0].id; save(); },
     duplicateScene(id) { const s = scene(id); const c = JSON.parse(JSON.stringify(s)); c.id = uid(); c.name = s.name + ' copy'; c.layers.forEach((l) => (l.id = uid())); D.scenes.push(c); save(); return c; },
-    switchScene(id) { if (id === D.current) return; const from = scene(); D.current = id; selected = null; const type = S.transition || 'fade'; if (type !== 'cut') transition = { from, type, ms: S.transitionMs || 400, t0: performance.now() }; save(); },
+    switchScene(id) {
+      if (id === D.current) return; const from = scene(); D.current = id; selected = null; let type = S.transition || 'fade';
+      if (type === 'stinger') { const sv = stingerVideo(); if (sv && sv.duration) { sv.currentTime = 0; sv.play().catch(() => {}); transition = { from, type, ms: sv.duration * 1000, cut: Math.min(sv.duration * 1000, (S.stinger && S.stinger.cut) || sv.duration * 500), t0: performance.now() }; save(); return; } type = 'fade'; }
+      if (type !== 'cut') transition = { from, type, ms: S.transitionMs || 400, t0: performance.now() }; save();
+    },
+    stingerVideo: () => stingerVideo(),
+    /** every layer in every scene, for pickers (chat commands) */
+    allLayers() { const out = []; for (const sc of D.scenes) for (const l of sc.layers) out.push({ id: l.id, name: l.name, scene: sc.name }); return out; },
+    /** show a layer for a few seconds (chat commands), then put it back the way it was */
+    flashLayer(id, seconds) {
+      for (const sc of D.scenes) for (const l of sc.layers) if (l.id === id) {
+        clearTimeout(l._flashT); if (l._flashWas === undefined) l._flashWas = l.visible; l.visible = true;
+        l._flashT = setTimeout(() => { l.visible = l._flashWas; delete l._flashWas; delete l._flashT; onChange(); }, Math.max(2, seconds || 10) * 1000);
+        onChange(); return true;
+      }
+      return false;
+    },
     // layers
     addLayer(type, extra) { const l = newLayer(type, extra); editScene().layers.push(l); selected = l.id; save(); if (type !== 'text' && type !== 'color' && type !== 'overlay') openMedia(l); return l; },
     /** add a layer directly underneath another one (e.g. a new background behind a green-screen camera) */

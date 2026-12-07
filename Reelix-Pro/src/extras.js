@@ -389,4 +389,4 @@ async function afterScreenshot(file) {
   if (!S().redact.auto) return;
   try { const r = await redact(file, true); if (r.count) toast(`Hid ${r.count} private item${r.count > 1 ? 's' : ''} in the screenshot`, 'ok'); } catch (_) {}
 }
-module.exports = { init, saveMarkers, drawToggle, guideToggle, repeatToggle, afterScreenshot, redact };
+module.exports = { ytApi, init, saveMarkers, drawToggle, guideToggle, repeatToggle, afterScreenshot, redact };

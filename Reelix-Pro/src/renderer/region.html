@@ -1,6 +1,6 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><script src="look.js"></script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
 <style>
   html,body{margin:0;height:100%;cursor:crosshair;overflow:hidden;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;user-select:none}
   #shade{position:fixed;inset:0;background:hsl(calc(var(--h) + 29) calc(67% * var(--sf)) calc(4.7% * var(--lf)) / .45);transition:background .2s}
@@ -9,10 +9,13 @@
   #size{position:fixed;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.75);color:#fff;font-size:13px;display:none;pointer-events:none}
   #help{position:fixed;left:50%;top:40px;transform:translateX(-50%);padding:12px 22px;border-radius:14px;background:hsl(calc(var(--h) + 33) calc(56% * var(--sf)) calc(8.8% * var(--lf)) / .85);color:#fff;font-size:15px;border:1px solid rgba(255,255,255,.15);animation:drop .5s cubic-bezier(.2,1.4,.4,1)}
   @keyframes drop{from{transform:translate(-50%,-40px);opacity:0}}
+  #loupe{position:fixed;width:150px;height:150px;border-radius:50%;overflow:hidden;display:none;pointer-events:none;border:3px solid var(--a);box-shadow:0 10px 30px rgba(0,0,0,.55);background:#000}
+  #loupe canvas{width:100%;height:100%;image-rendering:pixelated}
+  #lInfo{position:fixed;display:none;pointer-events:none;padding:3px 9px;border-radius:7px;background:rgba(0,0,0,.8);color:#fff;font:12px "Cascadia Mono",Consolas,monospace}
   kbd{background:rgba(255,255,255,.15);padding:1px 7px;border-radius:5px}
 </style></head>
 <body>
-<div id="shade"></div><div id="sel"></div><div id="size"></div>
+<div id="shade"></div><div id="sel"></div><div id="size"></div><div id="loupe"><canvas id="lc" width="150" height="150"></canvas></div><div id="lInfo"></div>
 <div id="help"><span id="helpT">Drag to select an area</span> • <kbd>Enter</kbd> full screen • <kbd>Esc</kbd> cancel</div>
 <script>
   const q = new URLSearchParams(location.search);
@@ -29,6 +32,22 @@
     const s = devicePixelRatio;
     size.style.display = 'block'; size.textContent = `${Math.round(w * s)} × ${Math.round(h * s)}`;
     size.style.left = (x + w + 10) + 'px'; size.style.top = (y + h + 10) + 'px';
+  });
+  // Pixel loupe: 10x zoom around the pointer from a still frame of this display, with coordinates and colour.
+  const bgPath = q.get('bg'), loupe = document.getElementById('loupe'), lc = document.getElementById('lc'), lx = lc.getContext('2d'), lInfo = document.getElementById('lInfo');
+  let bg = null;
+  if (bgPath) { const im = new Image(); im.onload = () => { bg = document.createElement('canvas'); bg.width = im.naturalWidth; bg.height = im.naturalHeight; bg.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0); }; im.src = 'file:///' + bgPath.replace(/\\/g, '/'); }
+  window.addEventListener('mousemove', (e) => {
+    if (!bg) return;
+    const sx = bg.width / innerWidth, sy = bg.height / innerHeight, px = Math.round(e.clientX * sx), py = Math.round(e.clientY * sy), n = 15;
+    lx.imageSmoothingEnabled = false; lx.fillStyle = '#000'; lx.fillRect(0, 0, 150, 150);
+    lx.drawImage(bg, px - (n >> 1), py - (n >> 1), n, n, 0, 0, 150, 150);
+    lx.strokeStyle = 'rgba(255,255,255,.9)'; lx.lineWidth = 1.5; lx.strokeRect(70, 70, 10, 10);
+    const d = bg.getContext('2d').getImageData(Math.min(bg.width - 1, Math.max(0, px)), Math.min(bg.height - 1, Math.max(0, py)), 1, 1).data;
+    const hex = '#' + [d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+    const left = e.clientX + 170 > innerWidth ? e.clientX - 170 : e.clientX + 24, top = e.clientY + 200 > innerHeight ? e.clientY - 200 : e.clientY + 24;
+    Object.assign(loupe.style, { display: 'block', left: left + 'px', top: top + 'px' });
+    Object.assign(lInfo.style, { display: 'block', left: left + 'px', top: (top + 156) + 'px' }); lInfo.textContent = `${px}, ${py}  ${hex}`;
   });
   window.addEventListener('mouseup', () => { if (rect && rect.w > 16 && rect.h > 16) reelix.regionDone(rect); else { start = null; sel.style.display = 'none'; shade.style.background = ''; } });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') reelix.regionDone(null); if (e.key === 'Enter') reelix.regionDone({ x: 0, y: 0, w: innerWidth, h: innerHeight }); });

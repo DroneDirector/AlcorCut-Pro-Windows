@@ -257,6 +257,7 @@ function init(ctx) {
   ipcMain.handle('pick-media', async (_e, kind) => {
     const filters = kind === 'image' ? [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'] }]
       : kind === 'overlay' ? [{ name: 'Overlays with transparency', extensions: ['png', 'gif', 'webp', 'apng', 'svg', 'webm'] }]
+      : kind === 'stinger' ? [{ name: 'Stinger video', extensions: ['webm', 'mp4', 'mov'] }]
       : kind === 'background' ? [{ name: 'Background image or video', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'mp4', 'webm', 'mov'] }]
       : [{ name: 'Video', extensions: ['mp4', 'webm', 'mov', 'mkv'] }];
     const r = await dialog.showOpenDialog({ properties: ['openFile'], filters }); return r.canceled ? null : r.filePaths[0];

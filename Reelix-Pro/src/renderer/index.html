@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data: blob:; media-src 'self' file: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data: blob:; media-src 'self' file: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' reelix-asset: 'wasm-unsafe-eval'; connect-src 'self' reelix-asset: data: blob:">
 <title>Reelix Pro</title>
 <script src="look.js"></script>
 <link rel="stylesheet" href="styles.css">
@@ -195,8 +195,18 @@
     <div class="card">
       <div class="card-h"><h3>Performance overlay</h3><div class="seg" id="perfSeg"><button data-v="off">Off</button><button data-v="on">On</button></div></div>
       <div id="perfOpts">
-      <div class="lbl">Show while recording video:</div>
+      <div class="row gap">
+        <label class="field">Placement<select data-bind="perf.place"><option value="bar">On the recording bar</option><option value="tl">Top left of the screen</option><option value="tc">Top centre of the screen</option><option value="tr">Top right of the screen</option><option value="bl">Bottom left of the screen</option><option value="bc">Bottom centre of the screen</option><option value="br">Bottom right of the screen</option></select></label>
+        <label class="field">Layout<select data-bind="perf.layout"><option value="column">List</option><option value="row">Single row</option></select></label>
+        <label class="field">Text size<select data-bind="perf.size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></label>
+        <label class="field">Background<select data-bind="perf.bg" data-num><option value="0">None</option><option value="40">Light</option><option value="72">Medium</option><option value="92">Solid</option></select></label>
+      </div>
       <div class="toggles">
+        <label class="tg"><input type="checkbox" data-bind="perf.capture"><i></i>Show the overlay in the recording</label>
+      </div>
+      <div class="lbl mt">Show while recording video:</div>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" data-bind="perf.show.time"><i></i>Recording time</label>
         <label class="tg"><input type="checkbox" data-bind="perf.show.fps"><i></i>Frame rate</label>
         <label class="tg"><input type="checkbox" data-bind="perf.show.dropped"><i></i>Dropped frames</label>
         <label class="tg"><input type="checkbox" data-bind="perf.show.bitrate"><i></i>Bitrate</label>
@@ -208,7 +218,7 @@
         <label class="tg"><input type="checkbox" data-bind="perf.show.disk"><i></i>Free disk space</label>
         <label class="tg"><input type="checkbox" data-bind="perf.show.speed"><i></i>Encoding speed</label>
       </div>
-      <p class="hint">Shown on the floating recording bar and on the Capture page during video recording only. It is never recorded into the video.</p>
+      <p class="hint">Shown during video recording only. On the recording bar it is never recorded. In a corner of the screen you choose whether it appears in the video; numbers turn orange or red when the PC is close to its limit.</p>
       </div>
     </div>
     <div class="card">
@@ -217,7 +227,10 @@
         <label class="tg"><input type="checkbox" data-bind="video.separateTracks"><i></i>Save system sound and microphone as separate tracks</label>
         <label class="tg"><input type="checkbox" data-bind="video.micNoise"><i></i>Remove microphone background noise</label>
         <label class="tg"><input type="checkbox" data-bind="video.micLevel"><i></i>Even out microphone volume</label>
+        <label class="tg"><input type="checkbox" data-bind="video.micGate"><i></i>Noise gate (mutes the mic between words)</label>
+        <label class="tg"><input type="checkbox" data-bind="video.silenceCut"><i></i>Remove pauses automatically after recording</label>
       </div>
+      <div class="row gap"><label class="field">Pauses longer than<select data-bind="video.silenceMin" data-num><option value="0.8">0.8 s</option><option value="1.2">1.2 s</option><option value="2">2 s</option><option value="3">3 s</option></select></label></div>
       <p class="hint">With separate tracks the video gets 3 audio tracks: both mixed, system only, microphone only. Video editors let you adjust each one.</p>
     </div>
     <div class="card">
@@ -226,6 +239,7 @@
         <label class="tg"><input type="checkbox" data-bind="video.showClicks"><i></i>Show mouse clicks</label>
         <label class="tg"><input type="checkbox" data-bind="video.showKeys"><i></i>Show keys pressed</label>
         <label class="tg"><input type="checkbox" data-bind="video.spotlight"><i></i>Spotlight around the cursor</label>
+        <label class="tg"><input type="checkbox" data-bind="video.cursorHalo"><i></i>Highlight the cursor</label>
         <label class="tg"><input type="checkbox" data-bind="video.autoZoom"><i></i>Auto-zoom where you click</label>
       </div>
       <div class="row gap mt">
@@ -280,6 +294,7 @@
       <div class="toggles">
         <label class="tg"><input type="checkbox" data-bind="image.copyToClipboard"><i></i>Copy to clipboard</label>
         <label class="tg"><input type="checkbox" data-bind="image.cursor"><i></i>Include cursor</label>
+        <label class="tg"><input type="checkbox" data-bind="image.loupe"><i></i>Pixel magnifier while selecting an area</label>
       </div>
     </div>
     <h4 class="sec-h">Capture modes</h4>
@@ -370,7 +385,7 @@
             </div>
             <div class="pv-mid" id="pvMid" hidden>
               <button class="btn glow pv-go" id="pvGo" title="Send the next scene on air (Enter)">Transition ▶</button>
-              <select class="mini-sel" data-bind="live.transition" id="pvTrans"><option value="fade">Fade</option><option value="cut">Cut</option><option value="slide">Slide</option><option value="wipe">Wipe</option><option value="zoom">Zoom</option></select>
+              <select class="mini-sel" data-bind="live.transition" id="pvTrans"><option value="fade">Fade</option><option value="cut">Cut</option><option value="slide">Slide</option><option value="wipe">Wipe</option><option value="stinger">Stinger (video)</option><option value="zoom">Zoom</option></select>
             </div>
             <div class="pv-pane air" id="pvAir">
               <div class="pv-lbl" id="pvAirLbl" hidden><span>ON AIR</span><em id="pvAirName"></em></div>
@@ -391,6 +406,21 @@
           <div class="bc-tiles" id="liveDest"></div>
           <button class="btn glow bc-go" id="goLive">Go live</button>
           <div class="s bc-stats" id="liveStats"></div>
+          <div class="pin-row">
+            <input id="pinText" class="pin-in" maxlength="120" placeholder="Pinned message on stream…">
+            <select id="pinPlace" class="mini-sel" title="Where the message shows"><option value="bc">Bottom</option><option value="bl">Bottom left</option><option value="tc">Top</option><option value="tl">Top left</option></select>
+            <button class="btn ghost small" id="pinShow">Pin</button>
+          </div>
+          <div class="s chat-state" id="chatState"></div>
+          <div class="health" id="liveHealth" hidden>
+            <div class="health-h"><span>Stream health</span><b id="hRate">–</b></div>
+            <canvas id="hSpark" class="health-spark"></canvas>
+            <div class="health-grid">
+              <div><span>Bitrate</span><b id="hBr">–</b></div><div><span>Frame rate</span><b id="hFps">–</b></div>
+              <div><span>Dropped</span><b id="hDrop">–</b></div><div><span>Encoder speed</span><b id="hSpd">–</b></div>
+              <div><span>CPU</span><b id="hCpu">–</b></div><div><span>Memory</span><b id="hRam">–</b></div>
+            </div>
+          </div>
         </div>
         <div class="card-h"><h3>Sources</h3>
           <select id="addSource" class="mini-sel"><option value="">+ Add source…</option><option value="display">Screen / monitor</option><option value="window">Window</option><option value="camera">Camera</option><option value="image">Image</option><option value="media">Video file</option><option value="text">Text</option><option value="overlay">Overlay graphics (lower thirds, frames, tickers…)</option><option value="overlayFile">Overlay file (PNG, GIF, WebM with transparency)</option><option value="widget">Widget (chat, alerts, web page)</option><option value="color">Colour / gradient</option></select>
@@ -468,6 +498,24 @@
       <p class="hint">Tokens: <code>{date}</code> <code>{time}</code> <code>{type}</code> <code>{res}</code> — preview: <b id="namePrev"></b></p>
       <div class="toggles"><label class="tg"><input type="checkbox" data-bind="storage.sortByDate"><i></i>Sort into monthly sub-folders</label></div>
     </div>
+    <div class="card">
+      <div class="card-h"><h3>Automatic cleanup</h3><label class="tg"><input type="checkbox" data-bind="storage.cleanup.enabled"><i></i>On</label></div>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" data-bind="storage.cleanup.byAge"><i></i>Remove captures older than the age below</label>
+        <label class="tg"><input type="checkbox" data-bind="storage.cleanup.bySpace"><i></i>Remove the oldest captures when free space gets low</label>
+      </div>
+      <div class="row gap">
+        <label class="field">Older than<select data-bind="storage.cleanup.days" data-num><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option><option value="180">6 months</option><option value="365">1 year</option></select></label>
+        <label class="field">Keep at least<select data-bind="storage.cleanup.minFreeGB" data-num><option value="5">5 GB free</option><option value="10">10 GB free</option><option value="20">20 GB free</option><option value="50">50 GB free</option><option value="100">100 GB free</option></select></label>
+        <label class="field">Applies to<select data-bind="storage.cleanup.what"><option value="all">Videos and screenshots</option><option value="videos">Videos only</option><option value="images">Screenshots only</option></select></label>
+      </div>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" data-bind="storage.cleanup.keepFavs"><i></i>Never remove favourites</label>
+        <label class="tg"><input type="checkbox" data-bind="storage.cleanup.keepAlbums"><i></i>Never remove captures that are in an album</label>
+      </div>
+      <div class="row gap"><button class="btn ghost small" id="cleanNow">Clean up now</button><span class="s" id="cleanInfo"></span></div>
+      <p class="hint">Off by default. When on, it checks at start-up and every 6 hours. Files go to the Recycle Bin, so you can still restore them there.</p>
+    </div>
   </section>
 
   <!-- GALLERY -->
@@ -479,12 +527,20 @@
       <aside class="card gal-side">
         <button class="gal-node on" data-view="all">All captures</button>
         <button class="gal-node" data-view="fav">★ Favourites</button>
+        <div class="gal-h"><span>Smart folders</span></div>
+        <div id="smartTree">
+          <button class="gal-node" data-view="smart:today">Today</button><button class="gal-node" data-view="smart:week">Last 7 days</button><button class="gal-node" data-view="smart:month">Last 30 days</button>
+          <button class="gal-node" data-view="smart:videos">Videos only</button><button class="gal-node" data-view="smart:images">Screenshots only</button>
+          <button class="gal-node" data-view="smart:big">Large files (200 MB+)</button><button class="gal-node" data-view="smart:loose">Not in an album</button><button class="gal-node" data-view="smart:untagged">Without tags</button>
+        </div>
         <div class="gal-h"><span>Albums</span><button class="link" id="newAlbum">+ New</button></div>
         <div id="albumTree"></div>
+        <div class="gal-h"><span>Tags</span></div>
+        <div id="tagTree"></div>
       </aside>
       <div class="gal-main">
         <div class="gal-tools">
-          <input id="galSearch" placeholder="Search by name, date (e.g. 2026-12-03), app or text…">
+          <input id="galSearch" placeholder="Search by name, date (e.g. 2026-12-03), app, #tag or text…">
           <select id="galSort">
             <option value="new">Newest first</option><option value="old">Oldest first</option>
             <option value="az">Name A–Z</option><option value="za">Name Z–A</option>
@@ -568,11 +624,34 @@
       <div class="row gap">
         <label class="field">Stream canvas<select id="lsCanvas"><option value="1280x720">1280 × 720</option><option value="1920x1080">1920 × 1080</option><option value="2560x1440">2560 × 1440</option><option value="3840x2160">3840 × 2160 (4K)</option></select></label>
         <label class="field">Frame rate<select data-bind="live.canvas.fps" data-num><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
-        <label class="field">Scene transition<select data-bind="live.transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="slide">Slide</option><option value="wipe">Wipe</option><option value="zoom">Zoom</option></select></label>
+        <label class="field">Scene transition<select data-bind="live.transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="slide">Slide</option><option value="wipe">Wipe</option><option value="stinger">Stinger (video)</option><option value="zoom">Zoom</option></select></label>
         <label class="field">Transition time<select data-bind="live.transitionMs" data-num><option value="250">0.25 s</option><option value="400">0.4 s</option><option value="700">0.7 s</option><option value="1000">1 s</option></select></label>
       </div>
+      <div class="row gap" id="stingerRow"><label class="field wide">Stinger video<input readonly id="stingerFile" placeholder="Choose a short video (WebM with transparency works best)"></label>
+        <button class="btn ghost small" id="stingerPick">Choose…</button><button class="btn ghost small" id="stingerClear">Remove</button>
+        <label class="field">Switch scene at<select id="stingerCut"><option value="250">0.25 s</option><option value="500">0.5 s</option><option value="750">0.75 s</option><option value="1000">1 s</option><option value="1500">1.5 s</option><option value="2000">2 s</option></select></label></div>
       <div class="toggles"><label class="tg"><input type="checkbox" data-bind="live.record"><i></i>Also record the stream to my Videos folder</label>
         <label class="tg"><input type="checkbox" data-bind="live.connCheck"><i></i>Show the connection check before going live</label></div>
+      <div class="sub-h">Chat commands</div>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="live.chat.enabled"><i></i>Listen to chat while I'm live and react to commands</label>
+        <label class="tg"><input type="checkbox" data-bind="live.chat.youtube"><i></i>Read my YouTube live chat (needs Settings → YouTube connected)</label></div>
+      <div class="row gap">
+        <label class="field">Twitch channel<input data-bind="live.chat.twitch" placeholder="yourname"></label>
+        <label class="field">Wait between uses<select data-bind="live.chat.cooldown" data-num><option value="5">5 s</option><option value="20">20 s</option><option value="60">1 min</option><option value="300">5 min</option></select></label>
+      </div>
+      <div id="chatCmds" class="chat-cmds"></div>
+      <button class="btn ghost small" id="chatAdd">+ Add command</button>
+      <p class="hint">When someone types a command in chat, the chosen layer (for example a socials overlay you keep hidden) shows on stream for a few seconds. Twitch chat is read without logging in.</p>
+      <div class="sub-h">Live monitor</div>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="live.monitor.show"><i></i>Show what viewers see in a small window while I'm live</label>
+        <label class="tg"><input type="checkbox" data-bind="live.monitor.capture"><i></i>Let the monitor appear in the stream and recordings</label></div>
+      <div class="row gap">
+        <label class="field">Placement<select data-bind="live.monitor.place"><option value="tl">Top left</option><option value="tc">Top centre</option><option value="tr">Top right</option><option value="ml">Middle left</option><option value="mr">Middle right</option><option value="bl">Bottom left</option><option value="bc">Bottom centre</option><option value="br">Bottom right</option></select></label>
+        <label class="field">Size<select data-bind="live.monitor.size"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option><option value="xl">Extra large</option></select></label>
+        <label class="field">Screen<select data-bind="live.monitor.display" data-num id="monDisplay"></select></label>
+        <label class="field">Smoothness<select data-bind="live.monitor.fps" data-num><option value="10">Light (10 fps)</option><option value="24">Normal (24 fps)</option><option value="30">Smooth (30 fps)</option></select></label>
+      </div>
+      <p class="hint">Drag the monitor to move it or drag its edge to resize; double-click hides it. It is hidden from the stream unless you allow it above, so showing your screen never creates a mirror-in-mirror effect.</p>
       <div class="sub-h">ON AIR sign</div>
       <div class="toggles" id="onAirOpts"><label class="tg"><input type="checkbox" data-bind="live.onAir.show"><i></i>Show an ON AIR sign on my screen while I'm live</label>
         <label class="tg"><input type="checkbox" data-bind="live.onAir.hide"><i></i>Hide the sign from the stream and recordings (only you see it)</label>
@@ -651,6 +730,11 @@
         <label class="field">Style<select data-bind="subtitles.burn" id="subBurn"><option value="false">Subtitle track (can be turned off)</option><option value="true">Burned into the picture</option></select></label></div>
       <p class="hint">Speech is turned into subtitles on your own PC, offline. The speech engine is downloaded once the first time you use it (Fast: about 150 MB, Accurate: about 500 MB). A .srt subtitle file is saved next to the video too.</p>
     </div>
+    <div class="card">
+      <div class="card-h"><h3>Back up &amp; move settings</h3></div>
+      <div class="row gap"><button class="btn ghost" id="setExport">Export settings…</button><button class="btn ghost" id="setImport">Import settings…</button></div>
+      <p class="hint">Saves all your settings, Gallery albums and tags, and live stream projects to one file, for a new PC or a fresh install. Stream keys and account sign-ins are not included and stay on this PC.</p>
+    </div>
     <h4 class="sec-h">Account</h4>
     <div class="card">
       <div class="card-h"><h3>License</h3><span class="lic-badge" id="licBadge">Activated</span></div>
@@ -704,6 +788,7 @@
       <div class="ed-tools" id="edTools">
         <button data-t="pen" class="on" title="Pen">✎</button><button data-t="arrow" title="Arrow">➜</button><button data-t="rect" title="Rectangle">▭</button>
         <button data-t="ellipse" title="Ellipse">◯</button><button data-t="hl" title="Highlighter">▬</button><button data-t="text" title="Text">T</button>
+        <button data-t="step" title="Numbered step">①</button><button data-t="spot" title="Spotlight (dims the rest)">◐</button><button data-t="mag" title="Magnifier callout: drag from the detail to where the zoom should go">⊕</button>
         <button data-t="blur" title="Pixelate / hide">▦</button><button data-t="crop" title="Crop">⛶</button>
         <input type="color" id="edColor" value="#1e6bff"><input type="range" id="edSize" min="2" max="24" value="5">
         <button id="edUndo" title="Undo">↶</button>
@@ -808,5 +893,5 @@
 </div>
 <div class="toasts" id="toasts"></div>
 <div class="flash" id="flash"></div>
-<script src="i18n.js"></script><script src="sounds.js"></script><script src="library.js"></script><script src="overlays.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="app.js"></script><script src="live.js"></script><script src="extras-ui.js"></script>
+<script src="i18n.js"></script><script src="sounds.js"></script><script src="library.js"></script><script src="overlays.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="app.js"></script><script src="live.js"></script><script src="extras-ui.js"></script><script src="palette.js"></script>
 </body></html>

@@ -429,7 +429,7 @@ class Recorder {
       args.push('-f', 'ffmetadata', '-i', meta); chapIdx = idx++;
     }
     part.markers = marks;
-    const micChain = [v.micNoise ? 'afftdn=nr=18:nf=-35' : null, v.micLevel ? 'dynaudnorm=f=150:g=15' : null].filter(Boolean).join(',') || 'anull';
+    const micChain = [v.micNoise ? 'afftdn=nr=18:nf=-35' : null, v.micGate ? 'agate=threshold=0.02:ratio=4:attack=5:release=250' : null, v.micLevel ? 'dynaudnorm=f=150:g=15' : null].filter(Boolean).join(',') || 'anull';
     if (sys && mic) {
       fc.push(`[${mi}:a]${micChain},asplit=2[m1][m2]`, `[${si}:a]asplit=2[s1][s2]`, `[s1][m1]amix=inputs=2:normalize=0:dropout_transition=0[mix]`);
       maps.push('-map', '[mix]'); meta.push('-metadata:s:a:0', 'title=System + microphone');
@@ -549,6 +549,38 @@ async function autoZoom(file, clicks, settings, size) {
   if (r.code !== 0 || !fs.existsSync(tmp)) { fs.rm(tmp, { force: true }, () => {}); throw new Error('Auto-zoom failed: ' + r.err.slice(-300)); }
   fs.renameSync(tmp, file);
   return file;
+}
+
+// ---------- silence auto-cut: drops pauses longer than `minGap` seconds ----------
+async function silenceCut(file, settings, opts = {}, onProgress) {
+  const minGap = Math.max(0.5, +opts.minGap || 1.2), pad = 0.18, noise = opts.noise || '-38dB';
+  const info = await probe(file); if (!info || !info.audio) throw new Error('This video has no sound, so there are no silences to remove.');
+  const det = await run(['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', `silencedetect=n=${noise}:d=${minGap}`, '-f', 'null', '-']);
+  const sil = []; let st = null;
+  for (const line of String(det.err || '').split(/\r?\n/)) {
+    const a = line.match(/silence_start: (-?[\d.]+)/); if (a) st = Math.max(0, +a[1]);
+    const b = line.match(/silence_end: ([\d.]+)/); if (b && st != null) { sil.push([st, +b[1]]); st = null; }
+  }
+  if (st != null) sil.push([st, info.duration]);
+  const keep = []; let cur = 0;
+  for (const [a, b] of sil) { const e = a + pad; if (e > cur + 0.05) keep.push([cur, e]); cur = Math.max(cur, b - pad); }
+  if (info.duration > cur + 0.05) keep.push([cur, info.duration]);
+  const removed = info.duration - keep.reduce((t, [a, b]) => t + (b - a), 0);
+  if (!sil.length || removed < 0.5) return { file, removed: 0 };
+  const sel = keep.map(([a, b]) => `between(t,${a.toFixed(3)},${b.toFixed(3)})`).join('+');
+  const fps = info.fps || settings.video.fps || 60;
+  const { enc } = pickEncoder(settings.video.codec || 'hevc', settings.video.accel || 'auto', info.w || 1920);
+  const hw = /_(nvenc|amf|qsv)$/.test(enc);
+  const ext = path.extname(file), out = opts.inPlace ? file.replace(/(\.[^.]+)$/, '.cut$1') : uniquePath(path.dirname(file), path.basename(file, ext) + '_tight', ext.slice(1));
+  const script = path.join(os.tmpdir(), `reelix_cut_${Date.now()}.txt`);
+  fs.writeFileSync(script, `[0:v]select='${sel}',setpts=N/FRAME_RATE/TB,format=${hw ? 'nv12' : 'yuv420p'}[v];[0:a]aselect='${sel}',asetpts=N/SR/TB[a]`);
+  const args = ['-hide_banner', '-y', '-i', file, '-filter_complex_script', script, '-map', '[v]', '-map', '[a]', ...encoderArgs(settings.video, enc, fps),
+    '-c:a', 'aac', '-b:a', `${settings.video.audioBitrate || 192}k`, ...(/\.(mp4|mov)$/i.test(out) ? ['-movflags', '+faststart'] : []), out];
+  const r = await runProgress(args, info.duration - removed, onProgress);
+  fs.rm(script, { force: true }, () => {});
+  if (!r || r.code !== 0 || !fs.existsSync(out)) { fs.rm(out, { force: true }, () => {}); throw new Error('Removing silences failed.'); }
+  if (opts.inPlace) { fs.renameSync(out, file); return { file, removed }; }
+  return { file: out, removed };
 }
 
 // ---------- post tools ----------
@@ -715,4 +747,4 @@ async function fullPreview(file, outPng) {
   return r.code === 0 ? outPng : null;
 }
 
-module.exports = { probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };
+module.exports = { silenceCut, probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };

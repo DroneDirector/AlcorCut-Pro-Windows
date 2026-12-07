@@ -119,12 +119,24 @@ contextBridge.exposeInMainWorld('reelix', {
   trim: invoke('trim'),
   gif: invoke('gif'),
   saveEdited: invoke('save-edited'),
+  silenceCut: invoke('silence-cut'),
+  copyAsFile: invoke('copy-as-file'),
+  monitorOpen: invoke('monitor-open'),
+  sysLoad: invoke('sys-load'),
+  chatStart: invoke('chat-start'),
+  cleanupNow: invoke('cleanup-now'),
+  settingsExport: invoke('settings-export'),
+  settingsImport: invoke('settings-import'),
+  chatStop: () => ipcRenderer.send('chat-stop'),
+  monitorClose: () => ipcRenderer.send('monitor-close'),
+  monitorHide: () => ipcRenderer.send('monitor-close'),
+  monitorFrame: (buf) => ipcRenderer.send('monitor-frame', buf),
   hotkeysSuspend: (on) => ipcRenderer.send('hotkeys-suspend', on),
   padAction: (a) => ipcRenderer.send('pad-action', a),
   padInput: (d) => ipcRenderer.send('pad-input', d),
   on: (ch, fn) => {
     const allowed = ['captured', 'toast', 'rec-state', 'rec-tick', 'update', 'encoders', 'log', 'win-state', 'audio-stop',
-      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation', 'ocr-result', 'window-shot', 'timelapse', 'fb-progress', 'audio-rotate', 'audio-start', 'stream-stats', 'stream-ended', 'studio-action', 'window-mode', 'widget-frame', 'widget-error', 'hud-marker', 'draw-config', 'guide-state', 'repeat-state', 'task-progress', 'i18n', 'onair', 'onair-state'];
+      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation', 'ocr-result', 'window-shot', 'timelapse', 'fb-progress', 'audio-rotate', 'audio-start', 'stream-stats', 'stream-ended', 'studio-action', 'window-mode', 'widget-frame', 'widget-error', 'hud-marker', 'draw-config', 'guide-state', 'repeat-state', 'task-progress', 'i18n', 'onair', 'onair-state', 'monitor-frame', 'monitor-state', 'chat-msg', 'chat-state', 'cleanup-done'];
     if (allowed.includes(ch)) ipcRenderer.on(ch, (_e, d) => fn(d));
   }
 });

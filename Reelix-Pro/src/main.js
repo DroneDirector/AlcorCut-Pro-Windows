@@ -1,7 +1,9 @@
 // Reelix Pro - main process
 'use strict';
 const { app, BrowserWindow, ipcMain, dialog, shell, screen, globalShortcut, Tray, Menu, nativeImage,
-  clipboard, Notification, desktopCapturer, session, nativeTheme, safeStorage } = require('electron');
+  clipboard, Notification, desktopCapturer, session, nativeTheme, safeStorage, protocol, net } = require('electron');
+// Bundled on-device model files (camera background blur) are served from the app, read-only.
+protocol.registerSchemesAsPrivileged([{ scheme: 'reelix-asset', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 const path = require('path');
 const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
@@ -11,6 +13,7 @@ const features = require('./features');
 const stream = require('./stream');
 const crash = require('./crash');
 const extras = require('./extras');
+const chat = require('./chat');
 const i18n = require('./renderer/i18n');
 const tr = (t) => i18n.translator(settings.general.language, app.getLocale())(t);
 const winHelper = require('./win/helper');
@@ -34,7 +37,7 @@ function defaults() {
     video: { resolution: 'native', fps: 60, bitrate: 60, rateControl: 'vbr', codec: 'hevc', accel: 'auto', container: 'mp4',
       engine: 'ddagrab', scaleMode: 'fit', cursor: true, quality: 'balanced', display: 0, systemAudio: true, mic: false,
       micDevice: '', audioBitrate: 192, countdownEnabled: false, countdown: 3, showHud: false, target: 'display', windowTitle: '', maxMinutes: 0,
-      showClicks: false, showKeys: false, spotlight: false, spotSize: 170, autoZoom: false, zoomLevel: 1.8, idlePause: false,
+      showClicks: false, showKeys: false, spotlight: false, cursorHalo: false, haloSize: 26, haloColor: '', silenceCut: false, silenceMin: 1.2, micGate: false, spotSize: 170, autoZoom: false, zoomLevel: 1.8, idlePause: false,
       splitMinutes: 0, splitGB: 0, separateTracks: false, micNoise: true, micLevel: true, blurAreas: [], extraMics: [],
       hdr: false, appAudio: { mode: 'all', app: '' } },
     presets: [],
@@ -58,6 +61,10 @@ function defaults() {
       micNoise: true, micGate: false, gateDb: -45, micComp: true, micGain: 0, monitor: false,
       transition: 'fade', transitionMs: 400, record: false, connCheck: true, recordCodec: 'hevc', recordKbps: 40000,
       onAir: { show: true, position: 'tr', hide: true, compact: false, title: true },
+      monitor: { show: false, place: 'br', size: 'm', display: 0, fps: 24, capture: false },
+      stinger: { file: '', cut: 500 },
+      chat: { enabled: false, twitch: '', youtube: false, commands: [{ cmd: '!socials', layer: '', seconds: 10 }], cooldown: 20 },
+      pinned: { text: '', show: false, place: 'bc' },
       dest: {
         youtube: { enabled: false, key: '', server: '', quality: 'max', codec: 'h264', height: 1080, kbps: 12000 },
         twitch: { enabled: false, key: '', server: '', quality: 'max', codec: 'h264', height: 1080, kbps: 6000 },
@@ -65,13 +72,14 @@ function defaults() {
         custom: { enabled: false, url: '', key: '', quality: 'custom', codec: 'h264', height: 1080, kbps: 8000 },
       },
     },
-    perf: { enabled: false, show: { fps: true, dropped: true, bitrate: true, size: true, cpu: true, gpu: true, encoder: false, ram: true, disk: false, speed: false } },
-    image: { format: 'png', quality: 92, cursor: false, delay: 0, copyToClipboard: true, beautify: false },
+    perf: { enabled: false, place: 'bar', capture: false, size: 'normal', layout: 'column', bg: 72, show: { time: false, fps: true, dropped: true, bitrate: true, size: true, cpu: true, gpu: true, encoder: false, ram: true, disk: false, speed: false } },
+    image: { format: 'png', quality: 92, cursor: false, delay: 0, copyToClipboard: true, beautify: false, loupe: true },
     watermark: { enabled: false, applyImages: true, applyVideos: true, type: 'text', text: '© DroneDirector', timestamp: false,
       color: '#ffffff', opacity: 0.8, fontSize: 3, bold: true, shadow: true, box: false, imagePath: '', imageScale: 12,
       position: 'br', textPosition: 'bl', margin: 3 },
     storage: { videoDir: path.join(app.getPath('videos'), 'Reelix Pro'), imageDir: path.join(app.getPath('pictures'), 'Reelix Pro'),
-      nameTemplate: 'Reelix_{date}_{time}', sortByDate: false, cloudDir: '', autoCloud: false },
+      nameTemplate: 'Reelix_{date}_{time}', sortByDate: false, cloudDir: '', autoCloud: false,
+      cleanup: { enabled: false, byAge: true, days: 90, bySpace: false, minFreeGB: 20, what: 'all', keepFavs: true, keepAlbums: true, lastRun: 0 } },
     hotkeys: { record: 'F9', pause: 'F10', screenshot: 'F8', region: 'CommandOrControl+Shift+F8', replay: 'Alt+F10',
       ocr: 'CommandOrControl+Shift+T', scrollShot: 'CommandOrControl+Shift+S', windowShot: 'Alt+F8', picker: '', ruler: '', timelapse: '', live: '', micMute: '', marker: 'CommandOrControl+Shift+M', draw: 'CommandOrControl+Shift+D', guide: 'CommandOrControl+Shift+G', repeatShot: '' },
     // Gamepad combos are lists of standard-mapping button indices, e.g. [4,5,0] = LB + RB + A
@@ -205,7 +213,7 @@ function send(ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch
 function createHud() {
   const d = screen.getAllDisplays()[Math.min(settings.video.display || 0, screen.getAllDisplays().length - 1)];
   hud = new BrowserWindow({
-    width: settings.perf.enabled ? 500 : 384, height: settings.perf.enabled ? 112 : 64, x: d.workArea.x + Math.round(d.workArea.width / 2 - (settings.perf.enabled ? 250 : 192)), y: d.workArea.y + 18,
+    width: perfInBar() ? 500 : 384, height: perfInBar() ? 112 : 64, x: d.workArea.x + Math.round(d.workArea.width / 2 - (perfInBar() ? 250 : 192)), y: d.workArea.y + 18,
     frame: false, transparent: true, resizable: false, alwaysOnTop: true, skipTaskbar: true, focusable: true, show: false, hasShadow: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
   });
@@ -230,7 +238,17 @@ function countdown(sec) {
   });
 }
 
-function selectRegion(help) {
+async function selectRegion(help) {
+  // A still frame of the display feeds the pixel loupe while the area is dragged.
+  let bg = '';
+  if (settings.image.loupe !== false && !regionWin) {
+    try { bg = await engine.grabFrame(geoFor(null), path.join(require('os').tmpdir(), `reelix_loupe_${Date.now()}.png`), settings.video.engine); } catch (_) { bg = ''; }
+  }
+  const rect = await selectRegionWin(help, bg);
+  if (bg) fs.unlink(bg, () => {});
+  return rect;
+}
+function selectRegionWin(help, bg) {
   return new Promise((resolve) => {
     if (regionWin) { regionWin.focus(); return resolve(null); }
     const all = screen.getAllDisplays();
@@ -239,7 +257,7 @@ function selectRegion(help) {
       movable: false, hasShadow: false, fullscreenable: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
     regionWin.setAlwaysOnTop(true, 'screen-saver');
     regionWin.setContentProtection(true);
-    regionWin.loadFile(R('region.html'), { query: { accent: settings.general.accent, help: help || '' } });
+    regionWin.loadFile(R('region.html'), { query: { accent: settings.general.accent, help: help || '', bg: bg || '' } });
     regionWin.once('ready-to-show', () => { regionWin.show(); regionWin.focus(); });
     const done = (_e, rect) => { ipcMain.removeListener('region-done', done); if (regionWin && !regionWin.isDestroyed()) regionWin.close(); regionWin = null; resolve(rect || null); };
     ipcMain.on('region-done', done);
@@ -335,6 +353,14 @@ async function stopRecording() {
     if (settings.video.autoZoom && clicks.length) {
       send('toast', { kind: 'info', text: 'Adding auto-zoom…' });
       try { file = await engine.autoZoom(file, clicks, settings, r.outSize); } catch (e) { send('toast', { kind: 'error', text: e.message }); }
+    }
+    if (settings.video.silenceCut) {
+      const id = 'cut' + Date.now(), lbl = 'Removing pauses';
+      try {
+        const res = await engine.silenceCut(file, settings, { minGap: settings.video.silenceMin, inPlace: true }, (p) => send('task-progress', { id, label: lbl, p }));
+        send('task-progress', { id, label: lbl, p: 1, done: true });
+        if (res.removed > 0) send('toast', { kind: 'info', text: `Removed ${Math.round(res.removed)} s of silence` });
+      } catch (e) { send('task-progress', { id, label: lbl, p: 1, done: true }); send('toast', { kind: 'error', text: e.message }); }
     }
     captured('video', file, await recFg);
   } catch (e) { send('toast', { kind: 'error', text: e.message }); r.cleanup(); }
@@ -454,8 +480,28 @@ async function samplePerf() {
   if (sh.gpu || sh.encoder) { const g = await require('./win/helper').gpu(); if (g) { p.gpu = g.gpu; p.enc = g.enc; } }
   perf = p;
 }
-function startPerf() { clearInterval(perfTimer); perf = null; cpuPrev = null; if (settings.perf.enabled) { samplePerf(); perfTimer = setInterval(samplePerf, 2500); } }
-function stopPerf() { clearInterval(perfTimer); perf = null; }
+function startPerf() { clearInterval(perfTimer); perf = null; cpuPrev = null; if (settings.perf.enabled) { samplePerf(); perfTimer = setInterval(samplePerf, 2500); openPerfWin(); } }
+function stopPerf() { clearInterval(perfTimer); perf = null; closePerfWin(); }
+// The performance numbers can also sit in a corner of the recorded display, in or out of the recording.
+let perfWin = null, monitorWin = null;
+function perfInBar() { return settings.perf.enabled && (settings.perf.place || 'bar') === 'bar'; }
+function openPerfWin() {
+  closePerfWin();
+  const pc = settings.perf; if (!pc.enabled || (pc.place || 'bar') === 'bar') return;
+  const all = screen.getAllDisplays(), d = all[Math.min(settings.video.display || 0, all.length - 1)], wa = d.bounds, m = 16;
+  const W = pc.layout === 'row' ? 760 : 240, H = pc.layout === 'row' ? 90 : 320;
+  const pos = pc.place, x = pos.endsWith('l') ? wa.x + m : pos.endsWith('r') ? wa.x + wa.width - W - m : wa.x + Math.round((wa.width - W) / 2);
+  const y = pos.startsWith('t') ? wa.y + m : wa.y + wa.height - H - m;
+  perfWin = new BrowserWindow({ x, y, width: W, height: H, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false, resizable: false,
+    hasShadow: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false } });
+  perfWin.setIgnoreMouseEvents(true);
+  perfWin.setAlwaysOnTop(true, 'screen-saver');
+  perfWin.setContentProtection(!pc.capture);
+  perfWin.loadFile(R('perf.html'), { query: { accent: settings.general.accent, pos, size: pc.size || 'normal', layout: pc.layout || 'column', bg: String(pc.bg ?? 72) } });
+  perfWin.once('ready-to-show', () => perfWin && perfWin.showInactive());
+  perfWin.on('closed', () => { perfWin = null; });
+}
+function closePerfWin() { if (perfWin && !perfWin.isDestroyed()) perfWin.close(); perfWin = null; }
 function perfPayload() {
   if (!perf || !recorder) return null;
   const st = recorder.stats || {};
@@ -464,7 +510,8 @@ function perfPayload() {
 function broadcastState() {
   const st = { state: recorder ? recorder.state : 'idle', elapsed: elapsed(), stats: recorder ? recorder.stats : {}, perf: perfPayload(), perfShow: settings.perf.enabled ? settings.perf.show : null };
   send('rec-tick', st);
-  if (hud && !hud.isDestroyed()) hud.webContents.send('rec-tick', st);
+  if (hud && !hud.isDestroyed()) hud.webContents.send('rec-tick', perfInBar() ? st : { ...st, perfShow: null });
+  if (perfWin && !perfWin.isDestroyed()) perfWin.webContents.send('rec-tick', st);
 }
 setInterval(() => { if (recorder) broadcastState(); }, 250);
 
@@ -659,8 +706,80 @@ async function recent() {
   return list;
 }
 
+// ---------------- auto-cleanup (off by default): old captures go to the Recycle Bin ----------------
+async function runCleanup(manual) {
+  const c = settings.storage.cleanup || {};
+  if (!manual && !c.enabled) return { skipped: true };
+  if (!c.byAge && !c.bySpace) return { moved: 0, freed: 0 };
+  let lib = {}; try { lib = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'library.json'), 'utf8')); } catch (_) {}
+  const protect = new Set([...(c.keepFavs !== false ? Object.keys(lib.favorites || {}) : []), ...(c.keepAlbums !== false ? (lib.albums || []).flatMap((a) => a.files || []) : [])]);
+  const seen = new Set();
+  let files = [...walk(settings.storage.videoDir, 3), ...walk(settings.storage.imageDir, 3)].filter((f) => !seen.has(f.file) && seen.add(f.file) && !protect.has(f.file));
+  if (c.what === 'videos') files = files.filter((f) => f.type === 'video'); else if (c.what === 'images') files = files.filter((f) => f.type === 'image');
+  files.sort((a, b) => a.mtime - b.mtime);   // oldest first
+  const pick = new Set();
+  if (c.byAge) { const lim = Date.now() - Math.max(1, c.days || 90) * 86400000; for (const f of files) if (f.mtime < lim) pick.add(f); }
+  if (c.bySpace) {
+    const want = Math.max(1, c.minFreeGB || 20) * 1073741824;
+    const freeOf = async (d) => { try { const st = await fs.promises.statfs(d); return st.bavail * st.bsize; } catch (_) { return Infinity; } };
+    for (const dir of [...new Set([settings.storage.videoDir, settings.storage.imageDir])]) {
+      let free = await freeOf(dir); const root = path.parse(dir).root.toLowerCase();
+      for (const f of files) { if (free >= want) break; if (pick.has(f) || !f.file.toLowerCase().startsWith(root)) continue; pick.add(f); free += f.size; }
+    }
+  }
+  let moved = 0, freed = 0; const gone = [];
+  for (const f of pick) { try { await shell.trashItem(f.file); moved++; freed += f.size; gone.push(f.file); } catch (_) {} }
+  c.lastRun = Date.now(); saveSettings();
+  if (moved) { send('cleanup-done', { moved, freed, files: gone }); if (!manual) notify('Old captures cleaned up', `${moved} moved to the Recycle Bin (${(freed / 1073741824).toFixed(1)} GB)`); }
+  return { moved, freed };
+}
+setInterval(() => runCleanup(false).catch(() => {}), 6 * 3600 * 1000);
+
+// ---------------- settings export / import (for moving to a new PC) ----------------
+function exportBundle() {
+  const clean = JSON.parse(JSON.stringify(settings));
+  for (const d of Object.values((clean.live && clean.live.dest) || {})) if (d) d.key = '';   // stream keys, tokens and secrets never leave this PC
+  clean.facebook = { ...clean.facebook, token: '', userName: '', pages: [], groups: [] };
+  clean.youtube = { ...clean.youtube, token: '', clientSecret: '', channel: '' };
+  let library = null; try { library = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'library.json'), 'utf8')); } catch (_) {}
+  const pdir = path.join(app.getPath('userData'), 'live-projects'), projects = {};
+  try { for (const f of fs.readdirSync(pdir)) if (f.endsWith('.json')) { const j = JSON.parse(fs.readFileSync(path.join(pdir, f), 'utf8')); if (j && j.live) for (const d of Object.values(j.live.dest || {})) if (d) d.key = ''; projects[f] = j; } } catch (_) {}
+  return { app: 'Reelix Pro', kind: 'settings', version: app.getVersion(), exported: new Date().toISOString(), settings: clean, library, projects };
+}
+async function importBundle(file) {
+  const b = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!b || b.app !== 'Reelix Pro' || b.kind !== 'settings' || !b.settings) throw new Error('This is not a Reelix Pro settings file.');
+  const keep = { live: settings.live, facebook: settings.facebook, youtube: settings.youtube };
+  const next = merge(defaults(), b.settings);
+  // secrets stay as they are on this PC; stream keys are matched per platform
+  for (const [id, d] of Object.entries(next.live.dest || {})) if (d && !d.key && keep.live.dest && keep.live.dest[id]) d.key = keep.live.dest[id].key;
+  next.facebook = { ...next.facebook, token: keep.facebook.token, userName: keep.facebook.userName, pages: keep.facebook.pages, groups: keep.facebook.groups };
+  next.youtube = { ...next.youtube, token: keep.youtube.token, clientSecret: keep.youtube.clientSecret || next.youtube.clientSecret, channel: keep.youtube.channel };
+  for (const k of ['videoDir', 'imageDir']) { try { fs.mkdirSync(next.storage[k], { recursive: true }); } catch (_) { next.storage[k] = settings.storage[k]; } }
+  settings = next; saveSettings();
+  if (b.library) fs.writeFileSync(path.join(app.getPath('userData'), 'library.json'), JSON.stringify(b.library));
+  if (b.projects && Object.keys(b.projects).length) {
+    const pdir = path.join(app.getPath('userData'), 'live-projects'); fs.mkdirSync(pdir, { recursive: true });
+    for (const [f, j] of Object.entries(b.projects)) if (/^[\w.-]+\.json$/.test(f)) fs.writeFileSync(path.join(pdir, f), JSON.stringify(j));
+  }
+  return true;
+}
+
 // ---------------- IPC ----------------
 function ipc() {
+  ipcMain.handle('cleanup-now', () => runCleanup(true).catch((e) => ({ error: e.message })));
+  ipcMain.handle('settings-export', async () => {
+    const r = await dialog.showSaveDialog(win, { title: 'Export settings', defaultPath: path.join(app.getPath('documents'), `Reelix Pro settings ${new Date().toISOString().slice(0, 10)}.reelix`), filters: [{ name: 'Reelix Pro settings', extensions: ['reelix'] }] });
+    if (r.canceled || !r.filePath) return null;
+    fs.writeFileSync(r.filePath, JSON.stringify(exportBundle(), null, 2)); return r.filePath;
+  });
+  ipcMain.handle('settings-import', async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Import settings', properties: ['openFile'], filters: [{ name: 'Reelix Pro settings', extensions: ['reelix', 'json'] }] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    try { await importBundle(r.filePaths[0]); } catch (e) { return { error: e.message }; }
+    setTimeout(() => { app.relaunch(); app.exit(0); }, 1200);
+    return { ok: true };
+  });
   ipcMain.handle('platform-logos', () => {
     const dir = R('platform-icons'), out = {};
     for (const k of ['youtube', 'twitch', 'facebook', 'custom']) for (const ext of ['svg', 'png']) if (!out[k] && fs.existsSync(path.join(dir, `${k}.${ext}`))) out[k] = `${k}.${ext}`;
@@ -732,11 +851,51 @@ function ipc() {
     if (win) { win.show(); win.focus(); }
     return r ? { x: r.x / d.bounds.width, y: r.y / d.bounds.height, w: r.w / d.bounds.width, h: r.h / d.bounds.height } : null;
   });
+  ipcMain.handle('silence-cut', async (_e, file, minGap) => {
+    const id = 'cut' + Date.now(), lbl = 'Removing pauses';
+    try { const r = await engine.silenceCut(file, settings, { minGap: minGap || settings.video.silenceMin }, (p) => send('task-progress', { id, label: lbl, p }));
+      send('task-progress', { id, label: lbl, p: 1, done: true }); if (r.file !== file) captured('video', r.file); return r; }
+    catch (e) { send('task-progress', { id, label: lbl, p: 1, done: true }); return { error: e.message }; }
+  });
   ipcMain.handle('list-windows', async () => (await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } }))
     .map((s) => s.name).filter((n) => n && n !== 'Reelix Pro'));
   ipcMain.handle('list-webcams', () => engine.listWebcams());
   ipcMain.handle('replay-save', () => saveReplay());
   ipcMain.handle('trim', async (_e, f, a, b) => { try { const o = await engine.trim(f, a, b); send('captured', { type: 'video', file: o }); return o; } catch (e) { return { error: e.message }; } });
+  // Puts a file on the clipboard as a file, so it pastes into chats and folders (Discord, Teams, Explorer).
+  // ---- live program monitor: a small view of the stream output in a chosen corner of the screen ----
+  ipcMain.handle('chat-start', () => { chat.stop(); const c = settings.live.chat || {}; if (c.enabled) chat.start(c, extras.ytApi); return true; });
+  ipcMain.on('chat-stop', () => chat.stop());
+  ipcMain.handle('sys-load', async () => {
+    const os = require('os'), a = cpuNow(); await sleep(300); const b = cpuNow();
+    const cpu = Math.max(0, Math.min(100, Math.round(100 * (1 - (b.idle - a.idle) / Math.max(1, b.tot - a.tot)))));
+    return { cpu, ram: Math.round(100 * (1 - os.freemem() / os.totalmem())) };
+  });
+  ipcMain.handle('monitor-open', () => {
+    const m = settings.live.monitor || {}; if (!m.show) return false;
+    if (monitorWin && !monitorWin.isDestroyed()) return true;
+    const all = screen.getAllDisplays(), d = all[Math.min(m.display || 0, all.length - 1)], wa = d.workArea, mg = 18;
+    const cw = settings.live.canvas || { w: 1920, h: 1080 }, W = { s: 320, m: 448, l: 640, xl: 860 }[m.size || 'm'] || 448, H = Math.round(W * cw.h / cw.w);
+    const pos = m.place || 'br', x = pos.endsWith('l') ? wa.x + mg : pos.endsWith('r') ? wa.x + wa.width - W - mg : wa.x + Math.round((wa.width - W) / 2);
+    const y = pos.startsWith('t') ? wa.y + mg : pos.startsWith('m') ? wa.y + Math.round((wa.height - H) / 2) : wa.y + wa.height - H - mg;
+    monitorWin = new BrowserWindow({ x, y, width: W, height: H, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false, resizable: true,
+      hasShadow: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false } });
+    monitorWin.setAlwaysOnTop(true, 'screen-saver');
+    monitorWin.setAspectRatio(cw.w / cw.h);
+    monitorWin.setContentProtection(!m.capture);   // by default it never shows up in your stream or recordings (no picture-in-picture loop)
+    if (m.opacity && m.opacity < 1) monitorWin.setOpacity(m.opacity);
+    monitorWin.loadFile(R('monitor.html'), { query: { accent: settings.general.accent } });
+    monitorWin.once('ready-to-show', () => monitorWin && monitorWin.showInactive());
+    monitorWin.on('closed', () => { monitorWin = null; send('monitor-state', { on: false }); });
+    return true;
+  });
+  ipcMain.on('monitor-close', () => { if (monitorWin && !monitorWin.isDestroyed()) monitorWin.close(); monitorWin = null; });
+  ipcMain.on('monitor-frame', (_e, buf) => { if (monitorWin && !monitorWin.isDestroyed()) monitorWin.webContents.send('monitor-frame', buf); });
+  ipcMain.handle('copy-as-file', (_e, f) => new Promise((resolve) => {
+    if (process.platform !== 'win32' || !f || !fs.existsSync(f)) return resolve(false);
+    const p = require('child_process').spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Set-Clipboard -LiteralPath '${String(f).replace(/'/g, "''")}'`], { windowsHide: true });
+    p.on('close', (c) => resolve(c === 0)); p.on('error', () => resolve(false));
+  }));
   ipcMain.handle('gif', async (_e, f, o) => { try { const g = await engine.toGif(f, o); send('captured', { type: 'image', file: g }); return g; } catch (e) { return { error: e.message }; } });
   ipcMain.handle('save-edited', async (_e, orig, dataUrl, opt) => {
     const b64 = String(dataUrl).split(',')[1]; const ext = path.extname(orig);
@@ -805,9 +964,16 @@ function ipc() {
 
 // ---------------- boot ----------------
 app.whenReady().then(async () => {
+  const VENDOR = path.join(__dirname, 'renderer', 'vendor');
+  protocol.handle('reelix-asset', (req) => {
+    const u = new URL(req.url), f = path.normalize(path.join(VENDOR, u.hostname, decodeURIComponent(u.pathname)));
+    if (!f.startsWith(VENDOR + path.sep) || !fs.existsSync(f)) return new Response('', { status: 404 });
+    return net.fetch(require('url').pathToFileURL(f).toString());
+  });
   license = new License(app.getPath('userData'));
   unsealSettings(); saveSettings();
   // a PC activated while the activation server was unreachable registers itself now
+  setTimeout(() => runCleanup(false).catch(() => {}), 90 * 1000);
   setTimeout(() => license.syncPending(app.getVersion()).then((r) => {
     if (r === 'limit' || r === 'revoked') { registerHotkeys(); updateTray(); send('toast', { kind: 'error', text: r === 'limit' ? 'This installation key is already used on the maximum number of PCs. Deactivate it on another PC (Settings → License) and enter it again here.' : 'This key has been blocked. Please contact the seller.' }); needActivation(); }
   }).catch(() => {}), 8000);   // decrypt for use; re-save so older plain-text keys become encrypted
@@ -822,6 +988,7 @@ app.whenReady().then(async () => {
     recording: () => !!recorder && recorder.state === 'recording', partElapsed,
     startRecording: () => startRecording(), stopRecording: () => stopRecording(),
   });
+  chat.init({ send });
   extras.init({ app, win: () => win, settings: () => settings, saveSettings, send, notify, outDir, captured, doScreenshot, recording: () => !!recorder,
     displayFor: () => screen.getAllDisplays()[settings.video.display || 0] || screen.getPrimaryDisplay(), seal, unseal, license: () => license, activated });
   stream.init({ send, settings: () => settings, outDir, onAir: onAirEvent, defaults: () => defaults().live, sealLive, unsealLive,
