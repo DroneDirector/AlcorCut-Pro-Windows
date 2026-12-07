@@ -92,6 +92,7 @@ function defaults() {
 }
 function merge(a, b) { for (const k of Object.keys(b || {})) a[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) ? merge(a[k] || {}, b[k]) : b[k]; return a; }
 let settings = defaults();
+let downloadedInstaller = '';   // the update installer electron-updater downloaded
 protect.init(() => settings);
 try { settings = merge(defaults(), JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8'))); } catch (_) {}
 // Secrets (stream keys, Facebook token) are stored encrypted with Windows DPAPI via safeStorage:
@@ -677,7 +678,7 @@ function setupUpdater() {
   autoUpdater.on('update-available', (i) => send('update', { state: 'available', version: i.version, notes: i.releaseNotes, date: i.releaseDate }));
   autoUpdater.on('update-not-available', () => send('update', { state: 'none', version: app.getVersion() }));
   autoUpdater.on('download-progress', (p) => send('update', { state: 'downloading', percent: p.percent, speed: p.bytesPerSecond, transferred: p.transferred, total: p.total }));
-  autoUpdater.on('update-downloaded', (i) => send('update', { state: 'ready', version: i.version }));
+  autoUpdater.on('update-downloaded', (i) => { downloadedInstaller = (i && i.downloadedFile) || ''; send('update', { state: 'ready', version: i.version }); });
   autoUpdater.on('error', (e) => send('update', { state: 'error', message: String(e && e.message || e).split('\n')[0] }));
 }
 
@@ -765,6 +766,16 @@ async function importBundle(file) {
     for (const [f, j] of Object.entries(b.projects)) if (/^[\w.-]+\.json$/.test(f)) fs.writeFileSync(path.join(pdir, f), JSON.stringify(j));
   }
   return true;
+}
+
+// The newest downloaded installer in the updater's cache (if the download event was missed, e.g. after a restart).
+function pendingInstaller() {
+  try {
+    const dir = path.join(process.env.LOCALAPPDATA || '', 'reelix-pro-updater', 'pending');
+    const list = fs.readdirSync(dir).filter((n) => /\.exe$/i.test(n)).map((n) => path.join(dir, n));
+    list.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+    return list[0] || '';
+  } catch (_) { return ''; }
 }
 
 // ---------------- IPC ----------------
@@ -956,9 +967,22 @@ function ipc() {
     try { globalShortcut.unregisterAll(); } catch (_) {}
     try { if (tray) { tray.destroy(); tray = null; } } catch (_) {}
     for (const w of BrowserWindow.getAllWindows()) if (w !== win && !w.isDestroyed()) { try { w.destroy(); } catch (_) {} }
-    setTimeout(() => {
+    // Start the downloaded installer ourselves through Windows ("start" = ShellExecute), which shows the
+    // administrator prompt and the installer window at once, then leave immediately so nothing of Reelix is still running.
+    const exe = (downloadedInstaller && fs.existsSync(downloadedInstaller)) ? downloadedInstaller : pendingInstaller();
+    if (exe && process.platform === 'win32') {
+      autoUpdater.autoInstallOnAppQuit = false;   // no second installer when we quit
+      try {
+        const p = require('child_process').spawn('cmd.exe', ['/d', '/c', `start "" "${exe}" --updated --force-run`],
+          { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true });
+        p.unref();
+        setTimeout(() => app.exit(0), 700);
+        return;
+      } catch (_) { autoUpdater.autoInstallOnAppQuit = true; }
+    }
+    setTimeout(() => {   // fallback: the updater's own way
       try { autoUpdater.quitAndInstall(false, true); } catch (_) {}
-      setTimeout(() => app.exit(0), 4000);   // never leave the installer waiting for us
+      setTimeout(() => app.exit(0), 8000);
     }, 300);
   });
   ipcMain.handle('open-external', (_e, u) => { if (/^https:\/\//.test(u)) shell.openExternal(u); });
