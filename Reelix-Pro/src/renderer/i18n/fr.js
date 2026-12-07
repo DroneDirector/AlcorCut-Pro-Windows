@@ -896,5 +896,7 @@
 "End the stream?": "Arrêter le direct ?",
 "Remove \"{0}\"?": "Retirer « {0} » ?",
 "Remove this schedule?": "Retirer cette programmation ?",
-"are you sure?": "êtes-vous sûr ?"
+"are you sure?": "êtes-vous sûr ?",
+"Press keys… (Esc or click to cancel)": "Appuyez sur des touches… (Échap ou clic pour annuler)",
+"Hold buttons on controller… (Esc or click to cancel)": "Maintenez les boutons de la manette… (Échap ou clic pour annuler)"
 });

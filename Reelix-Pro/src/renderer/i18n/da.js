@@ -896,5 +896,7 @@
 "End the stream?": "Afslut streamen?",
 "Remove \"{0}\"?": "Fjern \"{0}\"?",
 "Remove this schedule?": "Fjern denne tidsplan?",
-"are you sure?": "er du sikker?"
+"are you sure?": "er du sikker?",
+"Press keys… (Esc or click to cancel)": "Tryk på taster… (Esc eller klik for at annullere)",
+"Hold buttons on controller… (Esc or click to cancel)": "Hold knapper nede på controlleren… (Esc eller klik for at annullere)"
 });

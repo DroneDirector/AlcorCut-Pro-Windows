@@ -896,5 +896,7 @@
 "End the stream?": "Stream beenden?",
 "Remove \"{0}\"?": "„{0}“ entfernen?",
 "Remove this schedule?": "Diesen Zeitplan entfernen?",
-"are you sure?": "bist du sicher?"
+"are you sure?": "bist du sicher?",
+"Press keys… (Esc or click to cancel)": "Tasten drücken… (Esc oder Klick zum Abbrechen)",
+"Hold buttons on controller… (Esc or click to cancel)": "Tasten am Controller halten… (Esc oder Klick zum Abbrechen)"
 });

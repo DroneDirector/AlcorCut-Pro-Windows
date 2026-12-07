@@ -343,9 +343,16 @@ function accelFromEvent(e) {
 }
 let listening = null;
 $$('[data-hk]').forEach((b) => b.addEventListener('click', () => {
-  stopListening(); listening = b; b.classList.add('listening'); b.textContent = 'Press keys…'; api.hotkeysSuspend(true);
+  if (listening === b) return stopListening();          // click the same button again = cancel
+  stopListening(); stopPadListen(); listening = b; b.classList.add('listening'); b.textContent = 'Press keys… (Esc or click to cancel)'; api.hotkeysSuspend(true);
 }));
 function stopListening() { if (!listening) return; listening.classList.remove('listening'); listening = null; api.hotkeysSuspend(false); refresh(); }
+// cancel a hotkey being set by clicking anywhere else, or when the window loses focus
+document.addEventListener('mousedown', (e) => {
+  if (listening && !listening.contains(e.target)) stopListening();
+  if (padListen && !padListen.contains(e.target)) stopPadListen();
+}, true);
+addEventListener('blur', () => { stopListening(); stopPadListen(); });
 addEventListener('keydown', (e) => {
   if (!listening) return;
   e.preventDefault();
@@ -365,9 +372,12 @@ const PAD = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L-Stic
 const padName = (arr) => (arr && arr.length ? arr.map((i) => PAD[i] || 'B' + i).join(' + ') : 'Not set');
 let padListen = null, padMax = [];
 $$('[data-pad]').forEach((b) => b.addEventListener('click', () => {
-  if (padListen) padListen.classList.remove('listening');
-  padListen = b; padMax = []; b.classList.add('listening'); b.textContent = 'Hold buttons on controller…';
+  if (padListen === b) return stopPadListen();          // click again = cancel
+  stopListening(); stopPadListen();
+  padListen = b; padMax = []; b.classList.add('listening'); b.textContent = 'Hold buttons on controller… (Esc or click to cancel)';
 }));
+function stopPadListen() { if (!padListen) return; padListen.classList.remove('listening'); padListen = null; padMax = []; refresh(); }
+addEventListener('keydown', (e) => { if (padListen && e.code === 'Escape') { e.preventDefault(); stopPadListen(); } });
 api.on('pad-input', (d) => {
   const st = $('#padStatus');
   if (d.pads.length) { st.textContent = '' + d.pads.map((p) => p.replace(/\(.*?\)/g, '').trim()).join(', ') + ' connected'; st.classList.add('ok'); }
