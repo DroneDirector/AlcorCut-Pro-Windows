@@ -463,6 +463,22 @@
           <div class="text-pos"><span class="lbl">Text position</span><div class="pos-grid" id="posGrid2" data-key="textPosition"></div></div>
         </div>
       </div>
+      <div class="card wm-anim">
+        <div class="card-h"><h3>Animation</h3><span class="s">Videos only · works with text and your own PNG logo</span></div>
+        <div class="wm-presets" id="wmPresets"></div>
+        <div class="row gap mt">
+          <label class="field">Comes in<select data-bind="watermark.anim.in" class="wm-a"><option value="none">No animation</option><option value="fade">Fade</option><option value="slide">Slide in</option><option value="rise">Rise up</option><option value="drop">Drop and bounce</option><option value="pop">Pop (logo)</option><option value="spin">Spin (logo)</option></select></label>
+          <label class="field">While shown<select data-bind="watermark.anim.loop" class="wm-a"><option value="none">Stay still</option><option value="pulse">Pulse</option><option value="float">Float</option><option value="wander">Wander</option><option value="swing">Swing (logo)</option><option value="heartbeat">Heartbeat (logo)</option></select></label>
+          <label class="field">Goes out<select data-bind="watermark.anim.out" class="wm-a"><option value="none">No animation</option><option value="fade">Fade</option><option value="slide">Slide out</option><option value="rise">Rise away</option><option value="drop">Sink</option><option value="pop">Shrink (logo)</option><option value="spin">Spin (logo)</option></select></label>
+        </div>
+        <div class="row gap">
+          <label class="field">Show it<select data-bind="watermark.anim.mode" class="wm-a"><option value="always">All the time</option><option value="cycle">Now and then (comes in and goes out)</option></select></label>
+          <label class="field wm-cyc">Every<select data-bind="watermark.anim.every" data-num class="wm-a"><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option></select></label>
+          <label class="field wm-cyc">For<select data-bind="watermark.anim.show" data-num class="wm-a"><option value="3">3 s</option><option value="5">5 s</option><option value="8">8 s</option><option value="15">15 s</option><option value="30">30 s</option></select></label>
+          <label class="field">Speed<select data-bind="watermark.anim.speed" data-num class="wm-a"><option value="0.6">Slow</option><option value="1">Normal</option><option value="1.6">Fast</option></select></label>
+        </div>
+        <p class="hint">"Goes out" is used when the watermark shows now and then. The preview above plays the animation. Pop, spin, swing and heartbeat move a logo; on text they become a gentle fade or float. Screenshots always get the still watermark.</p>
+      </div>
     </div>
   </section>
 

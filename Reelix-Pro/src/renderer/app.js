@@ -317,7 +317,7 @@ function wmPreview() {
     let tx = '0', ty = '0';
     if (h === 'l') el.style.left = m + 'px'; else if (h === 'r') el.style.right = m + 'px'; else { el.style.left = '50%'; tx = '-50%'; }
     if (v === 't') el.style.top = m + 'px'; else if (v === 'b') el.style.bottom = m + 'px'; else { el.style.top = '50%'; ty = '-50%'; }
-    el.style.transform = `translate(${tx},${ty})`;
+    el.style.transform = `translate(${tx},${ty})`; el.dataset.base = `translate(${tx},${ty})`;
   };
   const t = $('#wmText'), showText = w.type !== 'image', showImg = w.type !== 'text' && w.imagePath;
   t.style.display = showText ? '' : 'none';
@@ -1160,4 +1160,68 @@ window.__reelixGo = (p) => go(p);
   async function load() { try { CL = await api.changelog(); } catch (_) { CL = null; } if (CL && !pick) pick = (CL.versions[0] || {}).version; paint(); }
   document.querySelector('.nav[data-page="update"]').addEventListener('click', load);
   load();
+})();
+
+// ---------- watermark animation: presets, settings and a live preview (same motion as in the video) ----------
+(function () {
+  const PRESETS = [
+    ['none', 'Still', { in: 'none', loop: 'none', out: 'none', mode: 'always' }],
+    ['fade', 'Soft fade', { in: 'fade', loop: 'none', out: 'fade', mode: 'always' }],
+    ['slide', 'Slide & float', { in: 'slide', loop: 'float', out: 'slide', mode: 'always' }],
+    ['pop', 'Pop & pulse', { in: 'pop', loop: 'pulse', out: 'pop', mode: 'always' }],
+    ['bounce', 'Drop & bounce', { in: 'drop', loop: 'none', out: 'drop', mode: 'always' }],
+    ['spin', 'Spin in', { in: 'spin', loop: 'swing', out: 'spin', mode: 'always' }],
+    ['heart', 'Heartbeat', { in: 'pop', loop: 'heartbeat', out: 'pop', mode: 'always' }],
+    ['broadcast', 'TV channel bug', { in: 'slide', loop: 'none', out: 'slide', mode: 'cycle', every: 30, show: 8 }],
+    ['peek', 'Peek now and then', { in: 'rise', loop: 'float', out: 'rise', mode: 'cycle', every: 60, show: 5 }],
+  ];
+  const A = () => { S.watermark.anim = S.watermark.anim || { preset: 'none', in: 'none', loop: 'none', out: 'none', mode: 'always', every: 30, show: 8, speed: 1 }; return S.watermark.anim; };
+  function paintPresets() {
+    const a = A();
+    $('#wmPresets').innerHTML = PRESETS.map(([id, name]) => `<button class="wm-pre ${a.preset === id ? 'on' : ''}" data-p="${id}"><span class="wm-pre-dot ${id}"></span>${name}</button>`).join('');
+    $$('#wmPresets .wm-pre').forEach((b) => (b.onclick = () => { const p = PRESETS.find((x) => x[0] === b.dataset.p); Object.assign(A(), p[2], { preset: p[0] }); save(); bindAll(); paintPresets(); paintCyc(); t0 = performance.now(); }));
+  }
+  const paintCyc = () => $$('.wm-cyc').forEach((e) => (e.style.display = A().mode === 'cycle' ? '' : 'none'));
+  $$('.wm-a').forEach((el) => el.addEventListener('change', () => { A().preset = 'custom'; save(); paintPresets(); paintCyc(); t0 = performance.now(); }));
+  // the same maths as the video filter, in pixels of the preview
+  const clip = (x, a, b) => Math.min(b, Math.max(a, x)), sm = (x) => x * x * (3 - 2 * x);
+  function frame(t, kind, a, W, H, el) {
+    const sp = clip(+a.speed || 1, 0.4, 2.5), D = 0.8 / sp, cyc = a.mode === 'cycle';
+    const P = cyc ? Math.min(Math.max(4, +a.every || 30), Math.max((+a.show || 8) + 3, 8)) : 5, Sh = Math.min(P - 0.5, Math.max(1.5, +a.show || 8));
+    const u = cyc ? t % P : (t % P) - 0.3;
+    const inF = a.in || 'none', outF = cyc ? (a.out || 'none') : 'none';
+    const pin = inF === 'none' ? (u >= 0 ? 1 : 0) : clip(u / D, 0, 1);
+    const pout = !cyc ? 1 : outF === 'none' ? (u < Sh ? 1 : 0) : clip((Sh - u) / D, 0, 1);
+    const ei = inF === 'none' ? pin : sm(pin), eo = !cyc || outF === 'none' ? pout : sm(pout);
+    let al = ei * eo, dx = 0, dy = 0, ang = 0, sc = 1;
+    const ww = el.offsetWidth || 60, sign = (S.watermark.position || 'br')[1] === 'l' ? -1 : 1;
+    for (const [f, e, out] of [[inF, ei, false], [outF, eo, true]]) {
+      if (f === 'slide') dx += sign * (1 - e) * (ww + W * 0.06);
+      if (f === 'rise' || (f === 'pop' && kind === 'text')) dy += (out ? -1 : 1) * (1 - e) * H * 0.05;
+      if (f === 'drop') dy += out ? (1 - e) * H * 0.08 : -H * 0.12 * (1 - e) * (1 - e) * Math.cos(e * Math.PI * 2.5);
+      if (kind === 'logo' && f === 'pop') sc *= Math.max(0.02, e * (1 + 0.22 * Math.sin(e * Math.PI)));
+      if (kind === 'logo' && f === 'spin') ang += (out ? 1 : -1) * (1 - e) * 2 * Math.PI;
+    }
+    const amp = H * 0.006, lp = a.loop || 'none';
+    if (lp === 'pulse' || (lp === 'heartbeat' && kind === 'text')) al *= 0.7 + 0.3 * (0.5 + 0.5 * Math.cos(2 * Math.PI * t / 2.4));
+    if (lp === 'float' || (lp === 'swing' && kind === 'text')) dy += amp * Math.sin(2 * Math.PI * t / 3.2);
+    if (lp === 'wander') { dx += amp * 1.6 * Math.sin(2 * Math.PI * t / 7); dy += amp * Math.sin(2 * Math.PI * t / 3.5); }
+    if (lp === 'swing' && kind === 'logo') ang += 0.12 * Math.sin(2 * Math.PI * t / 2.8);
+    if (lp === 'heartbeat' && kind === 'logo') sc *= 1 + 0.08 * Math.pow(Math.max(0, Math.sin(2 * Math.PI * t / 1.3)), 4);
+    el.style.transform = `${el.dataset.base || ''} translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) rotate(${ang.toFixed(3)}rad) scale(${sc.toFixed(3)})`;
+    el.style.opacity = String((S.watermark.opacity ?? 0.8) * al);
+  }
+  let t0 = performance.now();
+  (function loop(now) {
+    requestAnimationFrame(loop);
+    if (!S || !S.watermark || !$('section[data-page="watermark"]').classList.contains('active')) return;
+    const a = A(), box = $('#wmPreview'), W = box.clientWidth || 600, H = W * 9 / 16, t = (now - t0) / 1000;
+    const still = (a.in || 'none') === 'none' && (a.loop || 'none') === 'none' && a.mode !== 'cycle';
+    for (const [el, kind] of [[$('#wmText'), 'text'], [$('#wmLogo'), 'logo']]) {
+      if (still) { el.style.transform = el.dataset.base || ''; el.style.opacity = String(S.watermark.opacity ?? 0.8); continue; }
+      frame(t, kind, a, W, H, el);
+    }
+  })(performance.now());
+  document.querySelector('.nav[data-page="watermark"]').addEventListener('click', () => { paintPresets(); paintCyc(); t0 = performance.now(); });
+  setTimeout(() => { if (S) { paintPresets(); paintCyc(); } }, 0);
 })();

@@ -99,6 +99,51 @@ function hexToFf(hex, alpha) {
   return `0x${h.padEnd(6, 'f').slice(0, 6)}@${Math.max(0, Math.min(1, alpha)).toFixed(2)}`;
 }
 
+// ---------- watermark animation (videos only) ----------
+// in / out: none, fade, slide, rise, drop, pop, spin (pop/spin scale or turn the logo; text gets a fade/rise instead)
+// while shown: none, pulse, float, wander, swing, heartbeat
+// mode: 'always' (comes in once and stays) or 'cycle' (comes in every `every` s, stays `show` s, goes out)
+function wmAnim(wm, isVideo) {
+  const a = (wm && wm.anim) || {};
+  if (!isVideo || ((!a.in || a.in === 'none') && (!a.loop || a.loop === 'none') && (!a.out || a.out === 'none') && a.mode !== 'cycle')) return null;
+  const sp = Math.max(0.4, Math.min(2.5, +a.speed || 1)), D = (0.8 / sp).toFixed(3);
+  const cycle = a.mode === 'cycle', P = Math.max(4, +a.every || 30), S = Math.min(P - 0.5, Math.max(1.5, +a.show || 8));
+  const inF = a.in || 'none', outF = cycle ? (a.out || 'none') : 'none', loop = a.loop || 'none';
+  return {
+    // every expression is built for a variable name for time ('t' in most filters, 'T' in geq)
+    build(tv, kind) {
+      const u = cycle ? `mod(${tv},${P})` : `(${tv}-0.3)`;
+      const step = (x) => `gte(${x},0)`;
+      const sm = (x) => `(${x})*(${x})*(3-2*(${x}))`;
+      const pin = inF === 'none' ? (cycle ? step(u) : '1') : `clip(${u}/${D},0,1)`;
+      const pout = !cycle ? '1' : outF === 'none' ? `lt(${u},${S})` : `clip((${S}-(${u}))/${D},0,1)`;
+      const ei = inF === 'none' ? pin : sm(pin), eo = (!cycle || outF === 'none') ? pout : sm(pout);
+      const logoOnly = (f) => kind === 'logo' && (f === 'pop' || f === 'spin');
+      let alpha = `(${ei})*(${eo})`, dx = '0', dy = '0', ang = '0', sc = '1';
+      const slideSign = (pos) => (pos && pos[1] === 'l' ? -1 : 1);
+      const moveIn = (f, e, out) => {
+        const H = kind === 'text' ? 'h' : 'H', W = kind === 'text' ? 'w' : 'W', ww = kind === 'text' ? 'text_w' : 'w';
+        if (f === 'slide') return { dx: `${slideSign(wm.position)}*(1-(${e}))*(${ww}+${W}*0.06)` };
+        if (f === 'rise' || (f === 'pop' && kind === 'text')) return { dy: `(${out ? '0-' : ''}(1-(${e}))*${H}*0.05)` };
+        if (f === 'drop' && !out) return { dy: `(0-${H}*0.12*(1-(${e}))*(1-(${e}))*cos((${e})*PI*2.5))` };
+        if (f === 'drop' && out) return { dy: `(1-(${e}))*${H}*0.08` };
+        return {};
+      };
+      for (const [f, e, out] of [[inF, ei, false], [outF, eo, true]]) {
+        const m = moveIn(f, e, out); if (m.dx) dx += `+${m.dx}`; if (m.dy) dy += `+${m.dy}`;
+        if (logoOnly(f) && f === 'pop') sc = `(${sc})*max(0.02,(${e})*(1+0.22*sin((${e})*PI)))`;
+        if (logoOnly(f) && f === 'spin') ang += `+(${out ? '' : '0-'}(1-(${e}))*2*PI)`;
+      }
+      const amp = kind === 'text' ? 'h*0.006' : 'H*0.006';
+      if (loop === 'pulse' || (loop === 'heartbeat' && kind === 'text')) alpha = `(${alpha})*(0.7+0.3*(0.5+0.5*cos(2*PI*${tv}/2.4)))`;
+      if (loop === 'float' || (loop === 'swing' && kind === 'text')) dy += `+${amp}*sin(2*PI*${tv}/3.2)`;
+      if (loop === 'wander') { dx += `+${amp}*1.6*sin(2*PI*${tv}/7)`; dy += `+${amp}*sin(2*PI*${tv}/3.5)`; }
+      if (loop === 'swing' && kind === 'logo') ang += `+0.12*sin(2*PI*${tv}/2.8)`;
+      if (loop === 'heartbeat' && kind === 'logo') sc = `(${sc})*(1+0.08*(max(0,sin(2*PI*${tv}/1.3)))*(max(0,sin(2*PI*${tv}/1.3)))*(max(0,sin(2*PI*${tv}/1.3)))*(max(0,sin(2*PI*${tv}/1.3))))`;
+      return { alpha, dx, dy, ang: ang === '0' ? null : ang, sc: sc === '1' ? null : sc };
+    },
+  };
+}
 function posExpr(pos, margin, kind) {
   // kind: 'overlay' uses W,H,w,h ; 'text' uses w,h,text_w,text_h
   const [v, hz] = [pos[0], pos[1]]; // e.g. 'br' -> bottom right, 'mc' -> middle center
@@ -177,7 +222,9 @@ function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, first
     const pos = (wm.type === 'both' && wm.textPosition) ? wm.textPosition : wm.position;
     const { x, y } = posExpr(pos || 'br', margin, 'text');
     const op = wm.opacity ?? 0.8;
+    const an = wmAnim(wm, isVideo), ta = an && an.build('t', 'text');
     let dt = `drawtext=fontfile='${escPath(fontFile(wm.bold !== false))}':textfile='${escPath(tf)}':expansion=normal:fontsize=${size}:fontcolor=${hexToFf(wm.color, op)}:x=${x}:y=${y}`;
+    if (ta) dt = dt.replace(`:x=${x}:y=${y}`, `:x='${x}+(${ta.dx})':y='${y}+(${ta.dy})':alpha='${ta.alpha}'`);
     if (wm.shadow !== false) dt += `:shadowcolor=0x000000@${(op * 0.6).toFixed(2)}:shadowx=${Math.max(1, Math.round(size / 18))}:shadowy=${Math.max(1, Math.round(size / 18))}`;
     if (wm.box) dt += `:box=1:boxcolor=0x000000@${(op * 0.45).toFixed(2)}:boxborderw=${Math.round(size / 3)}`;
     chain += dt + ',';
@@ -208,9 +255,19 @@ function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, first
     inputs.push(...(isVideo ? ['-loop', '1'] : []), '-i', wm.imagePath);
     const lw = even(Math.max(8, (wm.imageScale || 12) / 100 * outW));
     const op = wm.opacity ?? 0.8;
-    parts.push(`[${idx}:v]format=rgba,scale=${lw}:-2:flags=lanczos,colorchannelmixer=aa=${op.toFixed(2)}[logo]`);
+    const an = wmAnim(wm, isVideo), la = an && an.build('t', 'logo'), lg = an && an.build('T', 'logo');
+    let lc = `[${idx}:v]format=rgba,scale=${lw}:-2:flags=lanczos`;
+    if (!la) lc += `,colorchannelmixer=aa=${op.toFixed(2)}`;
+    else {
+      // fade per frame on the (small) logo only; then turn and/or scale it if the animation asks for it
+      lc += `,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*${op.toFixed(2)}*(${lg.alpha})'`;
+      if (la.ang) lc += `,rotate=a='${la.ang}':c=none:ow='hypot(iw,ih)':oh='ow'`;
+      if (la.sc) lc += `,scale=w='max(2,trunc(iw*(${la.sc})/2)*2)':h='max(2,trunc(ih*(${la.sc})/2)*2)':eval=frame:flags=bicubic`;
+    }
+    parts.push(`${lc}[logo]`);
     const { x, y } = posExpr(wm.position || 'br', margin, 'overlay');
-    parts.push(`[${label}][logo]overlay=x=${x}:y=${y}:shortest=1:format=auto[wmo]`);
+    const ox = la ? `'${x}+(${la.dx})'` : x, oy = la ? `'${y}+(${la.dy})'` : y;
+    parts.push(`[${label}][logo]overlay=x=${ox}:y=${oy}:shortest=1:format=auto[wmo]`);
     label = 'wmo';
   }
   // one or more webcams, each with its own size, corner, shape and mirror
