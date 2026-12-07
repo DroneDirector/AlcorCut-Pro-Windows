@@ -1824,8 +1824,10 @@ api.on('slowdown', (d) => { if (d) toast(`${d.why} ${d.fix}`, 'error', 14000); }
 // ---------- Settings → Share links ----------
 (function () {
   const show = () => { if (!S) return; const t = (S.share && S.share.target) || 'off'; $('#slSyno').hidden = t !== 'synology'; $('#slDav').hidden = t !== 'webdav'; $('#slCloud').hidden = !['dropbox', 'onedrive', 'gdrive'].includes(t);
+    $$('#slCloud [data-app]').forEach((d) => (d.hidden = d.dataset.app !== t));
     if (['dropbox', 'onedrive', 'gdrive'].includes(t)) api.shareAvailable().then((a) => { const on = a && a[t]; $('#slSignin').disabled = !on; const c = S.share.cloud && S.share.cloud[t];
-      $('#slCloudState').textContent = !on ? 'Coming in a later update.' : c && c.refresh ? '✓ Connected' : 'Not connected'; }); };
+      $('#slCloudState').textContent = !on ? 'Enter your app key above first.' : c && c.refresh ? '✓ Connected' : 'Not connected'; }); };
+  $$('#slCloud [data-app] input').forEach((i) => i.addEventListener('input', () => { clearTimeout(i._t); i._t = setTimeout(() => { save(); setTimeout(show, 500); }, 400); }));
   $('#slTarget').addEventListener('change', () => setTimeout(show, 0));
   $$('[data-connect]').forEach((b) => (b.onclick = async () => {
     const kind = b.dataset.connect, st = kind === 'synology' ? $('#slSynoState') : $('#slDavState'), n = S.share.nas[kind];

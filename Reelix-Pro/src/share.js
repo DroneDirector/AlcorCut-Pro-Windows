@@ -114,20 +114,22 @@ async function davShare(file, n, o) {
 }
 
 // ---------------- Dropbox / OneDrive / Google Drive (sign in once in the browser) ----------------
-// App IDs are Pixel Norma's public app registrations (no secrets are needed with PKCE; Google's desktop "secret" is public by design).
+// Each customer uses their own app registration with Dropbox, Microsoft and Google: the app key / client ID (and Google's
+// client secret) are entered in Settings → Share links and kept in settings.share.apps. Sign-in uses PKCE.
 const APPS = {
   dropbox: { id: '', auth: 'https://www.dropbox.com/oauth2/authorize', token: 'https://api.dropboxapi.com/oauth2/token', scope: 'files.content.write sharing.write', extra: { token_access_type: 'offline' } },
   onedrive: { id: '', auth: 'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize', token: 'https://login.microsoftonline.com/consumers/oauth2/v2.0/token', scope: 'Files.ReadWrite offline_access', extra: {} },
   gdrive: { id: '', secret: '', auth: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token', scope: 'https://www.googleapis.com/auth/drive.file', extra: { access_type: 'offline', prompt: 'consent' } },
 };
 const PORT = 53682, REDIRECT = `http://127.0.0.1:${PORT}/`;
-function available(p) { return !!(APPS[p] && APPS[p].id); }
+function app(p) { if (!APPS[p]) return null; const own = (S().apps || {})[p] || {}; return { ...APPS[p], id: String(own.id || '').trim(), secret: String(own.secret || '').trim() }; }
+function available(p) { const A = app(p); return !!(A && A.id && (p !== 'gdrive' || A.secret)); }
 async function form(url, data) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(data).toString() });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error_description || j.error_summary || j.error || 'Sign-in failed.'); return j;
 }
 function signIn(p) {
-  const A = APPS[p]; if (!A || !A.id) return Promise.reject(new Error('This service is not set up in this version yet.'));
+  const A = app(p); if (!available(p)) return Promise.reject(new Error('Enter your app key in Settings → Share links first.'));
   const verifier = crypto.randomBytes(48).toString('base64url'), challenge = crypto.createHash('sha256').update(verifier).digest('base64url'), state = crypto.randomBytes(16).toString('hex');
   return new Promise((res, rej) => {
     const srv = http.createServer(async (q, r) => {
@@ -149,7 +151,7 @@ function signIn(p) {
 async function access(p) {
   const c = (S().cloud || {})[p] || {}; if (!c.refresh) throw new Error('Connect your account in Settings → Share links first.');
   if (c.access && c.exp > Date.now() + 60000) return c.access;
-  const A = APPS[p], j = await form(A.token, { grant_type: 'refresh_token', refresh_token: c.refresh, client_id: A.id, ...(A.secret ? { client_secret: A.secret } : {}) });
+  const A = app(p), j = await form(A.token, { grant_type: 'refresh_token', refresh_token: c.refresh, client_id: A.id, ...(A.secret ? { client_secret: A.secret } : {}) });
   ctx.patchSecret(`share.cloud.${p}`, { ...c, access: j.access_token, exp: Date.now() + (j.expires_in || 3000) * 1000, refresh: j.refresh_token || c.refresh });
   return j.access_token;
 }

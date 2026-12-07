@@ -119,7 +119,7 @@ function defaults() {
     macros: { list: [] },
     a11y: { colorblind: 'off' },
     share: { discord: { enabled: false, url: '', images: true, videos: true, shrink: true, limitMB: 10, message: '' },
-      target: 'off', expiryDays: 0, cloud: {},
+      target: 'off', expiryDays: 0, cloud: {}, apps: { dropbox: { id: '' }, onedrive: { id: '' }, gdrive: { id: '', secret: '' } },
       nas: { synology: { url: '', user: '', pass: '', folder: 'home/Reelix Pro', pin: '', did: '' }, webdav: { url: '', user: '', pass: '', folder: 'Reelix Pro', pin: '', publicBase: '' } } },
     booster: { plan: 'high', closeApps: [], force: false, memory: true, gameMode: true, quiet: true, dns: false, temp: false, priority: true, auto: false, games: [], sound: true, launch: { enabled: false, active: '', games: [] } },
     live: {
@@ -190,13 +190,15 @@ function saveSettings() {
   fs.mkdirSync(path.dirname(SETTINGS_FILE()), { recursive: true });
   const sh = settings.share || {}, nas = sh.nas || {}, cloud = {};
   for (const [k, v] of Object.entries(sh.cloud || {})) cloud[k] = { ...v, refresh: seal(v && v.refresh), access: seal(v && v.access) };
-  const out = { ...settings, share: { ...sh, discord: { ...sh.discord, url: seal((sh.discord || {}).url) }, cloud,
+  const apps = { ...(sh.apps || {}), gdrive: { ...((sh.apps || {}).gdrive || {}), secret: seal(((sh.apps || {}).gdrive || {}).secret) } };
+  const out = { ...settings, share: { ...sh, discord: { ...sh.discord, url: seal((sh.discord || {}).url) }, cloud, apps,
     nas: { synology: { ...nas.synology, pass: seal((nas.synology || {}).pass), did: seal((nas.synology || {}).did) }, webdav: { ...nas.webdav, pass: seal((nas.webdav || {}).pass) } } }, live: sealLive(settings.live), facebook: { ...settings.facebook, token: seal(settings.facebook.token) }, youtube: { ...settings.youtube, token: seal(settings.youtube.token), clientSecret: seal(settings.youtube.clientSecret) } };
   fs.writeFileSync(SETTINGS_FILE(), JSON.stringify(out, null, 2));
 }
 function unsealSettings() {
   const sh = settings.share || {};
   if (sh.discord) sh.discord.url = unseal(sh.discord.url);
+  if (sh.apps && sh.apps.gdrive) sh.apps.gdrive.secret = unseal(sh.apps.gdrive.secret);
   if (sh.nas && sh.nas.synology) { sh.nas.synology.pass = unseal(sh.nas.synology.pass); sh.nas.synology.did = unseal(sh.nas.synology.did); }
   if (sh.nas && sh.nas.webdav) sh.nas.webdav.pass = unseal(sh.nas.webdav.pass);
   for (const v of Object.values(sh.cloud || {})) if (v) { v.refresh = unseal(v.refresh); v.access = unseal(v.access); } settings.live = unsealLive(settings.live); settings.facebook.token = unseal(settings.facebook.token); settings.youtube.token = unseal(settings.youtube.token); settings.youtube.clientSecret = unseal(settings.youtube.clientSecret); }
@@ -1085,7 +1087,8 @@ function exportBundle() {
   clean.youtube = { ...clean.youtube, token: '', clientSecret: '', channel: '' };
   if (clean.share) {   // NAS passwords, cloud sign-ins and the Discord link stay on this PC
     const n = clean.share.nas || {};
-    clean.share = { ...clean.share, cloud: {}, discord: { ...(clean.share.discord || {}), url: '' },
+    const ap = clean.share.apps || {};
+    clean.share = { ...clean.share, cloud: {}, apps: { ...ap, gdrive: { ...(ap.gdrive || {}), secret: '' } }, discord: { ...(clean.share.discord || {}), url: '' },
       nas: { synology: { ...(n.synology || {}), pass: '', did: '' }, webdav: { ...(n.webdav || {}), pass: '' } } };
   }
   let library = null; try { library = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'library.json'), 'utf8')); } catch (_) {}

@@ -1,5 +1,13 @@
 /* Reelix Pro - de interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['de'] = d; })({
+"Your Dropbox app key": "Dein Dropbox-App-Schlüssel",
+"Your Microsoft application (client) ID": "Deine Microsoft-Anwendungs-ID (Client-ID)",
+"Your Google client ID": "Deine Google-Client-ID",
+"Enter your app key above first.": "Gib zuerst oben deinen App-Schlüssel ein.",
+"Enter your app key in Settings → Share links first.": "Gib zuerst deinen App-Schlüssel unter Einstellungen → Freigabelinks ein.",
+"Create a free app at dropbox.com/developers/apps (Scoped access, App folder). Under Permissions tick files.content.write and sharing.write. Under Settings add the redirect URI http://127.0.0.1:53682/ and copy the App key here.": "Erstelle eine kostenlose App auf dropbox.com/developers/apps (Scoped access, App folder). Unter Permissions files.content.write und sharing.write ankreuzen. Unter Settings die Redirect-URI http://127.0.0.1:53682/ hinzufügen und den App key hierher kopieren.",
+"In portal.azure.com go to App registrations → New registration and choose personal Microsoft accounts. Add the platform \"Mobile and desktop applications\" with the redirect URI http://127.0.0.1:53682/ and copy the Application (client) ID here.": "Öffne auf portal.azure.com App registrations → New registration und wähle persönliche Microsoft-Konten. Füge die Plattform \"Mobile and desktop applications\" mit der Redirect-URI http://127.0.0.1:53682/ hinzu und kopiere die Application (client) ID hierher.",
+"In console.cloud.google.com create a project, turn on the Google Drive API, and create an OAuth client ID of the type \"Desktop app\". Copy the client ID and client secret here. On the OAuth consent screen, publish the app, otherwise Google signs you out after 7 days.": "Erstelle auf console.cloud.google.com ein Projekt, aktiviere die Google Drive API und erstelle eine OAuth-Client-ID vom Typ \"Desktop app\". Kopiere Client-ID und Clientschlüssel hierher. Veröffentliche die App auf dem OAuth-Zustimmungsbildschirm, sonst meldet Google dich nach 7 Tagen ab.",
 "This serial key has been blocked": "Dieser Seriennummer-Schlüssel wurde gesperrt",
 "Sorry, this serial key has been blacklisted. If you believe this is a mistake, please contact Pixel Norma by clicking the button below and stating the reason why.": "Leider wurde dieser Seriennummer-Schlüssel auf die Sperrliste gesetzt. Wenn du glaubst, dass dies ein Fehler ist, kontaktiere bitte Pixel Norma über die Schaltfläche unten und nenne den Grund.",
 "Contact Pixel Norma": "Pixel Norma kontaktieren",

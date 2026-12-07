@@ -1048,6 +1048,18 @@
         <p class="hint">Works with QNAP, TrueNAS, Asustor, WD, Unraid and others with WebDAV turned on. On Nextcloud and ownCloud, Reelix makes real share links (with expiry and password).</p>
       </div>
       <div id="slCloud" class="sl-box" hidden>
+        <div data-app="dropbox" hidden>
+          <label class="field wide">Your Dropbox app key<input type="text" spellcheck="false" data-bind="share.apps.dropbox.id"></label>
+          <p class="hint">Create a free app at dropbox.com/developers/apps (Scoped access, App folder). Under Permissions tick files.content.write and sharing.write. Under Settings add the redirect URI http://127.0.0.1:53682/ and copy the App key here.</p>
+        </div>
+        <div data-app="onedrive" hidden>
+          <label class="field wide">Your Microsoft application (client) ID<input type="text" spellcheck="false" data-bind="share.apps.onedrive.id"></label>
+          <p class="hint">In portal.azure.com go to App registrations → New registration and choose personal Microsoft accounts. Add the platform "Mobile and desktop applications" with the redirect URI http://127.0.0.1:53682/ and copy the Application (client) ID here.</p>
+        </div>
+        <div data-app="gdrive" hidden>
+          <div class="row gap"><label class="field wide">Your Google client ID<input type="text" spellcheck="false" data-bind="share.apps.gdrive.id"></label><label class="field wide">Client secret<input type="password" spellcheck="false" data-bind="share.apps.gdrive.secret"></label></div>
+          <p class="hint">In console.cloud.google.com create a project, turn on the Google Drive API, and create an OAuth client ID of the type "Desktop app". Copy the client ID and client secret here. On the OAuth consent screen, publish the app, otherwise Google signs you out after 7 days.</p>
+        </div>
         <div class="row gap"><button class="btn ghost small" id="slSignin">Connect my account</button><span class="s" id="slCloudState"></span></div>
         <p class="hint">Opens the sign-in page in your browser. Reelix only gets access to the files it uploads itself (a "Reelix Pro" folder).</p>
       </div>

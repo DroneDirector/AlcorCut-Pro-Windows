@@ -1,5 +1,13 @@
 /* Reelix Pro - da interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['da'] = d; })({
+"Your Dropbox app key": "Din Dropbox-appnøgle",
+"Your Microsoft application (client) ID": "Dit Microsoft-program-id (klient-id)",
+"Your Google client ID": "Dit Google-klient-id",
+"Enter your app key above first.": "Indtast først din appnøgle ovenfor.",
+"Enter your app key in Settings → Share links first.": "Indtast først din appnøgle under Indstillinger → Delingslinks.",
+"Create a free app at dropbox.com/developers/apps (Scoped access, App folder). Under Permissions tick files.content.write and sharing.write. Under Settings add the redirect URI http://127.0.0.1:53682/ and copy the App key here.": "Opret en gratis app på dropbox.com/developers/apps (Scoped access, App folder). Under Permissions sætter du flueben ved files.content.write og sharing.write. Under Settings tilføjer du redirect-URI'en http://127.0.0.1:53682/ og kopierer App key hertil.",
+"In portal.azure.com go to App registrations → New registration and choose personal Microsoft accounts. Add the platform \"Mobile and desktop applications\" with the redirect URI http://127.0.0.1:53682/ and copy the Application (client) ID here.": "Gå til App registrations → New registration på portal.azure.com, og vælg personlige Microsoft-konti. Tilføj platformen \"Mobile and desktop applications\" med redirect-URI'en http://127.0.0.1:53682/ og kopier Application (client) ID hertil.",
+"In console.cloud.google.com create a project, turn on the Google Drive API, and create an OAuth client ID of the type \"Desktop app\". Copy the client ID and client secret here. On the OAuth consent screen, publish the app, otherwise Google signs you out after 7 days.": "Opret et projekt på console.cloud.google.com, slå Google Drive API til, og opret et OAuth-klient-id af typen \"Desktop app\". Kopier klient-id og klienthemmelighed hertil. Udgiv appen på OAuth-samtykkeskærmen, ellers logger Google dig ud efter 7 dage.",
 "This serial key has been blocked": "Denne serienøgle er blevet blokeret",
 "Sorry, this serial key has been blacklisted. If you believe this is a mistake, please contact Pixel Norma by clicking the button below and stating the reason why.": "Beklager, denne serienøgle er sortlistet. Hvis du mener, det er en fejl, så kontakt Pixel Norma ved at klikke på knappen nedenfor og angive årsagen.",
 "Contact Pixel Norma": "Kontakt Pixel Norma",
