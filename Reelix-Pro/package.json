@@ -76,7 +76,8 @@
       "include": "build/installer.nsh",
       "uninstallDisplayName": "Reelix Pro",
       "deleteAppDataOnUninstall": false,
-      "runAfterFinish": true
+      "runAfterFinish": true,
+      "license": "build/license.txt"
     },
     "publish": [
       {

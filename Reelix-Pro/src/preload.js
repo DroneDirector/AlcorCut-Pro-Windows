@@ -28,7 +28,7 @@ contextBridge.exposeInMainWorld('reelix', {
   hud: (a) => ipcRenderer.send('hud', a),
   regionDone: (rect) => ipcRenderer.send('region-done', rect),
   scrollCapture: invoke('scroll-capture'),
-  licenses: invoke('licenses'),
+  licenses: invoke('licenses'), legalText: invoke('legal-text'),
   windowMode: invoke('window-mode'),
   desktopSources: invoke('desktop-sources'),
   studioGet: invoke('studio-get'),

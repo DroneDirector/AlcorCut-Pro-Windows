@@ -22,6 +22,24 @@ public static class RxWin {
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int v, int size);
+  // On-screen rectangles (physical pixels) of every visible window that belongs to one of these processes
+  public static System.Collections.Generic.List<int[]> Rects(uint[] pids) {
+    var res = new System.Collections.Generic.List<int[]>();
+    EnumWindows((h, l) => {
+      if (!IsWindowVisible(h) || IsIconic(h)) return true;
+      uint pid; GetWindowThreadProcessId(h, out pid);
+      if (Array.IndexOf(pids, pid) < 0) return true;
+      int cloaked = 0; DwmGetWindowAttribute(h, 14, out cloaked, 4); if (cloaked != 0) return true;
+      RECT r; if (DwmGetWindowAttribute(h, 9, out r, 16) != 0) GetWindowRect(h, out r);
+      if (r.Right - r.Left > 40 && r.Bottom - r.Top > 40) res.Add(new int[] { r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top });
+      return true;
+    }, IntPtr.Zero);
+    return res;
+  }
 }
 "@
 [RxWin]::SetProcessDPIAware() | Out-Null
@@ -117,6 +135,13 @@ while ($true) {
           if ([RxWin]::DwmGetWindowAttribute($h, 9, [ref]$r, 16) -ne 0) { [RxWin]::GetWindowRect($h, [ref]$r) | Out-Null }
           $data = @{ found = $true; x = $r.Left; y = $r.Top; w = $r.Right - $r.Left; h = $r.Bottom - $r.Top; process = $p.ProcessName }
         }
+      }
+      'privrects' {
+        # windows of the user's private apps, so they can be blurred or covered in captures
+        $names = @($req.names | ForEach-Object { ([string]$_) -replace '\.exe$', '' })
+        $pids = [uint32[]]@(Get-Process -ErrorAction SilentlyContinue | Where-Object { $names -contains $_.ProcessName } | ForEach-Object { [uint32]$_.Id })
+        $list = if ($pids.Count) { [RxWin]::Rects($pids) } else { @() }
+        $data = @{ rects = @($list | ForEach-Object { @{ x = $_[0]; y = $_[1]; w = $_[2]; h = $_[3] } }) }
       }
       'gpu' {
         $smp = (Get-Counter '\GPU Engine(*)\Utilization Percentage' -ErrorAction SilentlyContinue).CounterSamples

@@ -1,0 +1,85 @@
+REELIX PRO - TERMS OF SERVICE
+
+Last updated: 7 December 2026
+
+These Terms of Service ("Terms") apply to your purchase and use of Reelix Pro and of the services Pixel Norma ("Pixel Norma", "we", "us" or "our") provides for it, including license keys, online activation, updates, support and any website or e-mail communication about Reelix Pro (together, the "Services"). The Reelix Pro End-User License Agreement ("EULA") also applies to the software itself. By installing or using Reelix Pro, or by buying a license key, you agree to these Terms.
+
+1. WHO MAY USE REELIX PRO
+
+You must be at least 16 years old, or the age of digital consent where you live if higher, or have permission from a parent or guardian. If you use Reelix Pro for an organisation, you confirm that you may accept these Terms for it.
+
+2. LICENSE KEYS AND PURCHASES
+
+2.1 A license key gives you the right to use Reelix Pro as described in the EULA. Each key may be activated on the number of computers stated at purchase (two, unless otherwise stated).
+2.2 License keys are valid for all later versions of Reelix Pro at no extra charge and do not expire because of new releases.
+2.3 You are responsible for keeping your license key safe. Do not share, publish or resell it. Keys that are shared, published, resold, or bought with fraudulent or reversed payments may be deactivated.
+2.4 Prices, taxes and payment terms are those shown at the point of purchase. Refunds are handled under the terms shown at the point of purchase and the consumer laws that apply to you.
+
+3. ACCEPTABLE USE
+
+Reelix Pro is a tool for capturing, editing and streaming what is on your own screen. You agree that you will not use Reelix Pro or the Services to:
+(a) record, photograph, stream or share any person without the consent or legal basis required by the law that applies (for example when recording video calls, meetings or other people's voices or faces);
+(b) capture, copy or distribute films, TV programmes, music, games, paid courses or other content in a way that infringes copyright or bypasses technical protection;
+(c) capture or share other people's personal data, confidential information or trade secrets without a right to do so;
+(d) create or spread content that is illegal, harassing, defamatory, hateful, sexually exploitative or that encourages violence;
+(e) break the rules of a game, platform, tournament or anti-cheat system (see Section 5);
+(f) interfere with, overload or attack our activation or other services, or try to access them other than through Reelix Pro;
+(g) resell the Services or use them to build a competing product.
+You are solely responsible for Your Content and for how you use, share or publish it.
+
+4. STREAMING, UPLOADS AND CONNECTED SERVICES
+
+When you go live or upload to YouTube, Twitch, Facebook, Kick, Discord or another platform, or save to a cloud service, NAS or WebDAV server, you do so under that provider's terms and community rules. You are responsible for your accounts with those providers and for keeping your sign-in details safe. Pixel Norma does not control those services and is not responsible for their decisions, outages or changes.
+
+5. GAMING FEATURES
+
+Gaming features (such as the in-game overlay, crosshair, kill/death counter, controller and keyboard overlays, mouse heatmap and the Game Booster) are off by default and are switched on by you. Some games and services do not allow overlays or crosshairs. Check the rules before using them. The Game Booster changes Windows settings and closes the apps you choose; save your work first. Pixel Norma is not responsible for lost work, game penalties or bans.
+
+6. PRIVACY
+
+6.1 Your captures are stored on your computer. We do not see them unless you send them to us.
+6.2 For activation we process your license key, a technical computer identifier, the app version and the Windows version, to provide and protect licenses. This is necessary to perform our contract with you.
+6.3 Anonymous usage statistics are only sent if you switch them on, and contain no personal data or screen content.
+6.4 Crash logs and support e-mails are only sent when you choose to send them. We use them only to help you and to improve Reelix Pro, and delete them when they are no longer needed.
+6.5 You can ask us about the data we hold about you, or ask us to correct or delete it, by e-mail to official.pixelnorma@gmail.com. We will answer within the time required by the data protection law that applies to you.
+
+7. UPDATES AND CHANGES TO THE SERVICES
+
+We work to keep Reelix Pro up to date and may add, improve, change or remove features. We aim to keep activation available, but we do not promise that the Services will always be available without interruption. If we ever stop providing online activation, we will provide a way for existing license holders to keep using the versions they are licensed for.
+
+8. SUPPORT
+
+Support is provided by e-mail at official.pixelnorma@gmail.com, on a reasonable-effort basis. In Reelix Pro you can also send logs and feedback from Settings > Support.
+
+9. INTELLECTUAL PROPERTY
+
+Reelix Pro, the Services, and the names and logos "Reelix Pro" and "Pixel Norma" belong to Pixel Norma. If you send us ideas or feedback, we may use them without obligation to you. Your Content remains yours.
+
+10. SUSPENSION AND TERMINATION
+
+We may suspend or end your access to the Services, and deactivate a license key, if you seriously or repeatedly break these Terms or the EULA, or if required by law. Where the problem can be fixed, we will first give you notice and 14 days to fix it. You may stop using Reelix Pro at any time.
+
+11. DISCLAIMERS AND LIABILITY
+
+The warranty disclaimer and limitation of liability in Sections 11 and 12 of the EULA also apply to the Services. Nothing in these Terms limits liability that cannot be limited by law, or your statutory rights as a consumer.
+
+12. INDEMNITY
+
+If you use Reelix Pro for business purposes, you agree to compensate Pixel Norma for claims, losses and reasonable costs (including reasonable legal fees) that arise because Your Content or your use of Reelix Pro broke the law or a third party's rights. This section does not apply to consumers to the extent the law does not allow it.
+
+13. CHANGES TO THESE TERMS
+
+We may update these Terms from time to time. We will show the date of the latest version at the top and, for important changes, tell you in Reelix Pro or by e-mail where we have it. If you keep using the Services after a change takes effect, the new Terms apply. If you do not agree, you may stop using the Services; your license to the version you already have under the EULA is not affected.
+
+14. GOVERNING LAW AND DISPUTES
+
+These Terms are governed by the laws of the Faroe Islands. The courts of the Faroe Islands have jurisdiction, but if you are a consumer you keep the protection of the mandatory laws of, and may bring a claim in, the country where you live. We will always try to solve a problem with you directly first, so please contact us before starting a formal dispute.
+
+15. GENERAL
+
+If any part of these Terms is unenforceable, the rest stays in effect. Our failure to enforce a right is not a waiver. These Terms, together with the EULA, are the whole agreement between you and Pixel Norma about the Services.
+
+16. CONTACT
+
+Pixel Norma
+E-mail: official.pixelnorma@gmail.com

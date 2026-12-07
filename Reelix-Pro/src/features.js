@@ -65,7 +65,22 @@ function startOverlay(displayIndex, rectDip) {
   });
 }
 function stopOverlay() { if (unsub) { unsub(); unsub = null; } input.stop(); if (overlay && !overlay.isDestroyed()) overlay.close(); overlay = null; }
-function takeClicks() { const c = clickLog; clickLog = []; return c; }
+function takeClicks() { const c = clickLog.concat(zoomLog); clickLog = []; zoomLog = []; zoomStop(); return c.sort((x, y) => x.t - y.t); }
+// Live zoom hotkey: while on, the pointer position is noted every 0.8 s; the zoom is added when the recording is saved.
+let zoomLog = [], zoomTimer = null;
+function zoomStop() { clearInterval(zoomTimer); zoomTimer = null; }
+function zoomToggle() {
+  if (zoomTimer) { zoomStop(); return false; }
+  if (!captureRect || !ctx.recording()) return false;
+  const note = () => {
+    if (!captureRect || !ctx.recording() || zoomLog.length > 400) return zoomStop();
+    const p = screen.getCursorScreenPoint();
+    const fx = (p.x - captureRect.x) / captureRect.width, fy = (p.y - captureRect.y) / captureRect.height;
+    zoomLog.push({ t: ctx.partElapsed() / 1000, x: Math.min(1, Math.max(0, fx)), y: Math.min(1, Math.max(0, fy)), d: 0.9, live: true });
+  };
+  note(); zoomTimer = setInterval(note, 800);
+  return true;
+}
 function takeCursor() { const c = cursorLog; cursorLog = []; return c; }
 
 // ============ scrolling capture ============
@@ -358,4 +373,4 @@ function init(c) {
   ipcMain.on('pin-opacity', (e, o) => { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.setOpacity(Math.max(0.2, Math.min(1, o))); });
 }
 
-module.exports = { init, record, historyFor, startOverlay, stopOverlay, takeClicks, takeCursor, scrollingCapture, ocrCapture, tool, pin, windowShot, timelapseToggle, foreground: () => winh.foreground(), stopHelper: () => winh.stop() };
+module.exports = { zoomToggle, zoomActive: () => !!zoomTimer, init, record, historyFor, startOverlay, stopOverlay, takeClicks, takeCursor, scrollingCapture, ocrCapture, tool, pin, windowShot, timelapseToggle, foreground: () => winh.foreground(), stopHelper: () => winh.stop() };

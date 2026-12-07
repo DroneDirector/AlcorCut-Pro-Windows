@@ -186,7 +186,13 @@
         <label class="tg"><input type="checkbox" data-bind="video.cursor"><i></i>Show cursor</label>
         <label class="tg"><input type="checkbox" data-bind="video.countdownEnabled"><i></i>Countdown before recording</label>
         <label class="tg"><input type="checkbox" data-bind="video.showHud"><i></i>Floating recording HUD</label>
+        <label class="tg"><input type="checkbox" data-bind="video.idleCursor"><i></i>Hide the pointer when it stops moving</label>
       </div>
+      <div class="row gap mt">
+        <label class="field">Hide the still pointer after<select data-bind="video.idleCursorSec" data-num><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="8">8 s</option></select></label>
+        <label class="field">Also make a vertical 9:16 copy<select data-bind="video.alsoVertical"><option value="off">No</option><option value="blur">Yes - full picture on a blurred background</option><option value="crop">Yes - cropped to the middle</option><option value="follow">Yes - follows the pointer</option></select></label>
+      </div>
+      <p class="hint">The vertical copy is made right after each recording is saved, so you get a horizontal and a vertical video of the same take. A zoom hotkey (Settings → Hotkeys) zooms in on the pointer while you record; the zoom is added when the recording is saved.</p>
       <div class="row gap mt"><label class="field">Auto-stop after<select data-bind="video.maxMinutes" data-num><option value="0">Never</option><option value="1">1 min</option><option value="5">5 min</option><option value="10">10 min</option><option value="30">30 min</option><option value="60">1 hour</option><option value="120">2 hours</option></select></label></div>
     </div>
     <div data-cmode="video" class="card">
@@ -197,7 +203,7 @@
         <label class="field">Size<input type="range" class="slider" min="8" max="45" data-bind="webcam.size" data-num></label>
       </div>
       <div class="row gap mt"><div><span class="lbl">Position</span><div class="pos-grid corners" id="camPos" data-key="webcam.position"></div></div>
-        <div class="toggles"><label class="tg"><input type="checkbox" data-bind="webcam.mirror"><i></i>Mirror</label></div></div>
+        <div class="toggles"><label class="tg"><input type="checkbox" data-bind="webcam.mirror"><i></i>Mirror</label><label class="tg"><input type="checkbox" data-bind="webcam.separateFile"><i></i>Also save the webcam as its own file</label></div></div>
       <div class="card-h mt"><span class="lbl">More cameras (optional)</span><button class="link" id="addCam">+ Add camera</button></div>
       <div id="extraCams" class="extra-list"></div>
     </div>
@@ -361,7 +367,9 @@
         <label class="tg"><input type="checkbox" data-bind="image.copyToClipboard"><i></i>Copy to clipboard</label>
         <label class="tg"><input type="checkbox" data-bind="image.cursor"><i></i>Include cursor</label>
         <label class="tg"><input type="checkbox" data-bind="image.loupe"><i></i>Pixel magnifier while selecting an area</label>
+        <label class="tg"><input type="checkbox" data-bind="image.freeze"><i></i>Freeze the screen while selecting an area</label>
       </div>
+      <p class="hint">When you select an area you can pick a fixed size (1920 × 1080, 1280 × 720) or a shape (1:1, 16:9, 9:16, 4:3) in the bar at the bottom of the screen.</p>
       <div class="row gap"><label class="field ovc">Reelix overlays in recordings and screenshots<select data-bind="general.overlayCapture"><option value="each">Each overlay decides (default)</option><option value="hide">Never record any overlay</option><option value="show">Record all overlays</option></select></label></div>
     </div>
     <h4 data-cmode="image" class="sec-h">Capture modes</h4>
@@ -758,6 +766,7 @@
         <div class="hk"><span>Go live / end stream</span><button class="hk-btn" data-hk="live"></button></div>
         <div class="hk"><span>Mute / unmute microphone (live)</span><button class="hk-btn" data-hk="micMute"></button></div>
         <div class="hk"><span>Add marker while recording</span><button class="hk-btn" data-hk="marker"></button></div>
+        <div class="hk"><span>Zoom in / out on the pointer while recording</span><button class="hk-btn" data-hk="liveZoom"></button></div>
         <div class="hk"><span>Draw on screen</span><button class="hk-btn" data-hk="draw"></button></div>
         <div class="hk"><span>Start / finish step-by-step guide</span><button class="hk-btn" data-hk="guide"></button></div>
         <div class="hk"><span>Start / stop repeat screenshots</span><button class="hk-btn" data-hk="repeatShot"></button></div>
@@ -1109,6 +1118,18 @@
       <p class="hint">Opens a new e-mail to Pixel Norma with your message, so you can read it before it is sent.</p>
     </div>
     <div class="card">
+      <div class="card-h"><h3>Privacy in captures</h3></div>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="general.hideCursor"><i></i>Hide the mouse pointer in screenshots and videos</label></div>
+      <p class="hint">When this is on, the pointer is never in your screenshots or recordings, whatever the other pointer settings say.</p>
+      <div class="row gap mt">
+        <label class="field wide">Private apps<select id="privAdd"><option value="">Add a running app…</option></select></label>
+        <label class="field">In captures<select data-bind="privacy.mode"><option value="blur">Blur them</option><option value="hide">Cover them</option></select></label>
+        <button class="btn ghost small" id="privRefresh">Refresh list</button>
+      </div>
+      <div class="chip-list" id="privList"></div>
+      <p class="hint">Windows of these apps (for example your e-mail, chat or banking app) are blurred or covered in screenshots and recordings automatically. In recordings, the place of the window is taken when the recording starts.</p>
+    </div>
+    <div class="card">
       <div class="card-h"><h3>Help improve Reelix Pro</h3><label class="tg"><input type="checkbox" data-bind="privacy.stats"><i></i>Share anonymous usage statistics</label></div>
       <div class="row gap"><button class="btn ghost small" id="statsForget">Reset my statistics ID</button></div>
       <p class="hint">Off unless you turn it on. When on, Reelix sends Pixel Norma a daily count of which features were used (for example: 3 recordings, 1 export) plus the app version and Windows version. Never file names, text, screen content, your licence or anything personal. The ID is random and can be reset at any time.</p>
@@ -1119,7 +1140,7 @@
       <div class="row gap mt"><button class="btn ghost danger" id="deactBtn">Deactivate this PC</button></div>
     </div>
     <div class="card">
-      <div class="card-h"><h3>About &amp; licences</h3><button class="btn ghost small" id="licBtn">Show licences</button></div>
+      <div class="card-h"><h3>About &amp; licences</h3><div class="row gap"><button class="btn ghost small" id="eulaBtn">License agreement</button><button class="btn ghost small" id="tosBtn">Terms of Service</button><button class="btn ghost small" id="licBtn">Show licences</button></div></div>
       <p class="s">Reelix Pro · © 2026 Pixel Norma. Uses third-party open-source software, listed under Show licences.</p>
       <pre class="lic-text" id="licText" hidden></pre>
     </div>
@@ -1306,5 +1327,5 @@
 </div>
 <div class="toasts" id="toasts"></div>
 <div class="flash" id="flash"></div>
-<script src="i18n.js"></script><script src="sounds.js"></script><script src="library.js"></script><script src="overlays.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="faces.js"></script><script src="backgrounds.js"></script><script src="app.js"></script><script src="live.js"></script><script src="extras-ui.js"></script><script src="booster-ui.js"></script><script src="highlights.js"></script><script src="livefx.js"></script><script src="plus-ui.js"></script><script src="palette.js"></script>
+<script src="i18n.js"></script><script src="sounds.js"></script><script src="library.js"></script><script src="overlays.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="faces.js"></script><script src="compose.js"></script><script src="backgrounds.js"></script><script src="app.js"></script><script src="live.js"></script><script src="extras-ui.js"></script><script src="booster-ui.js"></script><script src="highlights.js"></script><script src="livefx.js"></script><script src="plus-ui.js"></script><script src="palette.js"></script>
 </body></html>

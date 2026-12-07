@@ -1110,3 +1110,8 @@ html.light .layer-menu{background:#fff}
 .macro{padding:10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);margin-bottom:8px}.macro-steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pg-steps{max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:10px;margin:8px 0}.pg-step{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:start}.pg-step img{width:100%;border-radius:8px}
 .ses-heat{margin-top:12px}.ses-heat canvas{width:100%;border-radius:10px;margin-top:6px}
+/* private apps list */
+.chip-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip-list .chip{display:inline-flex;align-items:center;gap:8px}
+.chip-list .chip button{border:0;background:transparent;color:inherit;opacity:.7;cursor:pointer;font-size:12px;padding:0}
+.chip-list .chip button:hover{opacity:1}

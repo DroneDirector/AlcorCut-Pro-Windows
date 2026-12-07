@@ -13,20 +13,54 @@
   #loupe canvas{width:100%;height:100%;image-rendering:pixelated}
   #lInfo{position:fixed;display:none;pointer-events:none;padding:3px 9px;border-radius:7px;background:rgba(0,0,0,.8);color:#fff;font:12px "Cascadia Mono",Consolas,monospace}
   kbd{background:rgba(255,255,255,.15);padding:1px 7px;border-radius:5px}
+  #frz{position:fixed;inset:0;width:100%;height:100%;display:none;pointer-events:none}
+  #pre{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);display:flex;gap:6px;padding:7px;border-radius:14px;background:rgba(10,14,24,.88);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:5}
+  #pre button{height:32px;padding:0 13px;border:0;border-radius:9px;background:rgba(255,255,255,.08);color:#fff;font:600 13px "Segoe UI",sans-serif;cursor:pointer}
+  #pre button:hover{background:rgba(255,255,255,.16)}
+  #pre button.on{background:var(--a)}
 </style></head>
 <body>
-<div id="shade"></div><div id="sel"></div><div id="size"></div><div id="loupe"><canvas id="lc" width="150" height="150"></canvas></div><div id="lInfo"></div>
+<img id="frz" alt=""><div id="shade"></div><div id="sel"></div><div id="size"></div><div id="loupe"><canvas id="lc" width="150" height="150"></canvas></div><div id="lInfo"></div>
 <div id="help"><span id="helpT">Drag to select an area</span> • <kbd>Enter</kbd> full screen • <kbd>Esc</kbd> cancel</div>
+<div id="pre"><button data-p="free">Free</button><button data-p="1920x1080">1920 × 1080</button><button data-p="1280x720">1280 × 720</button><button data-p="r1:1">1:1</button><button data-p="r16:9">16:9</button><button data-p="r9:16">9:16</button><button data-p="r4:3">4:3</button></div>
 <script>
   const q = new URLSearchParams(location.search);
   if (q.get('help')) document.getElementById('helpT').textContent = q.get('help');
   
+  // Frozen screen: the still picture is shown under the selection, so menus and video don't change while you pick
+  if (q.get('freeze') && q.get('bg')) { const f = document.getElementById('frz'); f.src = 'file:///' + q.get('bg').replace(/\\/g, '/'); f.style.display = 'block'; document.body.style.background = '#000'; }
+  // Size and shape presets: a fixed size in real pixels follows the pointer (click to place), a ratio keeps the drag in shape
+  let preset = 'free';
+  try { preset = localStorage.getItem('rx-region-preset') || 'free'; } catch (_) {}
+  const preBar = document.getElementById('pre');
+  const paintPre = () => preBar.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.p === preset));
+  preBar.addEventListener('mousedown', (e) => e.stopPropagation());
+  preBar.addEventListener('mouseup', (e) => e.stopPropagation());
+  preBar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; preset = b.dataset.p; try { localStorage.setItem('rx-region-preset', preset); } catch (_) {} paintPre(); if (fixed()) placeFixed(lastX, lastY); else { sel.style.display = 'none'; shade.style.background = ''; } });
+  paintPre();
+  const fixed = () => /^\d+x\d+$/.test(preset), ratio = () => { const m = /^r(\d+):(\d+)$/.exec(preset); return m ? +m[1] / +m[2] : 0; };
+  let lastX = innerWidth / 2, lastY = innerHeight / 2;
+  function placeFixed(cx, cy) {
+    const [pw, ph] = preset.split('x').map(Number), s = devicePixelRatio;
+    const w = Math.min(innerWidth, pw / s), h = Math.min(innerHeight, ph / s);
+    const x = Math.min(innerWidth - w, Math.max(0, cx - w / 2)), y = Math.min(innerHeight - h, Math.max(0, cy - h / 2));
+    rect = { x, y, w, h };
+    Object.assign(sel.style, { display: 'block', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+    shade.style.background = 'transparent';
+    size.style.display = 'block'; size.textContent = `${Math.round(w * s)} × ${Math.round(h * s)}`;
+    size.style.left = Math.min(innerWidth - 120, x + w + 10) + 'px'; size.style.top = Math.min(innerHeight - 30, y + h + 10) + 'px';
+  }
   const sel = document.getElementById('sel'), size = document.getElementById('size'), shade = document.getElementById('shade');
   let start = null, rect = null;
-  window.addEventListener('mousedown', (e) => { start = { x: e.clientX, y: e.clientY }; sel.style.display = 'block'; shade.style.background = 'transparent'; document.getElementById('help').style.display = 'none'; });
+  window.addEventListener('mousedown', (e) => { if (fixed()) { placeFixed(e.clientX, e.clientY); return reelix.regionDone(rect); } start = { x: e.clientX, y: e.clientY }; sel.style.display = 'block'; shade.style.background = 'transparent'; document.getElementById('help').style.display = 'none'; });
   window.addEventListener('mousemove', (e) => {
+    lastX = e.clientX; lastY = e.clientY;
+    if (fixed()) { placeFixed(e.clientX, e.clientY); document.getElementById('help').style.display = 'none'; return; }
     if (!start) return;
-    const x = Math.min(start.x, e.clientX), y = Math.min(start.y, e.clientY), w = Math.abs(e.clientX - start.x), h = Math.abs(e.clientY - start.y);
+    let ex = e.clientX, ey = e.clientY;
+    const r = ratio();
+    if (r) { const dx = ex - start.x, dy = ey - start.y; let w = Math.abs(dx), h = Math.abs(dy); if (w / r > h) h = w / r; else w = h * r; ex = start.x + Math.sign(dx || 1) * w; ey = start.y + Math.sign(dy || 1) * h; }
+    const x = Math.min(start.x, ex), y = Math.min(start.y, ey), w = Math.abs(ex - start.x), h = Math.abs(ey - start.y);
     rect = { x, y, w, h };
     Object.assign(sel.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
     const s = devicePixelRatio;
@@ -50,7 +84,7 @@
     Object.assign(lInfo.style, { display: 'block', left: left + 'px', top: (top + 156) + 'px' }); lInfo.textContent = `${px}, ${py}  ${hex}`;
   });
   window.addEventListener('mouseup', () => { if (rect && rect.w > 16 && rect.h > 16) reelix.regionDone(rect); else { start = null; sel.style.display = 'none'; shade.style.background = ''; } });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') reelix.regionDone(null); if (e.key === 'Enter') reelix.regionDone({ x: 0, y: 0, w: innerWidth, h: innerHeight }); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') reelix.regionDone(null); if (e.key === 'Enter') reelix.regionDone(fixed() && rect ? rect : { x: 0, y: 0, w: innerWidth, h: innerHeight }); });
 </script>
 <script src="i18n.js"></script>
 </body></html>

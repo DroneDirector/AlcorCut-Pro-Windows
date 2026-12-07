@@ -561,6 +561,8 @@ function renderSelBar() {
       + (inAlbum ? `<button class="btn ghost small" data-s="out">Remove from this album</button>` : '')
       + ([...LIB.sel].filter((f) => /\.(mp4|mkv|mov|webm|avi)$/i.test(f)).length >= 2 ? `<button class="btn ghost small" data-s="join">Join into one video…</button>` : '')
       + ([...LIB.sel].some((f) => /\.(png|jpe?g)$/i.test(f)) ? `<button class="btn ghost small" data-s="pdf">Make a PDF guide…</button>` : '')
+      + ([...LIB.sel].filter((f) => /\.(png|jpe?g|webp|bmp)$/i.test(f)).length === 2 ? `<button class="btn ghost small" data-s="ba">Before / after</button>` : '')
+      + ([...LIB.sel].filter((f) => /\.(png|jpe?g|webp|bmp)$/i.test(f)).length >= 2 ? `<button class="btn ghost small" data-s="combine">Combine…</button>` : '')
       + `<button class="btn ghost small danger" data-s="del">Delete…</button>` : '');
   $$('button', bar).forEach((b) => (b.onclick = () => selAction(b.dataset.s)));
 }
@@ -573,6 +575,22 @@ async function selAction(a) {
   if (a === 'move' || a === 'copy') return pickAlbum(files, a);
   if (a === 'out') { LIB.removeFrom(LIB.view, files); LIB.sel.clear(); toast(`Removed ${files.length} from the album (the files are kept)`, 'ok'); return renderGallery(); }
   if (a === 'pdf') { if (window.__reelixPdfGuide) window.__reelixPdfGuide(files); return; }
+  if (a === 'ba' || a === 'combine') {
+    // oldest first, so "before" is the earlier screenshot
+    const imgs = (recent || []).filter((f) => LIB.sel.has(f.file) && /\.(png|jpe?g|webp|bmp)$/i.test(f.file)).sort((x, y) => x.mtime - y.mtime).map((f) => f.file);
+    if (imgs.length < 2) return;
+    try {
+      let d, name;
+      if (a === 'ba') { d = await window.ReelixCompose.beforeAfter(fileUrl(imgs[0]), fileUrl(imgs[1]), [window.i18n ? window.i18n.t('Before') : 'Before', window.i18n ? window.i18n.t('After') : 'After']); name = 'Before and after'; }
+      else {
+        const lay = await pickOne('How should they be placed?', [['row', 'Side by side'], ['column', 'On top of each other'], ['grid', 'Grid']]); if (!lay) return;
+        d = await window.ReelixCompose.combine(imgs.map(fileUrl), lay); name = 'Combined screenshots';
+      }
+      const r = await api.savePng(d, `${name} ${new Date().toISOString().slice(0, 10)}`); if (r && r.error) return toast(r.error, 'error');
+      toast(a === 'ba' ? 'Saved the before / after picture' : 'Saved the combined picture', 'ok'); loadRecent();
+    } catch (e) { toast(e.message, 'error'); }
+    return;
+  }
   if (a === 'join') {   // opens the video editor with the selected videos as parts, oldest first; reorder there
     const vids = (recent || []).filter((f) => LIB.sel.has(f.file) && /\.(mp4|mkv|mov|webm|avi)$/i.test(f.file)).sort((x, y) => x.mtime - y.mtime).map((f) => f.file);
     const list = vids.length >= 2 ? vids : files.filter((f) => /\.(mp4|mkv|mov|webm|avi)$/i.test(f));
@@ -760,6 +778,14 @@ function openViewer(f) {
     acts.push(['Remove pauses', async () => { const r = await api.silenceCut(f.file); if (r && r.error) return toast(r.error, 'error');
       toast(r && r.removed > 0 ? `Saved a tighter copy (${Math.round(r.removed)} s shorter)` : 'No long pauses found', 'ok'); }]);
   }
+  if (window.ReelixCompose && f.type === 'image') acts.push(['Put in a device frame…', async () => {
+    const kind = await pickOne('Which frame?', [['laptop', 'Laptop'], ['phone', 'Phone'], ['tablet', 'Tablet'], ['browser', 'Browser window']]); if (!kind) return;
+    try {
+      const d = await window.ReelixCompose.frame(fileUrl(f.file), kind);
+      const r = await api.savePng(d, f.name.replace(/\.[^.]+$/, '') + '_' + kind); if (r && r.error) return toast(r.error, 'error');
+      toast('Saved a framed copy', 'ok'); loadRecent();
+    } catch (e) { toast(e.message, 'error'); }
+  }]);
   if (window.ReelixFaces && (f.type === 'image' || f.type === 'video')) acts.push(['Blur faces', async () => {
     try {
       if (f.type === 'image') {
@@ -1137,7 +1163,33 @@ $('#shareGo').onclick = async () => {
 };
 api.on('fb-progress', (pc) => { $('#shareBar').style.width = pc + '%'; $('#shareInfo').textContent = `Uploading… ${pc}%`; });
 
-$('#licBtn').onclick = async () => { const t = $('#licText'); if (t.hidden) t.textContent = await api.licenses(); t.hidden = !t.hidden; };
+let licShown = '';
+const showLic = async (kind) => { const t = $('#licText'); if (!t.hidden && licShown === kind) { t.hidden = true; return; } t.textContent = kind === 'lic' ? await api.licenses() : await api.legalText(kind); licShown = kind; t.hidden = false; };
+$('#licBtn').onclick = () => showLic('lic');
+$('#eulaBtn').onclick = () => showLic('eula');
+$('#tosBtn').onclick = () => showLic('terms');
+// ---------- private apps: blurred or covered in captures ----------
+(() => {
+  const paint = () => {
+    const box = $('#privList'); if (!box || !S) return;
+    const list = (S.privacy && S.privacy.apps) || [];
+    box.innerHTML = list.length ? list.map((n, i) => `<span class="chip">${esc(n)}<button data-i="${i}" title="Remove">✕</button></span>`).join('') : '<span class="hint">No private apps yet.</span>';
+    $$('button', box).forEach((b) => (b.onclick = () => { S.privacy.apps.splice(+b.dataset.i, 1); save(); paint(); }));
+  };
+  const fill = async () => {
+    const apps = await api.appsList().catch(() => []);
+    const names = [...new Set(apps.map((a) => a.name))].filter((n) => !/^(Reelix Pro|explorer|ApplicationFrameHost|TextInputHost|SystemSettings)$/i.test(n)).sort();
+    $('#privAdd').innerHTML = '<option value="">Add a running app…</option>' + names.map((n) => `<option>${esc(n)}</option>`).join('');
+  };
+  const wait = setInterval(() => {
+    if (!S || !$('#privAdd')) return; clearInterval(wait);
+    S.privacy = S.privacy || { stats: false }; S.privacy.apps = S.privacy.apps || []; S.privacy.mode = S.privacy.mode || 'blur';
+    $('#privAdd').onchange = () => { const n = $('#privAdd').value; if (!n) return; if (!S.privacy.apps.some((x) => x.toLowerCase() === n.toLowerCase())) S.privacy.apps.push(n); save(); $('#privAdd').value = ''; paint(); };
+    $('#privRefresh').onclick = fill;
+    paint(); fill();
+    document.addEventListener('reelix-settings-replaced', paint);
+  }, 300);
+})();
 window.__reelixReplaceSettings = (n) => { S = n; bindAll(); document.dispatchEvent(new Event('reelix-settings-replaced')); }; window.__reelixBind = () => bindAll(); window.__reelixClose = () => closeModals(); window.__reelixFileUrl = fileUrl; window.__reelixPretty = (k) => pretty(k); window.__reelixSettings = () => S; window.__reelixSave = () => save(); window.__reelixAsk = (o) => ask(o); window.__reelixToast = (t, k, ms) => toast(t, k, ms);
 // ---------- boot ----------
 function buildSounds() {

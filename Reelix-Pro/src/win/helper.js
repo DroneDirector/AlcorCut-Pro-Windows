@@ -37,6 +37,7 @@ module.exports = {
   ocr: (p) => call('ocr', { path: p }, 60000).then((d) => d.text || ''),
   ocrBoxes: (p) => call('ocrboxes', { path: p }, 60000).then((d) => d.words || []),
   apps: () => call('apps', {}, 10000).then((d) => d.apps || []).catch(() => []),
+  privRects: (names) => call('privrects', { names }, 6000).then((d) => d.rects || []).catch(() => []),
   rootPid: (name) => call('rootpid', { name }, 10000).then((d) => d.pid || 0).catch(() => 0),
   /** Capture one app's sound (mode 'include') or everything except one app ('exclude') to a WAV file. */
   appAudio(pid, mode, out) {

@@ -178,7 +178,7 @@ function uniquePath(dir, base, ext) {
  */
 function inputArgs(engine, geo, fps, cursor, single, hdr) {
   const w = even(geo.physW), h = even(geo.physH);
-  if (geo.file) return { args: ['-i', geo.file], pre: '', w: geo.physW, h: geo.physH };
+  if (geo.file) return { args: ['-i', geo.file], pre: geo.crop ? `crop=${geo.physW}:${geo.physH}:${geo.crop.x}:${geo.crop.y},` : '', w: geo.physW, h: geo.physH };
   if (geo.windowTitle) {
     return { args: ['-f', 'gdigrab', '-framerate', String(single ? 30 : fps), '-draw_mouse', cursor ? '1' : '0', '-i', 'title=' + geo.windowTitle],
       pre: 'scale=trunc(iw/2)*2:trunc(ih/2)*2,', w: 1920, h: 1080, unknownSize: true };
@@ -195,7 +195,7 @@ function inputArgs(engine, geo, fps, cursor, single, hdr) {
 }
 
 /** Returns { filter, inputs[], outLabel, tmpFiles[] } */
-function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, firstExtraInput, finalFmt, cam, blur, idle }) {
+function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, firstExtraInput, finalFmt, cam, blur, idle, camFile }) {
   const parts = [];
   const inputs = [];
   const tmp = [];
@@ -243,6 +243,7 @@ function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, first
     areas.forEach((b, i) => {
       const bx = even(b.x * outW), by = even(b.y * outH), bw = even(Math.min(b.w * outW, outW - bx)), bh = even(Math.min(b.h * outH, outH - by));
       const rad = Math.max(6, Math.round(Math.min(bw, bh) / 6));
+      if (b.solid) { parts.push(`[${cur}]drawbox=x=${bx}:y=${by}:w=${bw}:h=${bh}:color=0x202024@1:t=fill[bz${i + 1}]`); cur = `bz${i + 1}`; return; }
       parts.push(`[${cur}]split[bzm${i}][bzc${i}]`, `[bzc${i}]crop=${bw}:${bh}:${bx}:${by},boxblur=${Math.min(rad, Math.floor(Math.min(bw, bh) / 2) - 1)}:3[bzb${i}]`, `[bzm${i}][bzb${i}]overlay=${bx}:${by}[bz${i + 1}]`);
       cur = `bz${i + 1}`;
     });
@@ -273,13 +274,17 @@ function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, first
   // one or more webcams, each with its own size, corner, shape and mirror
   const camList = (Array.isArray(cam) ? cam : [cam]).filter((c) => c && c.enabled && c.device);
   const usedDev = new Set();
+  let camOut = null;
   camList.forEach((c, n) => {
     if (usedDev.has(c.device)) return; usedDev.add(c.device);       // a camera can only be opened once
     const idx = firstExtraInput + inputs.filter((a) => a === '-i').length;
     inputs.push('-f', 'dshow', '-rtbufsize', '256M', '-i', `video=${c.device}`);
     const cw = even((c.size || 22) / 100 * outW);
     const cm = Math.round(0.025 * Math.min(outW, outH));
-    let camChain = `[${idx}:v]scale=${cw}:-2:flags=lanczos,format=rgba`;
+    // "Also save the webcam as its own file": the first camera is split off untouched for a second output
+    let src = `[${idx}:v]`;
+    if (camFile && n === 0) { parts.push(`[${idx}:v]split=2[camsrc0][camfile0]`, `[camfile0]scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p[camfileo]`); src = '[camsrc0]'; camOut = '[camfileo]'; }
+    let camChain = `${src}scale=${cw}:-2:flags=lanczos,format=rgba`;
     if (c.shape === 'circle') camChain += `,crop='min(iw,ih)':'min(iw,ih)',geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(lte(hypot(X-W/2,Y-H/2),W/2),255,0)'`;
     if (c.mirror) camChain += ',hflip';
     parts.push(camChain + `[cam${n}]`);
@@ -288,7 +293,7 @@ function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, first
     label = `camo${n}`;
   });
   if (finalFmt) { parts.push(`[${label}]${finalFmt}[vout]`); label = 'vout'; }
-  return { filter: parts.join(';'), inputs, outLabel: `[${label}]`, tmpFiles: tmp, outW, outH };
+  return { filter: parts.join(';'), inputs, outLabel: `[${label}]`, tmpFiles: tmp, outW, outH, camOut };
 }
 
 // ---------- screenshots ----------
@@ -301,7 +306,7 @@ async function screenshot({ geo, settings, dir, name, forceFormat }) {
   const tryEngine = async (engine) => {
     const inp = inputArgs(engine, geo, 30, settings.image.cursor, true);
     let pixFmt = { png: 'format=rgb24', jpg: 'format=yuvj444p', webp: 'format=yuv420p', avif: 'format=yuv444p', tiff: 'format=rgb24', bmp: 'format=bgr24', gif: null, jp2: 'format=rgb24', tga: 'format=bgr24', qoi: 'format=rgba' }[fmt.id];
-    const g = buildGraph({ pre: inp.pre, srcW: inp.w, srcH: inp.h, outW: 0, outH: 0, wm: settings.watermark, isVideo: false, firstExtraInput: 1, finalFmt: pixFmt });
+    const g = buildGraph({ pre: inp.pre, srcW: inp.w, srcH: inp.h, outW: 0, outH: 0, wm: settings.watermark, isVideo: false, firstExtraInput: 1, finalFmt: pixFmt, blur: settings._privBlur });
     let filter = g.filter, outLabel = g.outLabel;
     if (fmt.id === 'gif') { filter += `;${outLabel}split[g1][g2];[g1]palettegen=stats_mode=full[pal];[g2][pal]paletteuse=dither=sierra2_4a[gif]`; outLabel = '[gif]'; }
     const codec = {
@@ -361,6 +366,8 @@ class Recorder {
     const fps = v.fps || 60;
     const wantHdr = !!v.hdr && !this.forceGdi && !this.geo.windowTitle && !this.geo.allDisplays && (v.engine || 'ddagrab') === 'ddagrab';
     const inp = inputArgs(v.engine || 'ddagrab', this.geo, fps, v.cursor !== false, false, wantHdr);
+    const wc = this.s.webcam;
+    const camFile = !this.noCamFile && !!(wc && wc.enabled && wc.device && wc.separateFile);
     const hdr = !!inp.hdr;
     const codec = hdr && (v.codec || 'hevc') === 'h264' ? 'hevc' : (v.codec || 'hevc');   // H.264 can't carry HDR
     const res = RESOLUTIONS.find((r) => r.id === v.resolution) || RESOLUTIONS[0];
@@ -373,7 +380,7 @@ class Recorder {
     const hw = /_(nvenc|amf|qsv)$/.test(enc);
     const idle = !!v.idlePause && !(v.systemAudio || v.mic);
     const g = buildGraph({ pre: inp.pre, srcW: inp.w, srcH: inp.h, outW: res.w, outH: res.h, scaleMode: v.scaleMode, wm: this.s.watermark,
-      isVideo: true, firstExtraInput: 1, finalFmt: hdr ? `scale=out_color_matrix=bt2020:out_range=tv,format=${hw ? 'p010le' : 'yuv420p10le'}` : `format=${hw ? 'nv12' : 'yuv420p'}`, cam: this.s.webcam && this.s.webcam.enabled ? [this.s.webcam, ...(this.s.webcam.extra || []).map((c) => ({ ...c, enabled: c.enabled !== false }))] : null, blur: v.blurAreas, idle });
+      isVideo: true, firstExtraInput: 1, finalFmt: hdr ? `scale=out_color_matrix=bt2020:out_range=tv,format=${hw ? 'p010le' : 'yuv420p10le'}` : `format=${hw ? 'nv12' : 'yuv420p'}`, cam: this.s.webcam && this.s.webcam.enabled ? [this.s.webcam, ...(this.s.webcam.extra || []).map((c) => ({ ...c, enabled: c.enabled !== false }))] : null, blur: v.blurAreas, idle, camFile });
     this.tmpFiles = (this.tmpFiles || []).concat(g.tmpFiles);
     this.fps = fps;
     const encArgs = encoderArgs(v, enc, fps);
@@ -382,8 +389,14 @@ class Recorder {
       encArgs.push('-color_primaries', 'bt2020', '-color_trc', 'smpte2084', '-colorspace', 'bt2020nc', '-color_range', 'tv');
     }
 
+    const extraOut = [];
+    if (g.camOut) {
+      const camSeg = segPath.replace(/seg_(\d+)\.mkv$/, 'cam_$1.mkv');
+      (this.camSegs = this.camSegs || []).push(camSeg);
+      extraOut.push('-map', g.camOut, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-an', '-f', 'matroska', camSeg);
+    }
     return ['-hide_banner', '-loglevel', 'error', '-stats', '-y', '-thread_queue_size', '1024', ...inp.args, ...g.inputs,
-      '-filter_complex', g.filter, '-map', g.outLabel, '-r', String(fps), ...encArgs, '-an', '-f', 'matroska', segPath];
+      '-filter_complex', g.filter, '-map', g.outLabel, '-r', String(fps), ...encArgs, '-an', '-f', 'matroska', segPath, ...extraOut];
   }
 
   _startSegment() {
@@ -412,6 +425,7 @@ class Recorder {
         else if (!this.forceGdi) this.forceGdi = true;
         else return;
         this.segments.pop();
+        if (this.camSegs && this.camSegs.length && /cam_\d+\.mkv$/.test(this.camSegs[this.camSegs.length - 1]) && this.camSegs.length > this.segments.length) this.camSegs.pop();
         this.onLog('restarting capture with fallback: ' + (this.forceCpu ? 'cpu ' : '') + (this.forceGdi ? 'gdi' : ''));
         this._startSegment();
         if (this.onFallback) this.onFallback(this.note);
@@ -452,6 +466,7 @@ class Recorder {
     if (this.state === 'recording') await this._stopProc();
     this.state = 'finishing';
     const out = await this._finalizePart({ segs: this.segments, audio: this.audio, n: this.partNo || 1 }, !!this.partNo);
+    this.camFileOut = await this._finalizeCam(out).catch(() => null);
     this.cleanup();
     this.state = 'idle';
     return out;
@@ -508,6 +523,17 @@ class Recorder {
     return out;
   }
 
+  /** The separate webcam file (when switched on): all webcam pieces joined next to the recording. */
+  async _finalizeCam(out) {
+    const segs = (this.camSegs || []).filter((f) => fs.existsSync(f) && fs.statSync(f).size > 1024);
+    if (!segs.length) return null;
+    const list = path.join(this.tmpDir, 'list_cam.txt');
+    fs.writeFileSync(list, segs.map((f) => `file '${f.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
+    const camOut = uniquePath(path.dirname(out), path.basename(out, path.extname(out)) + '_webcam', 'mp4');
+    const r = await run(['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', camOut]);
+    return r.code === 0 && fs.existsSync(camOut) ? camOut : null;
+  }
+
   cleanup() {
     (this.tmpFiles || []).forEach((f) => fs.rm(f, { force: true }, () => {}));
     fs.rm(this.tmpDir, { recursive: true, force: true }, () => {});
@@ -517,7 +543,7 @@ class Recorder {
 
 // ---------- instant replay buffer (ShadowPlay-style "save the last N seconds") ----------
 class ReplayBuffer extends Recorder {
-  constructor(opts) { super(opts); this.seconds = (opts.settings.replay && opts.settings.replay.seconds) || 60; this.segLen = 5; }
+  constructor(opts) { super(opts); this.noCamFile = true; this.seconds = (opts.settings.replay && opts.settings.replay.seconds) || 60; this.segLen = 5; }
   start() {
     const wrap = Math.ceil(this.seconds / this.segLen) + 2;
     const pattern = path.join(this.tmpDir, 'rb_%03d.ts');
@@ -585,8 +611,11 @@ async function autoZoom(file, clicks, settings, size) {
   if (!clicks || !clicks.length) return file;
   const [W, H] = String(size || '1920x1080').split('x').map(Number);
   const Z = Math.max(1.2, Math.min(3, settings.video.zoomLevel || 1.8));
-  const list = clicks.slice(0, 60);
-  const env = (c) => `clip((it-${(c.t - 0.35).toFixed(3)})/0.35,0,1)*clip((${(c.t + 2.2).toFixed(3)}-it)/0.35,0,1)`;
+  // clicks zoom for about 2 s; live-zoom points (from the zoom hotkey) carry their own length and are thinned out
+  const live = clicks.filter((c) => c.live), clk = clicks.filter((c) => !c.live).slice(0, 60);
+  const liveList = live.length > 180 ? live.filter((_, i) => i % Math.ceil(live.length / 180) === 0).map((c) => ({ ...c, d: c.d * Math.ceil(live.length / 180) })) : live;
+  const list = clk.concat(liveList);
+  const env = (c) => `clip((it-${(c.t - 0.35).toFixed(3)})/0.35,0,1)*clip((${(c.t + (c.d || 2.2)).toFixed(3)}-it)/0.35,0,1)`;
   const mx = (arr) => arr.reduce((a, b) => (a ? `max(${a},${b})` : b), '');
   const e = list.map(env);
   const zoomE = `1+${(Z - 1).toFixed(3)}*${mx(e)}`;
