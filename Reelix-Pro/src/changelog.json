@@ -17,6 +17,13 @@
      "de": "Aufnahmeleiste: Die Leistungswerte passen jetzt zu deinem Farbschema, stehen in sauberen Spalten und werden nie abgeschnitten.",
      "es": "Barra de grabación: los datos de rendimiento ahora siguen tu tema de color, se ordenan en columnas y nunca se cortan.",
      "fr": "Barre d'enregistrement : les indicateurs de performance suivent votre thème de couleurs, s'alignent en colonnes et ne sont plus coupés."
+    },
+    {
+     "en": "New overlay choice: \"Hide all overlays, also on screen\" removes the recording bar and other overlays from your screen too.",
+     "da": "Nyt overlay-valg: \"Skjul alle overlays, også på skærmen\" fjerner også optagelinjen og andre overlays fra din skærm.",
+     "de": "Neue Overlay-Option: „Alle Overlays ausblenden, auch auf dem Bildschirm“ entfernt die Aufnahmeleiste und andere Overlays auch von deinem Bildschirm.",
+     "es": "Nueva opción: \"Ocultar todas las superposiciones, también en pantalla\" quita también de tu pantalla la barra de grabación y otras superposiciones.",
+     "fr": "Nouveau choix : « Masquer tous les overlays, aussi à l'écran » retire aussi de votre écran la barre d'enregistrement et les autres overlays."
     }
    ]
   },
