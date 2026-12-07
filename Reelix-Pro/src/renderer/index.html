@@ -764,6 +764,7 @@
         <div class="hk"><span>Teleprompter on / off</span><button class="hk-btn" data-hk="prompter"></button></div>
         <div class="hk"><span>On-screen timer on / off</span><button class="hk-btn" data-hk="timer"></button></div>
         <div class="hk"><span>Read a QR code</span><button class="hk-btn" data-hk="qr"></button></div>
+        <p class="hint hk-note">Live layers can have their own hotkeys too: in Live, click ⋮ on a layer. While the Live page is open or you are streaming, those layer hotkeys come first and win over the shortcuts below if both use the same keys.</p>
         <div class="hk"><span>In-game overlay on / off</span><button class="hk-btn" data-hk="gameOverlay"></button></div>
         <div class="hk"><span>Crosshair on / off</span><button class="hk-btn" data-hk="crosshair"></button></div>
         <div class="hk"><span>Next scene (Live)</span><button class="hk-btn" data-hk="nextScene"></button></div>
@@ -1108,6 +1109,11 @@
           <button class="btn ghost small" id="ceIn">Start here</button><button class="btn ghost small" id="ceOut">End here</button>
           <button class="btn ghost small" id="ceCutA">Cut from here</button><button class="btn ghost small" id="ceCutB">…to here</button>
           <span class="s" id="cePos"></span>
+        </div>
+        <div class="row gap" id="ceFxTools">
+          <label class="field sm">Speed<select id="ceSpeed"><option value="0.25">0.25× slow motion</option><option value="0.5">0.5× slow motion</option><option value="0.75">0.75×</option><option value="1" selected>Normal</option><option value="1.5">1.5×</option><option value="2">2× fast</option><option value="4">4× fast</option></select></label>
+          <label class="tg"><input type="checkbox" id="ceRev"><i></i>Play backwards</label>
+          <span class="s">Applies to this part. Backwards works for parts up to 2 minutes.</span>
         </div>
         <div class="row gap" id="ceTitleTools" hidden>
           <label class="field wide">Title<input id="ceTText"></label><label class="field wide">Subtitle<input id="ceTSub"></label>

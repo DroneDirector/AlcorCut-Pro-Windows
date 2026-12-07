@@ -788,10 +788,11 @@ async function renderEdit(spec, dir, onProgress) {
     const info = await probe(it.file);
     let a = Math.max(0, it.in || 0), b = Math.min(info.duration || 1e9, it.out || info.duration || 0);
     const cuts = (it.cuts || []).map(([x, y]) => [Math.min(x, y), Math.max(x, y)]).filter(([x, y]) => y > x).sort((p, q) => p[0] - q[0]);
-    for (const [x, y] of cuts) { if (y <= a || x >= b) continue; if (x > a) pieces.push({ type: 'video', file: it.file, a, b: Math.min(x, b), audio: info.audio }); a = Math.max(a, y); }
-    if (b - a > 0.05) pieces.push({ type: 'video', file: it.file, a, b, audio: info.audio });
+    const fx = { speed: Math.max(0.25, Math.min(4, Number(it.speed) || 1)), reverse: !!it.reverse };
+    for (const [x, y] of cuts) { if (y <= a || x >= b) continue; if (x > a) pieces.push({ type: 'video', file: it.file, a, b: Math.min(x, b), audio: info.audio, ...fx }); a = Math.max(a, y); }
+    if (b - a > 0.05) pieces.push({ type: 'video', file: it.file, a, b, audio: info.audio, ...fx });
   }
-  const total = pieces.reduce((s, p) => s + (p.type === 'title' ? (p.seconds || 3) : p.b - p.a), 0) || 1;
+  const total = pieces.reduce((s, p) => s + (p.type === 'title' ? (p.seconds || 3) : (p.b - p.a) / (p.speed || 1)), 0) || 1;
   const fit = `scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=${FPS},format=yuv420p`;
   const enc = exportEncoder(0);
   const font = 'C\\:/Windows/Fonts/segoeuib.ttf';
@@ -815,8 +816,15 @@ async function renderEdit(spec, dir, onProgress) {
         const d = p.b - p.a;
         args = ['-hide_banner', '-loglevel', 'error', '-y', '-ss', String(p.a), '-t', String(d), '-i', p.file];
         if (!p.audio) args.push('-f', 'lavfi', '-t', String(d), '-i', 'anullsrc=r=48000:cl=stereo');
-        args.push('-vf', fit, '-map', '0:v:0', '-map', p.audio ? '0:a:0' : '1:a:0', ...enc, '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', out);
-        done += d;
+        // slow motion / fast forward (0.25x-4x) and reverse, per part
+        const sp = p.speed || 1, rv = p.reverse && d <= 120;   // reversing holds the part in memory: up to 2 minutes
+        const tempo = (x) => { const a = []; while (x > 2) { a.push('atempo=2'); x /= 2; } while (x < 0.5) { a.push('atempo=0.5'); x /= 0.5; } a.push(`atempo=${x.toFixed(4)}`); return a.join(','); };
+        const vfx = [rv ? 'reverse' : '', sp !== 1 ? `setpts=PTS/${sp}` : '', fit].filter(Boolean).join(',');
+        const afx = [rv ? 'areverse' : '', sp !== 1 ? tempo(sp) : ''].filter(Boolean).join(',');
+        args.push('-vf', vfx, '-map', '0:v:0', '-map', p.audio ? '0:a:0' : '1:a:0');
+        if (afx) args.push('-af', afx);
+        args.push(...enc, '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', out);
+        done += d / sp;
       }
       const r = await run(args);
       if (r.code !== 0) throw new Error('Editing failed: ' + r.err.slice(-300));

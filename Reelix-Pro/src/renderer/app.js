@@ -665,7 +665,7 @@ function ask({ title, text, input, ok, danger }) {
 }
 
 // viewer
-function closeModals() { $$('.modal').forEach((m) => (m.hidden = true)); const v = $('#vMedia video'); if (v) v.pause(); if (document.body.classList.contains('video-fs')) { document.body.classList.remove('video-fs'); $$('.video-fs-host').forEach((m) => m.classList.remove('video-fs-host')); api.videoFs(false); } }
+function closeModals() { $$('.modal').forEach((m) => (m.hidden = true)); const v = $('#vMedia video'); if (v && document.pictureInPictureElement !== v) v.pause(); if (document.body.classList.contains('video-fs')) { document.body.classList.remove('video-fs'); $$('.video-fs-host').forEach((m) => m.classList.remove('video-fs-host')); api.videoFs(false); } }
 $$('[data-close]').forEach((b) => (b.onclick = closeModals));
 $$('.modal').forEach((m) => m.addEventListener('mousedown', (e) => { if (e.target === m && m.id !== 'askModal') { if (m.id === 'editor') edClose(); else closeModals(); } }));
 // Annotate: closing never throws the drawing away without asking
@@ -686,6 +686,13 @@ function openViewer(f) {
     v.ondblclick = () => { if (document.body.classList.contains('video-fs')) return appFs(false); (document.fullscreenElement ? document.exitFullscreen() : v.requestFullscreen()).catch(() => appFs(true)); };
     v.addEventListener('fullscreenerror', () => appFs(true));
     v.addEventListener('webkitfullscreenerror', () => appFs(true));
+    // small floating player that stays on top while you work in other windows
+    if (document.pictureInPictureEnabled) {
+      const pip = document.createElement('button'); pip.className = 'btn ghost small pip-btn'; pip.textContent = 'Picture in picture';
+      pip.title = 'Keep watching in a small floating window';
+      pip.onclick = async () => { try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); else { await v.play().catch(() => {}); await v.requestPictureInPicture(); } } catch (e) { toast('Picture in picture is not available for this video', 'error'); } };
+      setTimeout(() => { const a = $('#vActions'); if (a) a.prepend(pip); }, 0);
+    }
   }
   if (f.type === 'image') {
     const img = $('img', media);

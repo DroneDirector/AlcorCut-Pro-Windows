@@ -270,7 +270,8 @@
   function selectItem(i) {
     CE.sel = Math.max(0, Math.min(i, CE.items.length - 1)); CE.cutA = null;
     const it = ceItem(), v = $('#ceVideo'); if (!it) { renderCE(); return; }
-    $('#ceVidTools').hidden = it.type !== 'video'; $('#ceTitleTools').hidden = it.type !== 'title';
+    $('#ceVidTools').hidden = it.type !== 'video'; $('#ceFxTools').hidden = it.type !== 'video'; $('#ceTitleTools').hidden = it.type !== 'title';
+    if (it.type === 'video') { $('#ceSpeed').value = String(it.speed || 1); $('#ceRev').checked = !!it.reverse; $('#ceVideo').playbackRate = it.speed || 1; }
     $('.ce-time').hidden = it.type !== 'video'; v.hidden = it.type !== 'video'; $('#ceTitlePrev').hidden = it.type !== 'title';
     if (it.type === 'video') { if (v.dataset.f !== it.file) { v.src = fileUrl(it.file); v.dataset.f = it.file; } v.currentTime = it.in || 0; }
     else {
@@ -323,10 +324,12 @@
   $('#ceCutB').onclick = () => { if (CE.cutA == null) return toast(T('Click "Cut from here" first.'), 'info'); const a = CE.cutA, b = now(); if (Math.abs(b - a) < 0.1) return; ceItem().cuts.push([Math.min(a, b), Math.max(a, b)]); CE.cutA = null; renderCE(); };
   $('#ceAddClip').onclick = async () => { const fs = await api.pickVideos(); for (const f of fs) await addVideo(f); selectItem(CE.items.length - 1); };
   $('#ceAddTitle').onclick = () => { CE.items.splice(CE.sel + 1, 0, { id: uid(), type: 'title', text: T('My video'), sub: (S().brand && S().brand.name) || '', seconds: 3, bg: (S().brand && S().brand.secondary) || '#0b1f40', color: (S().brand && S().brand.text) || '#ffffff' }); selectItem(CE.sel + 1); };
+  $('#ceSpeed').onchange = () => { const it = ceItem(); if (!it || it.type !== 'video') return; it.speed = +$('#ceSpeed').value; $('#ceVideo').playbackRate = it.speed; renderCE(); };
+  $('#ceRev').onchange = () => { const it = ceItem(); if (!it || it.type !== 'video') return; it.reverse = $('#ceRev').checked; renderCE(); };
   $('#ceExport').onclick = async () => {
     if (!CE.items.length) return;
     $('#clipEd').hidden = true; $('#ceVideo').pause();
-    const spec = { name: $('#ceName').value.trim().replace(/[\\/:*?"<>|]/g, '_') || undefined, items: CE.items.map((it) => it.type === 'title' ? it : { type: 'video', file: it.file, in: it.in, out: it.out, cuts: it.cuts }) };
+    const spec = { name: $('#ceName').value.trim().replace(/[\\/:*?"<>|]/g, '_') || undefined, items: CE.items.map((it) => it.type === 'title' ? it : { type: 'video', file: it.file, in: it.in, out: it.out, cuts: it.cuts, speed: it.speed || 1, reverse: !!it.reverse }) };
     const r = await api.editRender(spec); if (r.error) toast(r.error, 'error');
   };
   window.__reelixOpenEditor = openClipEditor;

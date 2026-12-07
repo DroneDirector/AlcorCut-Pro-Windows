@@ -156,10 +156,12 @@
     if (!sc.layers.length) box.innerHTML = '<div class="s">No sources yet. Use "+ Add source".</div>';
     [...sc.layers].reverse().forEach((l) => {
       const r = document.createElement('div'); r.className = 'li' + (l.id === ST.selected ? ' on' : '') + (l.visible ? '' : ' off');
-      r.innerHTML = `<span class="ic">${ICON[l.type] || '•'}</span><span class="nm">${esc(l.name)}</span><span class="ops"><button title="Show / hide">${l.visible ? '◉' : '○'}</button><button title="Lock">${l.locked ? '■' : '□'}</button><button title="Up">▲</button><button title="Down">▼</button><button title="Remove">✕</button></span>`;
+      const kb = l.keys && (l.keys.toggle || l.keys.show || l.keys.hide);
+      r.innerHTML = `<span class="ic">${ICON[l.type] || '•'}</span><span class="nm">${esc(l.name)}${kb ? `<small class="li-key">${esc(prettyKey(kb))}</small>` : ''}</span><span class="ops"><button title="Show / hide">${l.visible ? '◉' : '○'}</button><button title="Lock">${l.locked ? '■' : '□'}</button><button title="Up">▲</button><button title="Down">▼</button><button title="Remove">✕</button><button class="li-more" title="More: hotkeys, show for a while, fade, duplicate…">⋮</button></span>`;
       r.onclick = () => { ST.selected = l.id; renderLayers(); renderProps(); };
       const [vis, lock, up, down, del] = $$('.ops button', r);
-      vis.onclick = (e) => { e.stopPropagation(); l.visible = !l.visible; ST.save(); renderLayers(); };
+      vis.onclick = (e) => { e.stopPropagation(); showLayer(l, !l.visible); };
+      $('.li-more', r).onclick = (e) => { e.stopPropagation(); layerMenu(l, e.currentTarget); };
       lock.onclick = (e) => { e.stopPropagation(); l.locked = !l.locked; ST.save(); renderLayers(); };
       up.onclick = (e) => { e.stopPropagation(); ST.moveLayer(l.id, 1); renderLayers(); };
       down.onclick = (e) => { e.stopPropagation(); ST.moveLayer(l.id, -1); renderLayers(); };
@@ -167,6 +169,82 @@
       box.append(r);
     });
   }
+  // ---------- ⋮ layer menu ----------
+  const prettyKey = (a) => String(a || '').replace(/CommandOrControl/g, 'Ctrl').replace(/\+/g, ' + ');
+  function captureKey(title) {
+    return new Promise((res) => {
+      const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="modal-box narrow"><div class="modal-h"><b>${esc(title)}</b></div>
+        <p class="s">Press the key combination now (for example Ctrl + Shift + 1 or F6). Esc cancels, Backspace removes the hotkey.</p><div class="key-cap" id="kcap">…</div></div>`;
+      document.body.append(m); api.hotkeysSuspend(true);
+      const done = (v) => { removeEventListener('keydown', kd, true); m.remove(); api.hotkeysSuspend(false); res(v); };
+      const kd = (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (e.key === 'Escape') return done(undefined);
+        if (e.key === 'Backspace' || e.key === 'Delete') return done('');
+        if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
+        const k = e.code.startsWith('Key') ? e.code.slice(3) : e.code.startsWith('Digit') ? e.code.slice(5) : e.code.startsWith('Numpad') ? 'num' + e.code.slice(6).toLowerCase() : /^F\d+$/.test(e.key) ? e.key : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+        done([e.ctrlKey && 'CommandOrControl', e.altKey && 'Alt', e.shiftKey && 'Shift', k].filter(Boolean).join('+'));
+      };
+      addEventListener('keydown', kd, true);
+    });
+  }
+  function closeMenu() { const o = document.getElementById('layerMenu'); if (o) o.remove(); }
+  function layerMenu(l, anchor) {
+    closeMenu();
+    const k = l.keys || {}, menu = document.createElement('div'); menu.id = 'layerMenu'; menu.className = 'layer-menu';
+    const item = (a, label, sub) => `<button data-a="${a}"><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
+    menu.innerHTML = `<div class="lm-h">${esc(l.name)}</div>
+      ${item('kToggle', 'Hotkey: show / hide', k.toggle ? prettyKey(k.toggle) : 'not set')}
+      ${item('kShow', 'Hotkey: show', k.show ? prettyKey(k.show) : 'not set')}
+      ${item('kHide', 'Hotkey: hide', k.hide ? prettyKey(k.hide) : 'not set')}
+      ${item('flash', 'Show for a while', l.autoHide ? `hides after ${l.autoHide} s` : 'off')}
+      ${item('fade', l.fade ? 'Fade in and out: on' : 'Fade in and out: off', '')}
+      ${item('lock', l.locked ? 'Unlock position' : 'Lock position', '')}
+      <hr>${item('front', 'Bring to front', '')}${item('back', 'Send to back', '')}
+      ${item('dup', 'Duplicate', '')}${item('rename', 'Rename…', '')}${item('all', 'Copy to all scenes', '')}
+      <hr>${item('del', 'Delete', '')}`;
+    document.body.append(menu);
+    const r = anchor.getBoundingClientRect(); menu.style.top = Math.min(innerHeight - menu.offsetHeight - 8, r.bottom + 4) + 'px'; menu.style.left = Math.max(8, r.right - menu.offsetWidth) + 'px';
+    setTimeout(() => addEventListener('mousedown', function off(e) { if (!menu.contains(e.target)) { closeMenu(); removeEventListener('mousedown', off); } }), 0);
+    $$('button', menu).forEach((b) => (b.onclick = async () => {
+      const a = b.dataset.a; closeMenu(); l.keys = l.keys || {};
+      if (a === 'kToggle' || a === 'kShow' || a === 'kHide') {
+        const which = { kToggle: 'toggle', kShow: 'show', kHide: 'hide' }[a];
+        const v = await captureKey(`${{ toggle: 'Show / hide', show: 'Show', hide: 'Hide' }[which]} "${l.name}"`); if (v === undefined) return;
+        if (v) { const clash = ST.allLayers().find((o) => o.id !== l.id && o.keys && Object.values(o.keys).includes(v)); if (clash) return window.__reelixToast(`${prettyKey(v)} is already used for "${clash.name}"`, 'error'); }
+        l.keys[which] = v; ST.save(); pushLiveKeys(); renderLayers();
+        if (v) window.__reelixToast(`${prettyKey(v)} now ${which === 'toggle' ? 'shows and hides' : which + 's'} "${l.name}" while you are in Live`, 'ok');
+      } else if (a === 'flash') {
+        const v = await window.__reelixAsk({ title: 'Show for a while', text: 'When this layer is shown (with its hotkey, the phone remote or the eye button), hide it again after this many seconds. 0 turns it off.', input: String(l.autoHide || 10) });
+        if (v === null) return; l.autoHide = Math.max(0, Math.min(600, parseInt(v, 10) || 0)); ST.save(); renderLayers();
+      } else if (a === 'fade') { l.fade = !l.fade; ST.save(); }
+      else if (a === 'lock') { l.locked = !l.locked; ST.save(); renderLayers(); }
+      else if (a === 'front' || a === 'back') { ST.toEdge(l.id, a === 'front'); renderLayers(); }
+      else if (a === 'dup') { ST.duplicateLayer(l.id); renderAll(); }
+      else if (a === 'rename') { const v = await window.__reelixAsk({ title: 'Rename', input: l.name }); if (v) { l.name = v; ST.save(); renderAll(); } }
+      else if (a === 'all') { const n = ST.copyToAllScenes(l.id); window.__reelixToast(n ? `Added to ${n} more scene${n > 1 ? 's' : ''}` : 'It is already in every scene', 'ok'); }
+      else if (a === 'del') { if (await window.__reelixAsk({ title: `Remove "${l.name}"?`, text: 'Are you sure?', ok: 'Remove', danger: true })) { ST.removeLayer(l.id); renderAll(); pushLiveKeys(); } }
+    }));
+  }
+  // layer hotkeys work while the Live page is open or a stream is on, and then win over every other Reelix shortcut
+  function liveKeysActive() { const pg = document.querySelector('section[data-page="live"]'); return !!((pg && pg.classList.contains('active')) || (ST.live && ST.live.on)); }
+  function pushLiveKeys() {
+    if (!ST.doc) return;
+    const list = []; for (const l of ST.allLayers()) for (const [action, acc] of Object.entries(l.keys || {})) if (acc) list.push({ acc, id: l.id, action });
+    api.liveKeys(liveKeysActive() ? list : []);
+  }
+  function showLayer(l, on) {
+    ST.setVisible(l.id, on);
+    clearTimeout(l._autoT);
+    if (on && l.autoHide > 0) l._autoT = setTimeout(() => { ST.setVisible(l.id, false); renderLayers(); }, l.autoHide * 1000);
+    renderLayers();
+  }
+  api.on('live-key', (d) => {
+    const l = ST.allLayers().find((x) => x.id === d.id); if (!l) return;
+    if (d.action === 'show') showLayer(l, true); else if (d.action === 'hide') showLayer(l, false); else showLayer(l, !l.visible);
+  });
+  new MutationObserver(pushLiveKeys).observe(document.querySelector('section[data-page="live"]'), { attributes: true, attributeFilter: ['class'] });
+  setInterval(pushLiveKeys, 4000);
   $('#addSource').onchange = async (e) => {
     const t = e.target.value; e.target.value = ''; if (!t) return;
     const { W, H } = ST.size;

@@ -163,11 +163,20 @@ window.ReelixStudio = (function () {
   }
 
   // ---------------- rendering ----------------
+  // fade in / out when a layer is shown or hidden with "Fade in and out" on (layer menu)
+  const fades = new Map();   // id -> { to: 0|1, t0, ms }
+  function fadeK(l) {
+    const f = fades.get(l.id); if (!f) return l.visible ? 1 : 0;
+    const k = Math.min(1, (performance.now() - f.t0) / f.ms);
+    if (k >= 1) { fades.delete(l.id); return f.to; }
+    return f.to ? k : 1 - k;
+  }
   function drawLayer(x, l) {
-    if (!l.visible) return;
+    const fk = fadeK(l);
+    if (fk <= 0) return;
     let src = null, sw = 0, sh = 0;
     if (l.type === 'color') {
-      x.save(); x.globalAlpha = l.opacity; x.globalCompositeOperation = l.blend;
+      x.save(); x.globalAlpha = l.opacity * fk; x.globalCompositeOperation = l.blend;
       if (l.src.color2) { const g = x.createLinearGradient(l.x, l.y, l.x + l.w, l.y + l.h); g.addColorStop(0, l.src.color || '#0b2556'); g.addColorStop(1, l.src.color2); x.fillStyle = g; } else x.fillStyle = l.src.color || '#0b2556';
       shapePath(x, l); x.fill(); x.restore(); return;
     }
@@ -198,7 +207,7 @@ window.ReelixStudio = (function () {
     const c = l.crop, cx = c.l * sw, cy = c.t * sh, cw = sw * (1 - c.l - c.r), ch = sh * (1 - c.t - c.b);
     if (cw <= 1 || ch <= 1) return;
     x.save();
-    x.globalAlpha = l.opacity; x.globalCompositeOperation = l.blend;
+    x.globalAlpha = l.opacity * fk; x.globalCompositeOperation = l.blend;
     const f = l.filters.color;
     const fl = [f.bright !== 100 && `brightness(${f.bright}%)`, f.contrast !== 100 && `contrast(${f.contrast}%)`, f.sat !== 100 && `saturate(${f.sat}%)`, f.hue && `hue-rotate(${f.hue}deg)`, f.blur && `blur(${f.blur}px)`].filter(Boolean).join(' ');
     if (l.shadow) { x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = Math.min(l.w, l.h) * 0.05; x.shadowOffsetY = Math.min(l.w, l.h) * 0.015; }
@@ -520,6 +529,31 @@ window.ReelixStudio = (function () {
       }
       return false;
     },
+    // ---- layer menu (⋮): show / hide with fade, duplicate, copy to all scenes, front / back ----
+    setVisible(id, on, opts = {}) {
+      let any = false;
+      for (const sc of D.scenes) for (const l of sc.layers) if (l.id === id) {
+        any = true; if (!!l.visible === !!on) continue;
+        if (l.fade) fades.set(id, { to: on ? 1 : 0, t0: performance.now(), ms: Math.max(150, l.fadeMs || 500) });
+        l.visible = !!on;
+      }
+      if (any) { if (opts.save !== false) save(); onChange(); }
+      return any;
+    },
+    toggleVisible(id, opts) { const l = layer(id) || D.scenes.flatMap((s) => s.layers).find((x) => x.id === id); return l ? this.setVisible(id, !l.visible, opts) : false; },
+    allLayers() { const seen = new Map(); for (const sc of D.scenes) for (const l of sc.layers) if (!seen.has(l.id)) seen.set(l.id, l); return [...seen.values()]; },
+    duplicateLayer(id) {
+      const sc = editScene(), i = sc.layers.findIndex((l) => l.id === id); if (i < 0) return null;
+      const c = JSON.parse(JSON.stringify(sc.layers[i], (k, v) => (k.startsWith('_') ? undefined : v)));
+      c.id = uid(); c.name = c.name + ' copy'; c.x += 24; c.y += 24; c.keys = {};
+      sc.layers.splice(i + 1, 0, c); selected = c.id; save(); if (!['text', 'color', 'overlay'].includes(c.type)) openMedia(c); return c;
+    },
+    copyToAllScenes(id) {
+      const src = editScene().layers.find((l) => l.id === id); if (!src) return 0; let n = 0;
+      for (const sc of D.scenes) if (!sc.layers.some((l) => l.id === id)) { sc.layers.push(JSON.parse(JSON.stringify(src, (k, v) => (k.startsWith('_') ? undefined : v)))); n++; }
+      save(); return n;
+    },
+    toEdge(id, front) { const ls = editScene().layers, i = ls.findIndex((l) => l.id === id); if (i < 0) return; const [l] = ls.splice(i, 1); if (front) ls.push(l); else ls.unshift(l); save(); },
     // layers
     addLayer(type, extra) { const l = newLayer(type, extra); editScene().layers.push(l); selected = l.id; save(); if (type !== 'text' && type !== 'color' && type !== 'overlay') openMedia(l); return l; },
     /** add a layer directly underneath another one (e.g. a new background behind a green-screen camera) */

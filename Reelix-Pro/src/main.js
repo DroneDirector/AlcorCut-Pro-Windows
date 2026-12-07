@@ -652,7 +652,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---------------- hotkeys + tray ----------------
 // Shortcuts another app already holds (NVIDIA, AMD, Discord…): remembered, retried quietly every minute,
 // and reported once (not on every settings change).
-let hkFailed = new Map(), hkReported = new Set(), hkRetry = null;
+let hkFailed = new Map(), hkReported = new Set(), hkRetry = null, liveKeys = [];
 const HK_OWNERS = {
   'Alt+F10': 'NVIDIA overlay (save Instant Replay)', 'Alt+F9': 'NVIDIA overlay (record)', 'Alt+F1': 'NVIDIA overlay (screenshot)', 'Alt+Z': 'NVIDIA overlay', 'Alt+R': 'AMD overlay',
   'CommandOrControl+Shift+S': 'AMD Software (instant replay)', 'CommandOrControl+Shift+E': 'AMD Software (record)', 'CommandOrControl+Shift+I': 'AMD Software (screenshot)',
@@ -666,7 +666,11 @@ function registerHotkeys() {
   if (hotkeysSuspended || !activated()) return bad;
   // while the in-game overlay is open it owns the keyboard: only its own key works (to close it), nothing else triggers
   if (gameOverlay.isOpen()) { reg(h.gameOverlay, () => runAction('gameOverlay'), 'gameOverlay'); return bad; }
-  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse', 'live', 'micMute', 'gameOverlay', 'crosshair', 'marker', 'draw', 'guide', 'repeatShot', 'prompter', 'timer', 'qr', 'nextScene', 'prevScene']) reg(h[a], () => runAction(a), a);
+  // Live layer hotkeys (show / hide overlays) come first while the Live page is open or a stream is on;
+  // an app shortcut with the same keys is left out until Live is closed again.
+  const liveTaken = new Set();
+  for (const k of liveKeys) { if (liveTaken.has(k.acc)) continue; liveTaken.add(k.acc); reg(k.acc, () => send('live-key', { id: k.id, action: k.action })); }
+  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse', 'live', 'micMute', 'gameOverlay', 'crosshair', 'marker', 'draw', 'guide', 'repeatShot', 'prompter', 'timer', 'qr', 'nextScene', 'prevScene']) { if (h[a] && liveTaken.has(h[a])) continue; reg(h[a], () => runAction(a), a); }
   if (hkFailed.size && !hkRetry) hkRetry = setInterval(() => { if (!hkFailed.size) { clearInterval(hkRetry); hkRetry = null; return; } if (!hotkeysSuspended && !gameOverlay.isOpen()) registerHotkeys(); }, 60000);
   return bad;
 }
@@ -1083,6 +1087,11 @@ function ipc() {
   const activeTmp = () => [recorder && recorder.tmpDir, replay && replay.tmpDir];
   ipcMain.handle('fps-need', (_e, tag, on) => { fps.need('ui-' + String(tag), !!on); return fps.get(); });
   ipcMain.handle('replay-on', () => !!replay);
+  ipcMain.on('live-keys', (_e, list) => {
+    const clean = (Array.isArray(list) ? list : []).filter((k) => k && typeof k.acc === 'string' && k.acc && typeof k.id === 'string' && ['show', 'hide', 'toggle'].includes(k.action)).slice(0, 100);
+    if (JSON.stringify(clean) === JSON.stringify(liveKeys)) return;
+    liveKeys = clean; registerHotkeys();
+  });
   ipcMain.handle('sensors-need', (_e, tag, on) => { sensors.need('ui-' + String(tag), !!on); return sensors.get(); });
   ipcMain.handle('power-state', () => ({ battery: onBattery() }));
   ipcMain.handle('backup-now', () => runBackup(true));
