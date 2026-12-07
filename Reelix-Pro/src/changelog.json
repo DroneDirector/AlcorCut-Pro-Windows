@@ -1,6 +1,19 @@
 {
  "versions": [
   {
+   "version": "3.8.4",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Scrollbars are now clearly visible in every look and colour theme.",
+     "da": "Rullebjælker er nu tydelige i alle udseender og farvetemaer.",
+     "de": "Bildlaufleisten sind jetzt in jedem Look und Farbthema gut sichtbar.",
+     "es": "Las barras de desplazamiento ahora se ven bien en todos los aspectos y temas de color.",
+     "fr": "Les barres de défilement sont désormais bien visibles dans tous les styles et thèmes de couleur."
+    }
+   ]
+  },
+  {
    "version": "3.8.3",
    "date": "2026-12-07",
    "notes": [
