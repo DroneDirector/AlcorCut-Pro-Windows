@@ -146,6 +146,7 @@ contextBridge.exposeInMainWorld('reelix', {
   hotkeysSuspend: (on) => ipcRenderer.send('hotkeys-suspend', on),
   shareCert: invoke('share-cert'), shareTest: invoke('share-test'), shareSignin: invoke('share-signin'), shareAvailable: invoke('share-available'), shareLink: invoke('share-link'),
   vaultLock: invoke('vault-lock'), vaultView: invoke('vault-view'), vaultUnlock: invoke('vault-unlock'),
+  clipPick: (f) => ipcRenderer.send('clip-pick', f), clipClose: () => ipcRenderer.send('clip-close'), pdfGuide: invoke('pdf-guide'), macroActions: invoke('macro-actions'), macroRun: invoke('macro-run'), savePng: invoke('save-png'),
   liveKeys: (list) => ipcRenderer.send('live-keys', list),
   padAction: (a) => ipcRenderer.send('pad-action', a),
   midiAction: (a) => ipcRenderer.send('midi-action', a),
@@ -153,7 +154,7 @@ contextBridge.exposeInMainWorld('reelix', {
   padInput: (d) => ipcRenderer.send('pad-input', d),
   on: (ch, fn) => {
     const allowed = ['captured', 'toast', 'rec-state', 'rec-tick', 'update', 'encoders', 'log', 'win-state', 'audio-stop',
-      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation', 'ocr-result', 'window-shot', 'timelapse', 'fb-progress', 'audio-rotate', 'audio-start', 'stream-stats', 'stream-ended', 'studio-action', 'window-mode', 'widget-frame', 'widget-error', 'hud-marker', 'draw-config', 'guide-state', 'repeat-state', 'task-progress', 'i18n', 'onair', 'onair-state', 'monitor-frame', 'monitor-state', 'chat-msg', 'chat-state', 'cleanup-done', 'prompter-config', 'prompter-state', 'timer-config', 'timer-state', 'qr-result', 'booster', 'settings-patch', 'go-page', 'go-state', 'hotkey-conflicts', 'recovery-found', 'settings-apply', 'booster-fps', 'crosshair', 'session-summary', 'power', 'slowdown', 'live-key'];
+      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation', 'ocr-result', 'window-shot', 'timelapse', 'fb-progress', 'audio-rotate', 'audio-start', 'stream-stats', 'stream-ended', 'studio-action', 'window-mode', 'widget-frame', 'widget-error', 'hud-marker', 'draw-config', 'guide-state', 'repeat-state', 'task-progress', 'i18n', 'onair', 'onair-state', 'monitor-frame', 'monitor-state', 'chat-msg', 'chat-state', 'cleanup-done', 'prompter-config', 'prompter-state', 'timer-config', 'timer-state', 'qr-result', 'booster', 'settings-patch', 'go-page', 'go-state', 'hotkey-conflicts', 'recovery-found', 'settings-apply', 'booster-fps', 'crosshair', 'session-summary', 'power', 'slowdown', 'live-key', 'kd-state', 'pad-state', 'clip-list', 'sound-play'];
     if (allowed.includes(ch)) ipcRenderer.on(ch, (_e, d) => fn(d));
   }
 });

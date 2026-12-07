@@ -1104,3 +1104,9 @@ body.boosted .bst-word::after{content:'';position:absolute;inset:-25% -8%;border
 html.light .layer-menu{background:#fff}
 .lock-thumb svg{stroke:var(--accent)}
 .sl-box{padding:10px 12px;margin:6px 0 10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+
+.sb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-bottom:8px}
+.sb-slot{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}.sb-slot select{flex:1;min-width:0}
+.macro{padding:10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);margin-bottom:8px}.macro-steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pg-steps{max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:10px;margin:8px 0}.pg-step{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:start}.pg-step img{width:100%;border-radius:8px}
+.ses-heat{margin-top:12px}.ses-heat canvas{width:100%;border-radius:10px;margin-top:6px}

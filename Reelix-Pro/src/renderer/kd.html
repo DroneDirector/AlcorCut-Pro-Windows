@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;color:#fff}
+.b{display:flex;align-items:center;gap:14px;height:100%;padding:0 16px;box-sizing:border-box;border-radius:16px;background:rgba(6,14,32,.72);border:1px solid rgba(255,255,255,.18)}
+.k{display:flex;flex-direction:column;align-items:center;min-width:44px}.k b{font-size:28px;line-height:1}.k span{font-size:10px;letter-spacing:.14em;opacity:.7}
+.r{margin-left:auto;text-align:right}.r b{font-size:20px}.r span{display:block;font-size:10px;letter-spacing:.14em;opacity:.7}.l{font-size:11px;opacity:.75;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style></head>
+<body><div class="b"><div class="l" id="l"></div><div class="k"><b id="k">0</b><span>KILLS</span></div><div class="k"><b id="d">0</b><span>DEATHS</span></div><div class="r"><b id="r">0.00</b><span>K/D</span></div></div>
+<script>
+  const a = new URLSearchParams(location.search).get('accent'); if (a) document.querySelector('.b').style.borderColor = a;
+  window.reelix.on('kd-state', (s) => { document.getElementById('k').textContent = s.kills; document.getElementById('d').textContent = s.deaths;
+    document.getElementById('r').textContent = (s.deaths ? s.kills / s.deaths : s.kills).toFixed(2); document.getElementById('l').textContent = s.label || ''; });
+</script></body></html>

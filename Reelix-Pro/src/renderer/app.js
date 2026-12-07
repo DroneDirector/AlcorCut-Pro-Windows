@@ -560,6 +560,7 @@ function renderSelBar() {
     + (n ? `<button class="btn ghost small" data-s="none">Clear</button><button class="btn ghost small" data-s="fav">★ Favourite</button><button class="btn ghost small" data-s="move">Move to album…</button><button class="btn ghost small" data-s="copy">Copy to album…</button><button class="btn ghost small" data-s="tag"># Tag…</button>` + (inTag ? `<button class="btn ghost small" data-s="untag">Remove this tag</button>` : '')
       + (inAlbum ? `<button class="btn ghost small" data-s="out">Remove from this album</button>` : '')
       + ([...LIB.sel].filter((f) => /\.(mp4|mkv|mov|webm|avi)$/i.test(f)).length >= 2 ? `<button class="btn ghost small" data-s="join">Join into one video…</button>` : '')
+      + ([...LIB.sel].some((f) => /\.(png|jpe?g)$/i.test(f)) ? `<button class="btn ghost small" data-s="pdf">Make a PDF guide…</button>` : '')
       + `<button class="btn ghost small danger" data-s="del">Delete…</button>` : '');
   $$('button', bar).forEach((b) => (b.onclick = () => selAction(b.dataset.s)));
 }
@@ -571,6 +572,7 @@ async function selAction(a) {
   if (a === 'fav') { LIB.toggleFav(files, true); toast(`${files.length} added to Favourites`, 'ok'); return renderGallery(); }
   if (a === 'move' || a === 'copy') return pickAlbum(files, a);
   if (a === 'out') { LIB.removeFrom(LIB.view, files); LIB.sel.clear(); toast(`Removed ${files.length} from the album (the files are kept)`, 'ok'); return renderGallery(); }
+  if (a === 'pdf') { if (window.__reelixPdfGuide) window.__reelixPdfGuide(files); return; }
   if (a === 'join') {   // opens the video editor with the selected videos as parts, oldest first; reorder there
     const vids = (recent || []).filter((f) => LIB.sel.has(f.file) && /\.(mp4|mkv|mov|webm|avi)$/i.test(f.file)).sort((x, y) => x.mtime - y.mtime).map((f) => f.file);
     const list = vids.length >= 2 ? vids : files.filter((f) => /\.(mp4|mkv|mov|webm|avi)$/i.test(f));

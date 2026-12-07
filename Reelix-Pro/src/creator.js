@@ -73,7 +73,7 @@ async function qrRead() {
 // ======================= phone remote + local control API =======================
 // One small web server. Phone remote (same Wi-Fi) and tools like Stream Deck use the same addresses; every call needs the secret key.
 let server = null, serverInfo = null;
-const ACTIONS = ['record', 'pause', 'marker', 'screenshot', 'replay', 'live', 'micMute', 'nextScene', 'prevScene', 'timer', 'timerReset', 'prompter', 'prompterPause', 'draw'];
+const ACTIONS = ['record', 'pause', 'marker', 'screenshot', 'replay', 'live', 'micMute', 'nextScene', 'prevScene', 'timer', 'timerReset', 'prompter', 'prompterPause', 'draw', 'kill', 'death', 'sound1', 'sound2', 'sound3', 'sound4', 'sound5', 'sound6', 'sound7', 'sound8'];
 function lanAddress() {
   for (const list of Object.values(os.networkInterfaces())) for (const a of list || []) if (a.family === 'IPv4' && !a.internal && !/^169\.254\./.test(a.address)) return a.address;
   return '127.0.0.1';
@@ -86,6 +86,13 @@ function doAction(a) {
   if (a === 'prompterPause') return prompterCmd('toggle');
   ctx.runAction(a);
 }
+function soundButtons() {
+  const sb = S().soundboard || {}; if (!sb.enabled) return '';
+  const names = { airhorn: 'Air horn', applause: 'Applause', ding: 'Ding', rimshot: 'Ba-dum-tss', sad: 'Sad trombone', fanfare: 'Victory', whoosh: 'Whoosh', laser: 'Laser', drumroll: 'Drum roll', boing: 'Boing' };
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const b = (sb.slots || []).slice(0, 8).map((x, i) => x && (x.file || x.synth) ? `<button data-a="sound${i + 1}">${esc(x.name || (x.file ? require('path').basename(x.file).replace(/\.[^.]+$/, '') : names[x.synth] || 'Sound ' + (i + 1)))}</button>` : '').join('');
+  return b ? `<div class="h">Soundboard</div><div class="g">${b}</div>` : '';
+}
 function page(key) {
   // the phone page: big buttons in Reelix's look, polls the state every second
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Reelix remote</title>
@@ -97,7 +104,7 @@ button:active{transform:scale(.97);background:var(--a)}button.big{grid-column:1/
 <body><h1>Reelix Pro</h1><div class="s">Remote control</div><div id="st"><i id="dot"></i><span id="lb">Connecting…</span><span id="tm"></span></div>
 <div class="g"><button class="big" data-a="record">● Start / stop recording</button><button data-a="pause">Pause</button><button data-a="marker">Marker</button><button data-a="screenshot">Screenshot</button><button data-a="replay">Save replay</button></div>
 <div class="h">Live</div><div class="g"><button data-a="live">Go live / end</button><button data-a="micMute">Mute mic</button><button data-a="prevScene">◀ Scene</button><button data-a="nextScene">Scene ▶</button></div>
-<div class="h">Tools</div><div class="g"><button data-a="prompter">Teleprompter</button><button data-a="prompterPause">Prompter pause</button><button data-a="timer">Timer</button><button data-a="timerReset">Reset timer</button></div>
+${soundButtons()}<div class="h">Tools</div><div class="g"><button data-a="prompter">Teleprompter</button><button data-a="prompterPause">Prompter pause</button><button data-a="timer">Timer</button><button data-a="timerReset">Reset timer</button></div>
 <script>const K=${JSON.stringify(key)};document.querySelectorAll('button').forEach(b=>b.onclick=()=>{fetch('/api/do?a='+b.dataset.a+'&k='+K,{method:'POST'});if(navigator.vibrate)navigator.vibrate(15)});
 const f=s=>{s=Math.floor(s/1000);return[s/3600|0,(s/60|0)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')};
 async function poll(){try{const r=await fetch('/api/state?k='+K);const j=await r.json();document.body.classList.toggle('on',j.state!=='idle');document.getElementById('lb').textContent=j.state==='idle'?(j.live?'Live':'Ready'):j.state==='paused'?'Paused':'Recording';document.getElementById('tm').textContent=j.state==='idle'?'':f(j.elapsed)}catch(e){document.getElementById('lb').textContent='Not connected'}setTimeout(poll,1000)}poll();</script></body></html>`;

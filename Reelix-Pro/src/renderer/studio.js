@@ -192,6 +192,10 @@ window.ReelixStudio = (function () {
       if (m.el.width !== w || m.el.height !== h) { m.el.width = w; m.el.height = h; }
       m.cx.clearRect(0, 0, w, h);
       window.ReelixOverlays.draw(m.cx, l, (now - m.since) / 1000);
+      // countdowns can move the show on by themselves when they reach zero
+      const mins = +(l.src && l.src.minutes) || 0, el = (now - m.since) / 1000;
+      if (el < 1) m.cdDone = false;
+      if (l.src && l.src.next && mins > 0 && el >= mins * 60 && !m.cdDone) { m.cdDone = true; setTimeout(() => window.dispatchEvent(new CustomEvent('reelix-countdown-done', { detail: l.id })), 0); }
       src = m.el; sw = w; sh = h;
     }
     else {
@@ -600,6 +604,8 @@ window.ReelixStudio = (function () {
     removeAudio(id) { closeChannel(id); D.audio = D.audio.filter((a) => a.id !== id); save(); },
     updateAudio(a, reopen) { if (reopen) openChannel(a); else applyChannel(a); save(); },
     levels, setMonitorDevice, channelState,
+    /** where soundboard sounds go while live: into the stream mix and the headphones */
+    soundOut() { audioCtx(); return { ac: AC, nodes: [master, monitorOut] }; },
     // live
     goLive, endLive, live,
   };

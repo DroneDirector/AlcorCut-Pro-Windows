@@ -239,6 +239,12 @@
     if (on && l.autoHide > 0) l._autoT = setTimeout(() => { ST.setVisible(l.id, false); renderLayers(); }, l.autoHide * 1000);
     renderLayers();
   }
+  window.addEventListener('reelix-countdown-done', () => {   // "When the countdown ends, switch to the next scene"
+    const sc = (ST.doc && ST.doc.scenes) || []; if (sc.length < 2) return;
+    const i = sc.findIndex((x) => x.id === ST.doc.current), j = (i + 1) % sc.length;
+    if (ST.studioMode) { ST.previewScene(sc[j].id); ST.transitionNow(); } else ST.switchScene(sc[j].id);
+    renderAll();
+  });
   api.on('live-key', (d) => {
     const l = ST.allLayers().find((x) => x.id === d.id); if (!l) return;
     if (d.action === 'show') showLayer(l, true); else if (d.action === 'hide') showLayer(l, false); else showLayer(l, !l.visible);
@@ -343,7 +349,7 @@
         if (type === 'check') return `<div class="toggles"><label class="tg"><input type="checkbox" data-o="${k}" ${v ? 'checked' : ''}><i></i>${label}</label></div>`;
         if (type === 'textarea') return `<label class="field wide">${label}<textarea class="big-text small" data-o="${k}">${esc(v)}</textarea></label>`;
         return `<label class="field wide">${label}<input data-o="${k}" value="${esc(v)}"></label>`;
-      }).join('') + `<div class="row gap"><button class="btn ghost small" id="oReplay">Replay animation</button></div>
+      }).join('') + (l.src.overlay === 'poll' ? `<div class="row gap"><button class="btn ghost small" id="pollReset">Start a new vote</button><button class="btn ghost small" id="pollClose">Stop voting</button></div><p class="hint">Viewers vote by typing 1, 2, 3… (or the answer) in Twitch or YouTube chat; each viewer has one vote and can change it. Chat must be connected in Live → Chat.</p>` : '') + `<div class="row gap"><button class="btn ghost small" id="oReplay">Replay animation</button></div>
         <p class="hint">Tip: hide and show this overlay (the eye in the list) to play its animation again on stream.</p>`;
     }
     if (l.type === 'media') typeBox = `<div class="toggles"><label class="tg"><input type="checkbox" data-c="src.loop" ${l.src.loop !== false ? 'checked' : ''}><i></i>Loop</label></div>`;
@@ -400,6 +406,8 @@
     // overlay fields
     $$('[data-o]', box).forEach((i) => (i.oninput = i.onchange = () => { l.src[i.dataset.o] = i.type === 'checkbox' ? i.checked : i.type === 'number' || i.type === 'range' ? +i.value : i.value; ST.save(); }));
     const rp = $('#oReplay'); if (rp) rp.onclick = () => { l.visible = false; setTimeout(() => { l.visible = true; ST.save(); }, 400); };
+    const pr = $('#pollReset'); if (pr) pr.onclick = () => { window.__reelixPoll.reset(l.id); window.__reelixToast('New vote started', 'ok'); };
+    const pc = $('#pollClose'); if (pc) pc.onclick = () => { window.__reelixPoll.close(l.id); window.__reelixToast('Voting stopped. The result stays on screen.', 'ok'); };
     // green screen tools
     const keyOn = (col) => { set('filters.chroma.color', col); if (!l.filters.chroma.on) set('filters.chroma.on', true); renderProps(); };
     const ga = $('#gsAuto'); if (ga) ga.onclick = () => { const c = ST.autoKeyColor(l.id); if (c) { keyOn(c); window.__reelixToast('Backdrop colour detected', 'ok', 2000); } else window.__reelixToast('No green or blue backdrop found at the edges. Use "Pick from preview" instead.', 'info'); };

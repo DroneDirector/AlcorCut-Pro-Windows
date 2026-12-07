@@ -1,0 +1,35 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}svg{width:100%;height:100%}
+.p{fill:rgba(6,14,32,.7);stroke:rgba(255,255,255,.25);stroke-width:2}.btn{fill:rgba(255,255,255,.12);stroke:rgba(255,255,255,.35);stroke-width:1.5}.on{fill:var(--a,#2f8cff);stroke:#fff}
+.t{fill:#fff;font:700 11px "Segoe UI",sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}.stick{fill:rgba(255,255,255,.75)}</style></head>
+<body><svg viewBox="0 0 300 200">
+  <path class="p" d="M60 40 Q150 20 240 40 Q290 50 292 120 Q294 185 250 188 Q225 190 205 150 L95 150 Q75 190 50 188 Q6 185 8 120 Q10 50 60 40Z"/>
+  <rect class="btn" id="b6" x="40" y="22" width="52" height="14" rx="6"/><text class="t" x="66" y="29">LT</text>
+  <rect class="btn" id="b7" x="208" y="22" width="52" height="14" rx="6"/><text class="t" x="234" y="29">RT</text>
+  <rect class="btn" id="b4" x="44" y="40" width="44" height="10" rx="5"/><rect class="btn" id="b5" x="212" y="40" width="44" height="10" rx="5"/>
+  <circle class="btn" cx="85" cy="95" r="22"/><circle class="stick" id="ls" cx="85" cy="95" r="10"/><circle class="btn" id="b10" cx="85" cy="95" r="22" fill="none" style="fill:none"/>
+  <circle class="btn" cx="185" cy="135" r="20"/><circle class="stick" id="rs" cx="185" cy="135" r="9"/><circle class="btn" id="b11" cx="185" cy="135" r="20" style="fill:none"/>
+  <rect class="btn" id="b12" x="112" y="112" width="16" height="16" rx="3"/><rect class="btn" id="b13" x="112" y="144" width="16" height="16" rx="3"/>
+  <rect class="btn" id="b14" x="96" y="128" width="16" height="16" rx="3"/><rect class="btn" id="b15" x="128" y="128" width="16" height="16" rx="3"/>
+  <circle class="btn" id="b3" cx="228" cy="72" r="11"/><text class="t" x="228" y="72">Y</text>
+  <circle class="btn" id="b2" cx="208" cy="92" r="11"/><text class="t" x="208" y="92">X</text>
+  <circle class="btn" id="b1" cx="248" cy="92" r="11"/><text class="t" x="248" y="92">B</text>
+  <circle class="btn" id="b0" cx="228" cy="112" r="11"/><text class="t" x="228" y="112">A</text>
+  <rect class="btn" id="b8" x="122" y="78" width="18" height="10" rx="5"/><rect class="btn" id="b9" x="160" y="78" width="18" height="10" rx="5"/>
+</svg>
+<script>
+  // reads the controller itself (standard mapping), ~30 times a second; nothing else runs
+  const q = new URLSearchParams(location.search); if (q.get('accent')) document.documentElement.style.setProperty('--a', q.get('accent'));
+  window.reelix.on('pad-state', (s) => { document.body.style.opacity = String(Math.max(0.2, Math.min(1, (s.opacity ?? 85) / 100))); });
+  const btn = [...Array(16)].map((_, i) => document.getElementById('b' + i)), ls = document.getElementById('ls'), rs = document.getElementById('rs');
+  let last = '';
+  setInterval(() => {
+    const p = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(Boolean); if (!p) return;
+    const pressed = p.buttons.map((b) => b.pressed || b.value > 0.3), ax = p.axes.map((a) => Math.round(a * 20) / 20), key = pressed.join() + ax.join();
+    if (key === last) return; last = key;
+    btn.forEach((b, i) => b && b.classList.toggle('on', !!pressed[i]));
+    ls.setAttribute('cx', 85 + (ax[0] || 0) * 12); ls.setAttribute('cy', 95 + (ax[1] || 0) * 12);
+    rs.setAttribute('cx', 185 + (ax[2] || 0) * 11); rs.setAttribute('cy', 135 + (ax[3] || 0) * 11);
+  }, 33);
+</script></body></html>

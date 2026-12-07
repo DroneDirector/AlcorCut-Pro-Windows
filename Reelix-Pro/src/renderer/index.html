@@ -767,6 +767,14 @@
         <p class="hint hk-note">Live layers can have their own hotkeys too: in Live, click ⋮ on a layer. While the Live page is open or you are streaming, those layer hotkeys come first and win over the shortcuts below if both use the same keys.</p>
         <div class="hk"><span>In-game overlay on / off</span><button class="hk-btn" data-hk="gameOverlay"></button></div>
         <div class="hk"><span>Crosshair on / off</span><button class="hk-btn" data-hk="crosshair"></button></div>
+        <div class="hk"><span>Kill +1 (counter)</span><button class="hk-btn" data-hk="kill"></button></div>
+        <div class="hk"><span>Death +1 (counter)</span><button class="hk-btn" data-hk="death"></button></div>
+        <div class="hk"><span>Reset the counter</span><button class="hk-btn" data-hk="kdReset"></button></div>
+        <div class="hk"><span>Copy a recent screenshot</span><button class="hk-btn" data-hk="clipHistory"></button></div>
+        <div class="hk"><span>Soundboard 1</span><button class="hk-btn" data-hk="sound1"></button></div><div class="hk"><span>Soundboard 2</span><button class="hk-btn" data-hk="sound2"></button></div>
+        <div class="hk"><span>Soundboard 3</span><button class="hk-btn" data-hk="sound3"></button></div><div class="hk"><span>Soundboard 4</span><button class="hk-btn" data-hk="sound4"></button></div>
+        <div class="hk"><span>Soundboard 5</span><button class="hk-btn" data-hk="sound5"></button></div><div class="hk"><span>Soundboard 6</span><button class="hk-btn" data-hk="sound6"></button></div>
+        <div class="hk"><span>Soundboard 7</span><button class="hk-btn" data-hk="sound7"></button></div><div class="hk"><span>Soundboard 8</span><button class="hk-btn" data-hk="sound8"></button></div>
         <div class="hk"><span>Next scene (Live)</span><button class="hk-btn" data-hk="nextScene"></button></div>
         <div class="hk"><span>Previous scene (Live)</span><button class="hk-btn" data-hk="prevScene"></button></div>
       </div>
@@ -897,6 +905,54 @@
       <div class="gal-h mt"><span>Groups (paste the group's web address)</span><button class="link" id="fbAddGroup">+ Add group</button></div>
       <div id="fbGroups"></div>
     </div>
+    <div class="card">
+      <div class="card-h"><h3>Soundboard</h3><label class="tg"><input type="checkbox" data-bind="soundboard.enabled"><i></i>On</label></div>
+      <div class="sb-grid" id="sbGrid"></div>
+      <div class="row gap"><label class="field">Volume<input type="range" class="slider" min="0" max="150" data-bind="soundboard.volume"></label></div>
+      <p class="hint">Play short sounds with hotkeys (Settings → Hotkeys → Soundboard) or from the phone remote. While you are live they go into the stream and your headphones; otherwise they play on your speakers. The built-in sounds are made by Reelix itself, free to use anywhere. You can also use your own sound files.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Read chat aloud</h3><label class="tg"><input type="checkbox" data-bind="tts.enabled"><i></i>On</label></div>
+      <div class="row gap"><label class="field">Read<select data-bind="tts.mode"><option value="all">Every message</option><option value="command">Only messages starting with a command</option></select></label>
+        <label class="field sm">Command<input data-bind="tts.command" placeholder="!say"></label>
+        <label class="field">Voice<select data-bind="tts.voice" id="ttsVoice"><option value="">Windows default</option></select></label></div>
+      <div class="row gap"><label class="field">Speed<input type="range" class="slider" min="0.6" max="1.6" step="0.1" data-bind="tts.rate"></label><label class="field">Volume<input type="range" class="slider" min="0" max="100" data-bind="tts.volume"></label>
+        <label class="field sm">At most one every (s)<input type="number" min="0" max="60" data-bind="tts.gap" data-num></label><label class="field sm">Max letters<input type="number" min="20" max="400" data-bind="tts.maxLen" data-num></label></div>
+      <label class="field wide">Never read messages with these words (comma separated)<textarea class="big-text small" data-bind="tts.blocked"></textarea></label>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="tts.onlyLive"><i></i>Only while I am live</label><label class="tg"><input type="checkbox" data-bind="tts.sayName"><i></i>Say who wrote it</label></div>
+      <p class="hint">Uses the voices built into Windows. Links are never read. Chat must be connected in Live → Chat.</p>
+    </div>
+    <h4 class="sec-h">Gaming</h4>
+    <div class="card">
+      <div class="card-h"><h3>Kill / death counter</h3><label class="tg"><input type="checkbox" data-bind="gaming.kd.enabled"><i></i>Show</label></div>
+      <div class="row gap"><label class="field">Corner<select data-bind="gaming.kd.place"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></label>
+        <label class="field">Label (optional)<input data-bind="gaming.kd.label" placeholder="Ranked"></label><button class="btn ghost small" id="kdReset">Reset to 0</button></div>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="gaming.kd.inRecording"><i></i>Show it in recordings and streams</label></div>
+      <p class="hint">Count with hotkeys (Settings → Hotkeys → Kill +1, Death +1) or from the phone remote.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Controller input overlay</h3><label class="tg"><input type="checkbox" data-bind="gaming.pad.enabled"><i></i>Show</label></div>
+      <div class="row gap"><label class="field">Corner<select data-bind="gaming.pad.place"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></label>
+        <label class="field">Size<select data-bind="gaming.pad.size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></label>
+        <label class="field">Opacity<input type="range" class="slider" min="20" max="100" data-bind="gaming.pad.opacity"></label></div>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="gaming.pad.inRecording"><i></i>Show it in recordings and streams</label></div>
+      <p class="hint">Shows the buttons and sticks you use on an Xbox, PlayStation or other standard controller, live on screen.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Mouse heatmap</h3><label class="tg"><input type="checkbox" data-bind="gaming.heatmap.enabled"><i></i>On</label></div>
+      <p class="hint">While you play one of your games, Reelix notes where you click (only positions, nothing else). When the game closes, the session summary shows a heatmap of your clicks that you can save as an image. Uses the game list from the Booster, Game mode and game profiles.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>More gaming tools</h3></div>
+      <p class="hint">The Game Booster, the crosshair and the game launcher are on the Booster page. The in-game overlay opens with its hotkey (Alt+G by default). Auto-framing for your webcam is in Live: select the camera layer and turn on "Auto-frame my face".</p>
+      <div class="row gap"><button class="btn ghost small" data-goto="booster">Open the Booster page</button></div>
+    </div>
+    <h4 class="sec-h">Macros</h4>
+    <div class="card">
+      <div class="card-h"><h3>Macros</h3><button class="btn ghost small" id="macroAdd">+ New macro</button></div>
+      <div id="macroList"></div>
+      <p class="hint">A macro does several things with one hotkey, for example: Boost → wait 3 s → start recording → open the stats overlay. Up to 20 steps each.</p>
+    </div>
     <h4 class="sec-h">App</h4>
     <div class="card">
       <div class="card-h"><h3>Sounds</h3><span class="s">Click a sound to hear it and choose it</span></div>
@@ -921,6 +977,7 @@
       <div class="seg" id="themeSeg"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="system">System</button></div>
       <div class="row gap mt"><label class="field">Interface size<select data-bind="general.uiScale" data-num id="uiScale"><option value="0.9">90%</option><option value="1">100%</option><option value="1.1">110%</option><option value="1.25">125%</option><option value="1.4">140%</option><option value="1.5">150%</option></select></label></div>
       <p class="hint">Press <kbd>?</kbd> anywhere in Reelix to see all your shortcuts.</p>
+      <div class="row gap mt"><label class="field">Colour-blind friendly<select data-bind="a11y.colorblind"><option value="off">Off</option><option value="redgreen">Red / green (most common)</option><option value="blueyellow">Blue / yellow</option><option value="mono">Shapes and brightness only</option></select></label></div>
       <div class="lbl mt">Animated background</div>
       <div class="bg-picker" id="bgPicker"></div>
       <div class="row gap mt"><label class="field">Speed<select data-bind="general.bgSpeed" data-num><option value="0.5">Slow</option><option value="1">Normal</option><option value="1.6">Fast</option></select></label>
@@ -1248,5 +1305,5 @@
 </div>
 <div class="toasts" id="toasts"></div>
 <div class="flash" id="flash"></div>
-<script src="i18n.js"></script><script src="sounds.js"></script><script src="library.js"></script><script src="overlays.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="backgrounds.js"></script><script src="app.js"></script><script src="live.js"></script><script src="extras-ui.js"></script><script src="booster-ui.js"></script><script src="highlights.js"></script><script src="palette.js"></script>
+<script src="i18n.js"></script><script src="sounds.js"></script><script src="library.js"></script><script src="overlays.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="backgrounds.js"></script><script src="app.js"></script><script src="live.js"></script><script src="extras-ui.js"></script><script src="booster-ui.js"></script><script src="highlights.js"></script><script src="livefx.js"></script><script src="plus-ui.js"></script><script src="palette.js"></script>
 </body></html>

@@ -15,6 +15,7 @@
     bg: ['bg', 'Background colour', 'color'], minutes: ['minutes', 'Countdown (minutes, 0 = off)', 'number'], speed: ['speed', 'Speed', 'range'],
     label: ['label', 'Label', 'text'], every: ['every', 'Show every (minutes)', 'number'], goal: ['goal', 'Goal', 'number'], current: ['current', 'Current', 'number'],
     handles: ['handles', 'Handles (one per line, e.g. YT @mychannel)', 'textarea'], anim: ['anim', 'Animate in', 'check'],
+    next: ['next', 'When the countdown ends, switch to the next scene', 'check'], options: ['options', 'Answers (one per line; viewers type 1, 2, 3… in chat)', 'textarea'],
   };
 
   // ---- templates: defaults, placement on the canvas, drawing ----
@@ -145,7 +146,7 @@
       },
     },
     countdown: {
-      name: 'Countdown timer', group: 'Badges', fields: [F.label, F.minutes, F.accent, F.text],
+      name: 'Countdown timer', group: 'Badges', fields: [F.label, F.minutes, F.next, F.accent, F.text],
       defaults: { label: 'Starting in', minutes: 5, accent: '#1f6bff', textColor: '#ffffff' },
       place: (W, H) => ({ x: Math.round(W * 0.4), y: Math.round(H * 0.42), w: Math.round(W * 0.2), h: Math.round(H * 0.16) }),
       draw(x, w, h, p, t) {
@@ -159,7 +160,7 @@
   // full-screen scenes: Starting soon / Be right back / Stream ending
   function fullScreen(title, sub) {
     return {
-      name: title, group: 'Full screens', fields: [F.title, F.sub, F.minutes, F.accent, F.bg, F.text],
+      name: title, group: 'Full screens', fields: [F.title, F.sub, F.minutes, F.next, F.accent, F.bg, F.text],
       defaults: { title, sub, minutes: 0, accent: '#1f6bff', bg: '#050d24', textColor: '#ffffff' },
       place: (W, H) => ({ x: 0, y: 0, w: W, h: H }),
       draw(x, w, h, p, t) {
@@ -181,6 +182,27 @@
       },
     };
   }
+  // viewer poll: votes come from Twitch / YouTube chat (renderer/livefx.js)
+  T.poll = {
+    name: 'Poll (viewers vote in chat)', group: 'Badges', fields: [F.title, F.options, F.accent, F.text],
+    defaults: { title: 'Which map next?', options: 'Desert\nCity\nSnow', accent: '#1f6bff', textColor: '#ffffff' },
+    place: (W, H) => ({ x: Math.round(W * 0.03), y: Math.round(H * 0.12), w: Math.round(W * 0.28), h: Math.round(H * 0.34) }),
+    draw(x, w, h, p, t, l) {
+      const P = window.__reelixPoll ? window.__reelixPoll.counts(l || { id: '', src: p }) : { opts: [], c: [], total: 0 }, n = Math.max(1, P.opts.length);
+      rr(x, 0, 0, w, h, h * 0.06); x.fillStyle = rgba('#06142e', 0.86); x.fill(); x.strokeStyle = rgba(p.accent, 0.7); x.lineWidth = Math.max(2, h * 0.01); x.stroke();
+      x.fillStyle = p.textColor; x.textBaseline = 'middle'; x.textAlign = 'left';
+      fit(x, p.title, w * 0.9, 800, h * 0.1); x.fillText(p.title, w * 0.05, h * 0.11);
+      const top = h * 0.22, rowH = (h * 0.7) / n;
+      P.opts.forEach((o, i) => {
+        const y = top + i * rowH, share = P.total ? P.c[i] / P.total : 0, bw = w * 0.9;
+        rr(x, w * 0.05, y + rowH * 0.12, bw, rowH * 0.76, rowH * 0.2); x.fillStyle = 'rgba(255,255,255,.08)'; x.fill();
+        if (share > 0) { rr(x, w * 0.05, y + rowH * 0.12, Math.max(rowH * 0.4, bw * share), rowH * 0.76, rowH * 0.2); x.fillStyle = rgba(p.accent, 0.85); x.fill(); }
+        x.fillStyle = p.textColor; fit(x, `${i + 1}. ${o}`, bw * 0.7, 600, rowH * 0.38); x.textAlign = 'left'; x.fillText(`${i + 1}. ${o}`, w * 0.08, y + rowH / 2);
+        x.textAlign = 'right'; x.font = font(700, rowH * 0.34); x.fillText(`${Math.round(share * 100)}%`, w * 0.92, y + rowH / 2);
+      });
+      x.textAlign = 'center'; x.globalAlpha = 0.7; x.font = font(500, h * 0.05); x.fillText(`${P.total} vote${P.total === 1 ? '' : 's'} · type the number in chat`, w / 2, h * 0.96); x.globalAlpha = 1;
+    },
+  };
   T.startingSoon = fullScreen('Starting soon', 'Grab a drink - we go live in a moment');
   T.brb = fullScreen('Be right back', 'Stay tuned');
   T.ending = fullScreen('Thanks for watching', 'See you next stream');
@@ -195,7 +217,7 @@
       if (b) { if ('accent' in src && b.primary) src.accent = b.primary; if ('textColor' in src && b.text) src.textColor = b.text; if ('bg' in src && b.secondary) src.bg = b.secondary; if ('title' in src && b.name && /Your Name/.test(src.title)) src.title = b.name; }
       return { name: t.name, ...t.place(W, H), src };
     },
-    draw(x, l, t) { const tp = T[l.src.overlay]; if (!tp) return; x.save(); tp.draw(x, l.w, l.h, { ...tp.defaults, ...l.src }, t); x.restore(); },
+    draw(x, l, t) { const tp = T[l.src.overlay]; if (!tp) return; x.save(); tp.draw(x, l.w, l.h, { ...tp.defaults, ...l.src }, t, l); x.restore(); },
     fields: (l) => (T[l.src.overlay] ? T[l.src.overlay].fields : []),
   };
 })();

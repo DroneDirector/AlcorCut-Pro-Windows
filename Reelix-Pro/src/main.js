@@ -46,14 +46,18 @@ const crosshair = require('./crosshair');
 const sessions = require('./sessions');
 const vault = require('./vault');
 const share = require('./share');
+const plus = require('./plus');
 const activeTmp2 = () => [recorder && recorder.tmpDir, replay && replay.tmpDir];
 fps.init({ foreground: () => winHelper.foreground(), log: (l) => crash.log(l) });
 discord.init({ ipcMain, settings: () => settings, log: (l) => crash.log(l), toast: (kind, text) => send('toast', { kind, text }),
   progress: (id, label, p, done) => send('task-progress', { id, label, p, done: !!done }) });
 crosshair.init({ settings: () => settings, patch: (p, v) => send('settings-patch', { path: p, value: v }), protect: (w, hide) => protect.apply(w, hide) });
-sessions.init({ settings: () => settings, foreground: () => winHelper.foreground(), apps: () => winHelper.apps(), fps, send: (ch, d) => send(ch, d), log: (l) => crash.log(l) });
+sessions.init({ heat: plus, settings: () => settings, foreground: () => winHelper.foreground(), apps: () => winHelper.apps(), fps, send: (ch, d) => send(ch, d), log: (l) => crash.log(l) });
 share.init({ settings: () => settings, log: (l) => crash.log(l), progress: (id, label, p, done) => send('task-progress', { id, label, p, done: !!done }),
   patchSecret: (p, v) => { const ks = p.split('.'); let o = settings; ks.slice(0, -1).forEach((k) => (o = o[k] = o[k] || {})); o[ks.at(-1)] = v; saveSettings(); send('settings-patch', { path: p, value: v }); } });
+plus.init({ settings: () => settings, protect: (w, hide) => protect.apply(w, hide), patch: (p, v) => send('settings-patch', { path: p, value: v }),
+  toast: (kind, text) => send('toast', { kind, text }), input: require('./input'), uniquePath: engine.uniquePath,
+  doAction: (a) => { if (a === 'boost') booster.boost({}); else if (a === 'unboost') booster.restore(); else runAction(a, true); } });
 profiles.init({ settings: () => settings, apps: () => winHelper.apps(), foreground: () => winHelper.foreground(), recording: () => !!recorder,
   apply: (d) => send('settings-apply', d), toast: (kind, text) => send('toast', { kind, text }) });
 gameOverlay.init({
@@ -109,6 +113,11 @@ function defaults() {
     profiles: { enabled: true, list: [], active: null },
     crosshair: { enabled: false, style: 'cross', color: '#00ff66', size: 10, thickness: 2, gap: 4, outline: true, opacity: 100, inRecording: false, display: 'primary', offsetX: 0, offsetY: 0 },
     battery: { enabled: true, fps: 30, background: false },
+    gaming: { kd: { enabled: false, kills: 0, deaths: 0, place: 'tr', inRecording: true, label: '' }, pad: { enabled: false, place: 'bl', inRecording: true, size: 'normal', opacity: 85 }, heatmap: { enabled: false } },
+    soundboard: { enabled: false, volume: 80, slots: [{ synth: 'airhorn' }, { synth: 'applause' }, { synth: 'rimshot' }, { synth: 'sad' }, { synth: 'fanfare' }, { synth: 'ding' }, { synth: 'drumroll' }, { synth: 'boing' }] },
+    tts: { enabled: false, mode: 'all', command: '!say', onlyLive: true, sayName: true, gap: 3, maxLen: 150, blocked: '', voice: '', rate: 1, volume: 80 },
+    macros: { list: [] },
+    a11y: { colorblind: 'off' },
     share: { discord: { enabled: false, url: '', images: true, videos: true, shrink: true, limitMB: 10, message: '' },
       target: 'off', expiryDays: 0, cloud: {},
       nas: { synology: { url: '', user: '', pass: '', folder: 'home/Reelix Pro', pin: '', did: '' }, webdav: { url: '', user: '', pass: '', folder: 'Reelix Pro', pin: '', publicBase: '' } } },
@@ -150,7 +159,7 @@ function defaults() {
       backup: { enabled: true, dir: '', every: 7, keep: 8, last: 0 },
       cleanup: { enabled: false, byAge: true, days: 90, bySpace: false, minFreeGB: 20, what: 'all', keepFavs: true, keepAlbums: true, lastRun: 0 } },
     hotkeys: { record: 'F9', pause: 'F10', screenshot: 'F8', region: 'CommandOrControl+Shift+F8', replay: 'Alt+F10',
-      ocr: 'CommandOrControl+Shift+T', scrollShot: 'CommandOrControl+Shift+S', windowShot: 'Alt+F8', picker: '', ruler: '', timelapse: '', live: '', micMute: '', gameOverlay: 'Alt+G', crosshair: '', marker: 'CommandOrControl+Shift+M', draw: 'CommandOrControl+Shift+D', guide: 'CommandOrControl+Shift+G', repeatShot: '', prompter: '', timer: '', qr: '', nextScene: '', prevScene: '' },
+      ocr: 'CommandOrControl+Shift+T', scrollShot: 'CommandOrControl+Shift+S', windowShot: 'Alt+F8', picker: '', ruler: '', timelapse: '', live: '', micMute: '', gameOverlay: 'Alt+G', crosshair: '', kill: '', death: '', kdReset: '', clipHistory: '', sound1: '', sound2: '', sound3: '', sound4: '', sound5: '', sound6: '', sound7: '', sound8: '', marker: 'CommandOrControl+Shift+M', draw: 'CommandOrControl+Shift+D', guide: 'CommandOrControl+Shift+G', repeatShot: '', prompter: '', timer: '', qr: '', nextScene: '', prevScene: '' },
     // Gamepad combos are lists of standard-mapping button indices, e.g. [4,5,0] = LB + RB + A
     gamepad: { enabled: false, record: [8, 0], pause: [8, 1], screenshot: [8, 3], region: [8, 2], replay: [8, 5], ocr: [], scrollShot: [], windowShot: [] },
     general: { uiScale: 1, sessionSummary: true, diagnose: true, background: 'dots', bgSpeed: 1, bgStrength: 1, overlayOpacity: 30, hideOnCapture: true, minimizeOnRecord: true, hideFromCapture: true, captureSound: -1, recordSound: -1, soundVolume: 0.7, notifications: true,
@@ -390,6 +399,7 @@ async function captured(type, file, fg) {
   creator.afterCapture(type, file).catch(() => {});
   discord.queueSend(type, file);
   sessions.noteCapture(type, file);
+  plus.noteCapture(type, file);
   if (settings.storage.autoCloud && settings.storage.cloudDir) {
     try { fs.copyFileSync(file, engine.uniquePath(settings.storage.cloudDir, path.basename(file, path.extname(file)), path.extname(file).slice(1))); } catch (_) {}
   }
@@ -684,7 +694,8 @@ function registerHotkeys() {
   // an app shortcut with the same keys is left out until Live is closed again.
   const liveTaken = new Set();
   for (const k of liveKeys) { if (liveTaken.has(k.acc)) continue; liveTaken.add(k.acc); reg(k.acc, () => send('live-key', { id: k.id, action: k.action })); }
-  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse', 'live', 'micMute', 'gameOverlay', 'crosshair', 'marker', 'draw', 'guide', 'repeatShot', 'prompter', 'timer', 'qr', 'nextScene', 'prevScene']) { if (h[a] && liveTaken.has(h[a])) continue; reg(h[a], () => runAction(a), a); }
+  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse', 'live', 'micMute', 'gameOverlay', 'crosshair', 'kill', 'death', 'kdReset', 'clipHistory', 'sound1', 'sound2', 'sound3', 'sound4', 'sound5', 'sound6', 'sound7', 'sound8', 'marker', 'draw', 'guide', 'repeatShot', 'prompter', 'timer', 'qr', 'nextScene', 'prevScene']) { if (h[a] && liveTaken.has(h[a])) continue; reg(h[a], () => runAction(a), a); }
+  for (const m of ((settings.macros && settings.macros.list) || [])) if (m.hotkey && !liveTaken.has(m.hotkey)) reg(m.hotkey, () => { if (!hotkeysSuspended && activated()) plus.runMacro(m.id); }, 'macro:' + m.id);
   if (hkFailed.size && !hkRetry) hkRetry = setInterval(() => { if (!hkFailed.size) { clearInterval(hkRetry); hkRetry = null; return; } if (!hotkeysSuspended && !gameOverlay.isOpen()) registerHotkeys(); }, 60000);
   return bad;
 }
@@ -827,6 +838,11 @@ function runAction(a, fromOverlay) {
   else if (a === 'live' || a === 'micMute') send('studio-action', a);
   else if (a === 'gameOverlay') gameOverlay.toggle();
   else if (a === 'crosshair') crosshair.toggle();
+  else if (a === 'kill' || a === 'death' || a === 'kdReset') plus.kd(a);
+  else if (/^sound[1-8]$/.test(a)) send('sound-play', +a.slice(5) - 1);
+  else if (a === 'clipHistory') plus.clipPicker();
+  else if (a === 'boost') booster.boost({});
+  else if (a === 'unboost') booster.restore();
   else if (a === 'marker') addMarker();
   else if (a === 'draw') extras.drawToggle();
   else if (a === 'guide') extras.guideToggle();
@@ -1090,7 +1106,7 @@ function ipc() {
     return r;
   });
   ipcMain.handle('license-deactivate', async () => { const s = await license.deactivateAsync(); registerHotkeys(); stopReplay(); updateTray(); return s; });
-  let lastHotkeys = JSON.stringify(settings.hotkeys), lastCross = JSON.stringify(settings.crosshair);
+  let lastHotkeys = JSON.stringify([settings.hotkeys, settings.macros]), lastCross = JSON.stringify(settings.crosshair), lastGaming = JSON.stringify(settings.gaming);
   ipcMain.handle('save-settings', (_e, s) => {
     // arrays (gamepad combos) must replace, not merge
     if (s && s.gamepad) for (const k of Object.keys(s.gamepad)) if (Array.isArray(s.gamepad[k])) settings.gamepad[k] = s.gamepad[k];
@@ -1098,7 +1114,8 @@ function ipc() {
     settings = merge(settings, s); saveSettings();
     if (replayKey !== JSON.stringify([settings.replay, settings.video])) stopReplay().then(startReplay); applyContentProtection(); updateTray(); applyTheme(); pushPadConfig(); applyLoginItem();
     const ch = JSON.stringify(settings.crosshair); if (ch !== lastCross) { lastCross = ch; crosshair.apply(); }
-    const hk = JSON.stringify(settings.hotkeys);
+    const pl = JSON.stringify(settings.gaming); if (pl !== lastGaming) { lastGaming = pl; plus.applyWindows(); }
+    const hk = JSON.stringify([settings.hotkeys, settings.macros]);
     if (hk !== lastHotkeys) { lastHotkeys = hk; registerHotkeys(); }   // only when shortcuts changed, not on every setting
     return { hotkeyConflicts: newHotkeyConflicts() };
   });
@@ -1142,7 +1159,7 @@ function ipc() {
   ipcMain.handle('hotkey-fix', (_e, actions) => {
     const fixed = {};
     for (const a of actions || []) { if (!hkFailed.has(a)) continue; const c = freeHotkey(a); if (c) { settings.hotkeys[a] = c; fixed[a] = c; } }
-    saveSettings(); lastHotkeys = JSON.stringify(settings.hotkeys); registerHotkeys();
+    saveSettings(); lastHotkeys = JSON.stringify([settings.hotkeys, settings.macros]); registerHotkeys();
     return { fixed, hotkeys: settings.hotkeys, still: Object.fromEntries(hkFailed) };
   });
   ipcMain.handle('reset-settings', () => { settings = defaults(); saveSettings(); registerHotkeys(); applyContentProtection(); applyTheme(); pushPadConfig(); return settings; });
