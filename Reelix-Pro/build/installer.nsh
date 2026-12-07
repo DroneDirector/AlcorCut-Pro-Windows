@@ -53,6 +53,26 @@
 !macroend
 
 !macro customPageAfterChangeDir
+  ; Whatever drive and folder the user picks, Reelix Pro always gets its own "Reelix Pro" folder inside it
+  ; (D:\Games -> D:\Games\Reelix Pro, D:\ -> D:\Reelix Pro). Not shown as a page: it only fixes the path.
+  ; Updates keep the folder the app is already installed in.
+  Page custom rxDirFix
+  Function rxDirFix
+    ${IfNot} ${isUpdated}
+      ; drop trailing backslashes
+      rxTrim:
+        StrCpy $1 $INSTDIR 1 -1
+        StrCmp $1 "\" 0 rxTrimmed
+        StrCpy $INSTDIR $INSTDIR -1
+        Goto rxTrim
+      rxTrimmed:
+      StrCpy $1 $INSTDIR "" -11
+      StrCmp $1 "\Reelix Pro" rxDirOk 0
+        StrCpy $INSTDIR "$INSTDIR\Reelix Pro"
+      rxDirOk:
+    ${EndIf}
+    Abort   ; skip: nothing to show
+  FunctionEnd
   ; the next page is the progress page -> theme it too
   !define MUI_PAGE_CUSTOMFUNCTION_SHOW rxInstShow
   Function rxInstShow
