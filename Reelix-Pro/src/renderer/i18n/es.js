@@ -980,5 +980,8 @@
 "Current": "Actual",
 "Handles (one per line, e.g. YT @mychannel)": "Usuarios (uno por línea, p. ej. YT @micanal)",
 "Animate in": "Animar entrada",
-"Thanks for watching": "Gracias por ver"
+"Thanks for watching": "Gracias por ver",
+"Drag to measure • click to copy the size •": "Arrastra para medir • haz clic para copiar el tamaño •",
+"or right-click to close": "o clic derecho para cerrar",
+"✕ Close": "✕ Cerrar"
 });

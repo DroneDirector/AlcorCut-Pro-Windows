@@ -3,20 +3,25 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
 <style>
   html,body{margin:0;height:100%;overflow:hidden;cursor:crosshair;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;user-select:none;background:#000}
-  #bg{position:fixed;inset:0;width:100%;height:100%;image-rendering:auto}
+  #bg{position:fixed;inset:0;width:100%;height:100%;image-rendering:auto;pointer-events:none;-webkit-user-drag:none}
   canvas{position:fixed;inset:0;width:100%;height:100%}
-  #help{position:fixed;left:50%;top:24px;transform:translateX(-50%);padding:10px 18px;border-radius:12px;color:#fff;font-size:14px;
-    background:rgba(8,20,48,.88);border:1px solid rgba(var(--accent-rgb),.6)}
+  #help{position:fixed;left:50%;top:24px;transform:translateX(-50%);padding:8px 8px 8px 18px;border-radius:12px;color:#fff;font-size:14px;display:flex;align-items:center;gap:12px;
+    background:rgba(8,20,48,.9);border:1px solid rgba(var(--accent-rgb),.6);cursor:default;z-index:5}
+  #close{border:0;border-radius:9px;padding:6px 12px;font:600 13px "Segoe UI";color:#fff;cursor:pointer;background:rgba(var(--accent-rgb),.85)}
+  #close:hover{filter:brightness(1.15)}
   kbd{background:rgba(255,255,255,.15);padding:1px 7px;border-radius:5px}
 </style></head>
 <body>
-<img id="bg" alt=""><canvas id="c"></canvas><div id="help"></div>
+<img id="bg" alt="" draggable="false"><canvas id="c"></canvas><div id="help"><span id="helpT"></span><button id="close">✕ Close</button></div>
 <script>
   // Colour picker: magnifier with the colour under the cursor, click copies it. Ruler: drag to measure in real pixels.
   const q = new URLSearchParams(location.search), mode = q.get('mode') || 'picker', scale = +q.get('scale') || 1;
   const bg = document.getElementById('bg'), c = document.getElementById('c'), x = c.getContext('2d');
   const help = document.getElementById('help');
-  help.innerHTML = mode === 'picker' ? 'Click to copy the colour • <kbd>Esc</kbd> cancel' : 'Drag to measure • click again to copy the size • <kbd>Esc</kbd> cancel';
+  document.getElementById('helpT').innerHTML = mode === 'picker' ? 'Click to copy the colour • <kbd>Esc</kbd> or right-click to close' : 'Drag to measure • click to copy the size • <kbd>Esc</kbd> or right-click to close';
+  const done = (r) => reelix.toolDone(r);
+  document.getElementById('close').onclick = (e) => { e.stopPropagation(); done(null); };
+  help.addEventListener('pointerdown', (e) => e.stopPropagation());
   const src = document.createElement('canvas'), sx = src.getContext('2d', { willReadFrequently: true });
   bg.onload = () => { src.width = bg.naturalWidth; src.height = bg.naturalHeight; sx.drawImage(bg, 0, 0); draw(); };
   bg.src = 'file:///' + q.get('img').replace(/\\/g, '/');
@@ -51,14 +56,29 @@
       x.fillStyle = '#fff'; x.fillText(label, e.x + 22, e.y + 32);
     }
   }
-  addEventListener('mousemove', (e) => { m = { x: e.clientX, y: e.clientY }; draw(); });
-  addEventListener('mousedown', (e) => {
-    if (mode === 'picker') { reelix.toolDone({ hex: hex({ x: e.clientX, y: e.clientY }) }); return; }
-    if (b) { reelix.toolDone({ size: `${Math.round(Math.abs(b.x - a.x) * scale)} x ${Math.round(Math.abs(b.y - a.y) * scale)}` }); return; }
-    a = { x: e.clientX, y: e.clientY }; b = null; dragging = true;
+  // pointer capture keeps the drag going even if the pointer leaves the window or crosses the help bar
+  let down = null;
+  c.addEventListener('pointermove', (e) => { m = { x: e.clientX, y: e.clientY }; if (dragging) b = null; draw(); });
+  c.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (e.button === 2) return done(null);   // right-click closes
+    if (e.button !== 0) return;
+    if (mode === 'picker') return done({ hex: hex({ x: e.clientX, y: e.clientY }) });
+    c.setPointerCapture(e.pointerId);
+    down = { x: e.clientX, y: e.clientY };
+    if (!b) { a = down; dragging = true; }
   });
-  addEventListener('mouseup', (e) => { if (dragging) { dragging = false; b = { x: e.clientX, y: e.clientY }; draw(); } });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') reelix.toolDone(null); });
+  c.addEventListener('pointerup', (e) => {
+    if (e.button !== 0 || mode === 'picker') return;
+    try { c.releasePointerCapture(e.pointerId); } catch (_) {}
+    const p = { x: e.clientX, y: e.clientY }, moved = down && Math.hypot(p.x - down.x, p.y - down.y) > 4;
+    if (dragging) { dragging = false; if (moved) { b = p; draw(); } else { a = null; draw(); } return; }
+    if (b && !moved) return done({ size: `${Math.round(Math.abs(b.x - a.x) * scale)} x ${Math.round(Math.abs(b.y - a.y) * scale)}` });   // click = copy
+    if (b && moved) { a = down; b = p; draw(); }   // drag again = new measurement
+  });
+  addEventListener('contextmenu', (e) => { e.preventDefault(); done(null); });
+  addEventListener('dragstart', (e) => e.preventDefault());
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') done(null); });
 </script>
 <script src="i18n.js"></script>
 </body></html>

@@ -980,5 +980,8 @@
 "Current": "Actuel",
 "Handles (one per line, e.g. YT @mychannel)": "Pseudos (un par ligne, ex. YT @machaine)",
 "Animate in": "Animer l'entrée",
-"Thanks for watching": "Merci d'avoir regardé"
+"Thanks for watching": "Merci d'avoir regardé",
+"Drag to measure • click to copy the size •": "Glissez pour mesurer • cliquez pour copier la taille •",
+"or right-click to close": "ou clic droit pour fermer",
+"✕ Close": "✕ Fermer"
 });

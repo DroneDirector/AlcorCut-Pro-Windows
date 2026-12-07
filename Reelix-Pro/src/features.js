@@ -1,6 +1,6 @@
 // Reelix Pro - extra capture tools, sharing and history (wired into main.js through ctx).
 'use strict';
-const { BrowserWindow, ipcMain, clipboard, nativeImage, shell, screen } = require('electron');
+const { BrowserWindow, ipcMain, clipboard, nativeImage, shell, screen, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -145,8 +145,11 @@ async function tool(mode) {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
   w.setAlwaysOnTop(true, 'screen-saver'); w.setContentProtection(true);
   w.loadFile(R('tools.html'), { query: { mode, img: f, scale: String(d.scaleFactor) } });
-  w.once('ready-to-show', () => { w.show(); w.focus(); });
-  w.on('closed', () => fs.rm(f, { force: true }, () => {}));
+  w.once('ready-to-show', () => { w.show(); w.moveTop(); w.focus(); w.webContents.focus(); setTimeout(() => { if (!w.isDestroyed()) { w.focus(); w.webContents.focus(); } }, 150); });
+  // Esc always closes it, even if Windows didn't give the tool window keyboard focus
+  const esc = () => { if (!w.isDestroyed()) w.close(); };
+  try { globalShortcut.register('Escape', esc); } catch (_) {}
+  w.on('closed', () => { try { globalShortcut.unregister('Escape'); } catch (_) {} fs.rm(f, { force: true }, () => {}); });
 }
 
 // ============ pin a capture on top ============

@@ -980,5 +980,8 @@
 "Current": "Nuværende",
 "Handles (one per line, e.g. YT @mychannel)": "Brugernavne (ét pr. linje, f.eks. YT @minkanal)",
 "Animate in": "Animér ind",
-"Thanks for watching": "Tak fordi du så med"
+"Thanks for watching": "Tak fordi du så med",
+"Drag to measure • click to copy the size •": "Træk for at måle • klik for at kopiere størrelsen •",
+"or right-click to close": "eller højreklik for at lukke",
+"✕ Close": "✕ Luk"
 });
