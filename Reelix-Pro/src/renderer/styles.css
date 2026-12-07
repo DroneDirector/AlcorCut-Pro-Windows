@@ -916,3 +916,14 @@ section[data-page="home"] .cap-tools>.card{margin:0}
 .wn-menu{position:static;margin-top:8px;animation:wnOpen .18s ease-out;box-shadow:none;background:var(--panel2)}
 @keyframes wnOpen{from{opacity:0;transform:translateY(-4px)}}
 section[data-page="update"] .card{overflow:visible}
+/* Settings: jump buttons */
+.set-nav{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 18px;padding:10px 12px;border-radius:16px;
+  background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:var(--shadow)}
+.set-nav-g{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--tx3);margin:0 2px 0 8px}
+.set-nav-g:first-child{margin-left:2px}
+.set-nav-b{box-sizing:border-box;min-height:32px;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--tx2);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
+.set-nav-b:hover{color:var(--tx);border-color:var(--accent)}
+.set-nav-b.on{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 85%,#fff 15%),var(--accent));color:var(--on-accent,#fff);border-color:transparent}
+section[data-page="general"] > .card{scroll-margin-top:var(--setnav-h,140px)}
+.set-flash{animation:setFlash 1.2s ease-out}
+@keyframes setFlash{0%{box-shadow:0 0 0 3px var(--accent),var(--shadow)}100%{box-shadow:var(--shadow)}}

@@ -1,6 +1,19 @@
 {
  "versions": [
   {
+   "version": "3.7.2",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Settings: buttons at the top jump straight to each part of the settings.",
+     "da": "Indstillinger: knapper øverst springer direkte til hver del af indstillingerne.",
+     "de": "Einstellungen: Knöpfe oben springen direkt zu jedem Bereich der Einstellungen.",
+     "es": "Ajustes: botones arriba que llevan directamente a cada parte de los ajustes.",
+     "fr": "Réglages : des boutons en haut mènent directement à chaque partie des réglages."
+    }
+   ]
+  },
+  {
    "version": "3.7.1",
    "date": "2026-12-07",
    "notes": [

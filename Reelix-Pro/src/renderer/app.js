@@ -1443,3 +1443,32 @@ async function audioStop() {
     toast(`Game mode off`, 'info', 3000); active = null; before = null; paint();
   }
 })();
+
+// ---------- Settings: buttons at the top that jump to each settings card ----------
+(function () {
+  const page = $('section[data-page="general"]'), nav = $('#setNav');
+  let cards = [];
+  function build() {
+    cards = $$(':scope > .card', page).filter((c) => !c.hidden && c.querySelector('h3'));
+    nav.innerHTML = '';
+    let group = null;
+    cards.forEach((c, i) => {
+      // a small group label whenever a new section heading (General, Live & sharing, App …) starts
+      let h = c.previousElementSibling; while (h && !h.matches('.sec-h, .card')) h = h.previousElementSibling;
+      if (h && h.matches('.sec-h') && h !== group) { group = h; const g = document.createElement('span'); g.className = 'set-nav-g'; g.textContent = h.textContent; nav.append(g); }
+      c.id = c.id || 'set-' + i;
+      const b = document.createElement('button'); b.className = 'set-nav-b'; b.dataset.t = c.id;
+      b.textContent = c.querySelector('h3').textContent.trim();
+      b.onclick = () => { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.remove('set-flash'); void c.offsetWidth; c.classList.add('set-flash'); };
+      nav.append(b);
+    });
+    page.style.setProperty('--setnav-h', nav.offsetHeight + 16 + 'px');
+  }
+  // highlight the button of the card you are looking at
+  const io = new IntersectionObserver((ents) => {
+    for (const e of ents) if (e.isIntersecting) $$('.set-nav-b', nav).forEach((b) => b.classList.toggle('on', b.dataset.t === e.target.id));
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  function watch() { io.disconnect(); cards.forEach((c) => io.observe(c)); }
+  document.querySelector('.nav[data-page="general"]').addEventListener('click', () => setTimeout(() => { build(); watch(); }, 30));
+  setTimeout(() => { build(); watch(); }, 500);
+})();
