@@ -1,6 +1,19 @@
 {
  "versions": [
   {
+   "version": "3.8.2",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Live audio mixer: choose the desktop audio and microphone device from a list of everything plugged in, and see which device is active.",
+     "da": "Live-lydmixer: vælg enheden til skrivebordslyd og mikrofon fra en liste over alt, der er tilsluttet, og se hvilken enhed der er aktiv.",
+     "de": "Live-Audiomixer: Gerät für Desktop-Audio und Mikrofon aus einer Liste aller angeschlossenen Geräte wählen und sehen, welches aktiv ist.",
+     "es": "Mezclador de audio en directo: elige el dispositivo de audio del escritorio y el micrófono de una lista de todo lo conectado, y mira cuál está activo.",
+     "fr": "Mixeur audio du direct : choisissez le périphérique du son du bureau et le micro dans la liste de tout ce qui est branché, et voyez lequel est actif."
+    }
+   ]
+  },
+  {
    "version": "3.8.1",
    "date": "2026-12-07",
    "notes": [
