@@ -1223,5 +1223,11 @@
 "Installed": "Installeret",
 "Version {0}": "Version {0}",
 "No release notes available": "Ingen versionsnoter tilgængelige",
-"Remember to also open your live stream on youtube.com (YouTube Studio → Go live) to check that it's coming through and set the title.": "Husk også at åbne din livestream på youtube.com (YouTube Studio → Gå live) for at tjekke, at den kommer igennem, og for at sætte titlen."
+"Remember to also open your live stream on youtube.com (YouTube Studio → Go live) to check that it's coming through and set the title.": "Husk også at åbne din livestream på youtube.com (YouTube Studio → Gå live) for at tjekke, at den kommer igennem, og for at sætte titlen.",
+"When I end a live stream in Reelix, end it on YouTube too": "Når jeg afslutter en livestream i Reelix, så afslut den også på YouTube",
+"Connected your channel before version 3.6.1? Connect it again once, so Reelix is allowed to end your live streams on YouTube.": "Forbandt du din kanal før version 3.6.1? Forbind den igen én gang, så Reelix må afslutte dine livestreams på YouTube.",
+"The live stream was also ended on YouTube": "Livestreamen blev også afsluttet på YouTube",
+"To end the stream on YouTube automatically, connect your channel in Settings → YouTube": "For at afslutte streamen på YouTube automatisk skal du forbinde din kanal under Indstillinger → YouTube",
+"Reconnect your channel in Settings → YouTube to let Reelix end streams on YouTube": "Forbind din kanal igen under Indstillinger → YouTube, så Reelix kan afslutte streams på YouTube",
+"Could not end the stream on YouTube: {0}": "Kunne ikke afslutte streamen på YouTube: {0}"
 });

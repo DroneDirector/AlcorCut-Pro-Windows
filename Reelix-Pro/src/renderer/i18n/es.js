@@ -1223,5 +1223,11 @@
 "Installed": "Instalada",
 "Version {0}": "Versión {0}",
 "No release notes available": "No hay notas de la versión",
-"Remember to also open your live stream on youtube.com (YouTube Studio → Go live) to check that it's coming through and set the title.": "Recuerda abrir también tu emisión en youtube.com (YouTube Studio → Emitir en directo) para comprobar que llega bien y poner el título."
+"Remember to also open your live stream on youtube.com (YouTube Studio → Go live) to check that it's coming through and set the title.": "Recuerda abrir también tu emisión en youtube.com (YouTube Studio → Emitir en directo) para comprobar que llega bien y poner el título.",
+"When I end a live stream in Reelix, end it on YouTube too": "Cuando termine una emisión en Reelix, terminarla también en YouTube",
+"Connected your channel before version 3.6.1? Connect it again once, so Reelix is allowed to end your live streams on YouTube.": "¿Conectaste tu canal antes de la versión 3.6.1? Conéctalo de nuevo una vez para que Reelix pueda terminar tus emisiones en YouTube.",
+"The live stream was also ended on YouTube": "La emisión también se terminó en YouTube",
+"To end the stream on YouTube automatically, connect your channel in Settings → YouTube": "Para terminar la emisión en YouTube automáticamente, conecta tu canal en Ajustes → YouTube",
+"Reconnect your channel in Settings → YouTube to let Reelix end streams on YouTube": "Vuelve a conectar tu canal en Ajustes → YouTube para que Reelix pueda terminar emisiones en YouTube",
+"Could not end the stream on YouTube: {0}": "No se pudo terminar la emisión en YouTube: {0}"
 });

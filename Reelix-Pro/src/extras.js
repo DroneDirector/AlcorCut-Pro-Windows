@@ -280,7 +280,8 @@ async function subtitles(file, opts) {
 }
 
 // ======================= YouTube upload =======================
-const YT_SCOPE = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly';
+// youtube = manage the channel's live broadcasts (end them together with Reelix); upload = video uploads
+const YT_SCOPE = 'https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly';
 const b64url = (b) => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 function ytTok() { try { return JSON.parse(S().youtube.token || 'null'); } catch (_) { return null; } }
 function ytSave(t) { S().youtube.token = t ? JSON.stringify(t) : ''; ctx.saveSettings(); }
@@ -326,6 +327,31 @@ async function ytAccess() {
 async function ytApi(method, url, body) {
   const r = await fetch(url, { method, headers: { Authorization: 'Bearer ' + (await ytAccess()), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error((j.error && j.error.message) || `YouTube error ${r.status}`); return j;
+}
+// End the YouTube broadcast that this stream key feeds, right after the stream is ended in Reelix.
+async function ytEndBroadcast() {
+  const y = S().youtube, dest = ((S().live || {}).dest || {}).youtube || {};
+  if (y.endLive === false || !dest.enabled) return { skipped: true };
+  if (!ytTok()) return { error: 'not-connected' };
+  const API = 'https://www.googleapis.com/youtube/v3', key = String(dest.key || '').trim();
+  const scopeErr = (e) => /insufficient|scope|forbidden/i.test(e.message || '');
+  try {
+    let streamId = '';
+    try {
+      const st = await ytApi('GET', `${API}/liveStreams?part=id,cdn&mine=true&maxResults=50`);
+      const m = (st.items || []).find((x) => x.cdn && x.cdn.ingestionInfo && x.cdn.ingestionInfo.streamName === key); if (m) streamId = m.id;
+    } catch (e) { if (scopeErr(e)) return { error: 'scope' }; }
+    const b = await ytApi('GET', `${API}/liveBroadcasts?part=id,status,contentDetails&broadcastStatus=active&broadcastType=all&maxResults=50`);
+    const list = b.items || [];
+    const mine = streamId ? list.filter((x) => x.contentDetails && x.contentDetails.boundStreamId === streamId) : [];
+    const targets = mine.length ? mine : list.length === 1 ? list : [];   // never end someone else's broadcast by guessing
+    let ended = 0;
+    for (const t of targets) {
+      if (!t.status || !['live', 'liveStarting', 'testing'].includes(t.status.lifeCycleStatus)) continue;
+      await ytApi('POST', `${API}/liveBroadcasts/transition?broadcastStatus=complete&id=${encodeURIComponent(t.id)}&part=status`); ended++;
+    }
+    return { ended };
+  } catch (e) { return { error: scopeErr(e) ? 'scope' : e.message }; }
 }
 async function ytUpload(file, meta) {
   const id = 'yt_' + Date.now(), size = fs.statSync(file).size;
@@ -382,6 +408,7 @@ function init(c) {
   ipcMain.handle('redact', async (_e, f) => { try { return await redact(f, false); } catch (e) { return { error: e.message }; } });
   ipcMain.handle('yt-connect', async () => { try { return await ytConnect(); } catch (e) { return { error: e.message }; } });
   ipcMain.handle('yt-disconnect', () => { ytSave(null); S().youtube.channel = ''; ctx.saveSettings(); return true; });
+  ipcMain.handle('yt-end-live', () => ytEndBroadcast());
   ipcMain.handle('yt-upload', async (_e, f, meta) => { try { return await ytUpload(f, meta || {}); } catch (e) { return { error: e.message }; } });
   ipcMain.handle('apps-list', () => winh.apps());
   ipcMain.handle('guide-toggle', () => { guideToggle(); return !!guide; });

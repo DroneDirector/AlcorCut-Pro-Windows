@@ -427,7 +427,7 @@
   }
   $('#goLive').onclick = async () => {
     await ensure();
-    if (ST.live.on) { if (await window.__reelixAsk({ title: 'End the stream?', text: 'Are you sure you want to stop streaming?', ok: 'End stream', danger: true })) { ST.endLive(); paintLive(false); api.chatStop(); } return; }
+    if (ST.live.on) { if (await window.__reelixAsk({ title: 'End the stream?', text: 'Are you sure you want to stop streaming?', ok: 'End stream', danger: true })) { ST.endLive(); paintLive(false); api.chatStop(); endOnYouTube(); } return; }
     const plan = await api.streamPlan(cfg()); if (plan.error) return window.__reelixToast(plan.error, 'error');
     if (getS().live.connCheck) return openConnCheck(plan);
     start();
@@ -564,6 +564,17 @@
   $('#lsCanvas').onchange = (e) => { const [w, h] = e.target.value.split('x').map(Number); const L = getS().live; L.canvas.w = w; L.canvas.h = h; saveS(); paintSettingsPlan(); if (started) ST.applySettings(getS()); };
   document.querySelector('.nav[data-page="general"]').addEventListener('click', () => { fillDevices(); paintSettings(); });
   window.__reelixLiveSettingsChanged = () => { if (started) ST.applySettings(getS()); paintSettingsPlan(); };
+
+  // ---- end the broadcast on YouTube too (after the stream to it has stopped) ----
+  async function endOnYouTube() {
+    const L = getS().live; if (!(L.dest.youtube && L.dest.youtube.enabled) || getS().youtube.endLive === false) return;
+    await new Promise((r) => setTimeout(r, 1500));
+    const r = await api.ytEndLive().catch(() => null); if (!r || r.skipped) return;
+    if (r.ended) window.__reelixToast('The live stream was also ended on YouTube', 'ok');
+    else if (r.error === 'not-connected') window.__reelixToast('To end the stream on YouTube automatically, connect your channel in Settings → YouTube', 'info', 9000);
+    else if (r.error === 'scope') window.__reelixToast('Reconnect your channel in Settings → YouTube to let Reelix end streams on YouTube', 'info', 9000);
+    else if (r.error) window.__reelixToast('Could not end the stream on YouTube: ' + r.error, 'error', 9000);
+  }
 
   // ---- pinned message ----
   function paintPin() { const p = getS().live.pinned || {}; $('#pinText').value = p.text || ''; $('#pinPlace').value = p.place || 'bc'; $('#pinShow').textContent = p.show ? 'Unpin' : 'Pin'; $('#pinShow').classList.toggle('glow', !!p.show); }

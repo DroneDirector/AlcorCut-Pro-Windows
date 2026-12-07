@@ -46,7 +46,7 @@ function defaults() {
     draw: { color: '#3d8bff', size: 6, fade: false },
     guide: { delay: 250 },
     subtitles: { model: 'base', lang: 'auto', burn: false },
-    youtube: { clientId: '', clientSecret: '', token: '', channel: '', privacy: 'unlisted' },
+    youtube: { clientId: '', clientSecret: '', token: '', channel: '', privacy: 'unlisted', endLive: true },
     redact: { auto: false, emails: true, phones: true, cards: true, ibans: true, ips: true, urls: false, style: 'blur' },
     beautify: { bg: 'ocean', padding: 64, radius: 18, shadow: true },
     scroll: { clicks: 5, delay: 450, maxSteps: 40 },

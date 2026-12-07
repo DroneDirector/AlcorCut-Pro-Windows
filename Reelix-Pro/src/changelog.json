@@ -1,6 +1,19 @@
 {
  "versions": [
   {
+   "version": "3.6.1",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Ending a live stream in Reelix now ends it on YouTube too (connect your channel again once in Settings → YouTube).",
+     "da": "Når du afslutter en livestream i Reelix, afsluttes den nu også på YouTube (forbind din kanal igen én gang under Indstillinger → YouTube).",
+     "de": "Wenn du einen Livestream in Reelix beendest, wird er jetzt auch auf YouTube beendet (verbinde deinen Kanal einmal neu unter Einstellungen → YouTube).",
+     "es": "Al terminar una emisión en Reelix ahora también se termina en YouTube (vuelve a conectar tu canal una vez en Ajustes → YouTube).",
+     "fr": "Terminer un direct dans Reelix le termine désormais aussi sur YouTube (reconnectez votre chaîne une fois dans Réglages → YouTube)."
+    }
+   ]
+  },
+  {
    "version": "3.6.0",
    "date": "2026-12-07",
    "notes": [

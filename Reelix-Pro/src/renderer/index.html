@@ -719,6 +719,8 @@
         <label class="field">Client secret<input type="password" data-bind="youtube.clientSecret" autocomplete="off"></label>
         <label class="field sm">New uploads are<select data-bind="youtube.privacy"><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label></div>
       <div class="row gap"><button class="btn ghost small" id="ytConnect">Connect channel</button><button class="btn ghost small" id="ytDisconnect">Disconnect</button></div>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="youtube.endLive"><i></i>When I end a live stream in Reelix, end it on YouTube too</label></div>
+      <p class="hint">Connected your channel before version 3.6.1? Connect it again once, so Reelix is allowed to end your live streams on YouTube.</p>
       <p class="hint">One-time setup: in Google Cloud Console, turn on "YouTube Data API v3" and create an OAuth client of type "Desktop app", then paste its ID and secret here. After connecting, open any video and choose "Upload to YouTube". The link is copied when the upload is done.</p>
     </div>
     <div class="card">

@@ -1223,5 +1223,11 @@
 "Installed": "Installée",
 "Version {0}": "Version {0}",
 "No release notes available": "Aucune note de version disponible",
-"Remember to also open your live stream on youtube.com (YouTube Studio → Go live) to check that it's coming through and set the title.": "Pensez aussi à ouvrir votre direct sur youtube.com (YouTube Studio → Passer au direct) pour vérifier qu'il arrive bien et définir le titre."
+"Remember to also open your live stream on youtube.com (YouTube Studio → Go live) to check that it's coming through and set the title.": "Pensez aussi à ouvrir votre direct sur youtube.com (YouTube Studio → Passer au direct) pour vérifier qu'il arrive bien et définir le titre.",
+"When I end a live stream in Reelix, end it on YouTube too": "Quand je termine un direct dans Reelix, le terminer aussi sur YouTube",
+"Connected your channel before version 3.6.1? Connect it again once, so Reelix is allowed to end your live streams on YouTube.": "Chaîne connectée avant la version 3.6.1 ? Reconnectez-la une fois pour que Reelix puisse terminer vos directs sur YouTube.",
+"The live stream was also ended on YouTube": "Le direct a aussi été terminé sur YouTube",
+"To end the stream on YouTube automatically, connect your channel in Settings → YouTube": "Pour terminer le direct sur YouTube automatiquement, connectez votre chaîne dans Réglages → YouTube",
+"Reconnect your channel in Settings → YouTube to let Reelix end streams on YouTube": "Reconnectez votre chaîne dans Réglages → YouTube pour que Reelix puisse terminer les directs sur YouTube",
+"Could not end the stream on YouTube: {0}": "Impossible de terminer le direct sur YouTube : {0}"
 });
