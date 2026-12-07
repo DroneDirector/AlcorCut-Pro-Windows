@@ -852,3 +852,5 @@ video:fullscreen{max-width:none!important;max-height:none!important;width:100vw!
 .cap-switch button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 85%,#fff 15%),var(--accent));color:var(--on-accent,#fff);box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 40%,transparent)}
 section[data-page="home"].cm-video [data-cmode="image"],section[data-page="home"].cm-image [data-cmode="video"]{display:none!important}
 section[data-page="home"] .cap-grid{grid-template-columns:1fr}
+/* Screenshots mode: the big button takes a screenshot, no recording timer */
+section[data-page="home"].shot-btn .rec-time{display:none}

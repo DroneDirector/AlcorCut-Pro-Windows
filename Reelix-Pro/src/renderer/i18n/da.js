@@ -1211,5 +1211,8 @@
 "Overlays are Reelix’s own on-screen items: the recording bar, drawings and drawing bar, clicks and keys, performance numbers, ON AIR sign, live monitor, countdown and pinned captures. The same setting also shows on the Capture page, under both Video and Screenshots.": "Overlays er Reelix' egne elementer på skærmen: optagelinjen, tegninger og tegnelinjen, klik og taster, ydelsestal, ON AIR-skiltet, live-monitoren, nedtællingen og fastgjorte optagelser. Den samme indstilling findes også på siden Optag under både Video og Skærmbilleder.",
 "Recording settings": "Optageindstillinger",
 "Change anything below": "Skift hvad som helst nedenfor",
-"Instant replay is off - turn it on under Capture → Video.": "Øjeblikkelig genafspilning er slået fra - slå den til under Optag → Video."
+"Instant replay is off - turn it on under Capture → Video.": "Øjeblikkelig genafspilning er slået fra - slå den til under Optag → Video.",
+"Capture screenshot": "Tag skærmbillede",
+"Capturing…": "Tager billede…",
+"Full screen, region, window or whole scrolling pages. Press {0} anywhere to take a screenshot.": "Hele skærmen, et område, et vindue eller hele rullende sider. Tryk på {0} hvor som helst for at tage et skærmbillede."
 });

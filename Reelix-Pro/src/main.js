@@ -291,7 +291,7 @@ function notify(title, body, file) {
 async function doScreenshot(region) {
   if (!activated()) { needActivation(); return null; }
   const fgP = features.foreground();
-  const wasVisible = win && win.isVisible() && !settings.general.hideFromCapture && settings.general.hideOnCapture;
+  const wasVisible = win && win.isVisible() && !win.isMinimized() && !settings.general.hideFromCapture && settings.general.hideOnCapture;
   if (region === true) { region = await selectRegion(); if (!region) return null; await sleep(120); }
   if (wasVisible) { win.hide(); await sleep(280); }
   if (settings.image.delay) { if (settings.image.delay >= 3) await countdown(settings.image.delay); else await sleep(settings.image.delay * 1000); }
@@ -780,6 +780,17 @@ function pendingInstaller() {
 
 // ---------------- IPC ----------------
 function ipc() {
+  // Screenshot started from inside the app: minimise, wait 1.5 s, capture, wait 1.5 s, bring Reelix back to the front.
+  ipcMain.handle('shot-from-app', async () => {
+    const was = win && !win.isDestroyed() && win.isVisible() && !win.isMinimized();
+    if (was) win.minimize();
+    await sleep(1500);
+    let file = null;
+    try { file = await doScreenshot(); } catch (_) {}
+    await sleep(1500);
+    if (was && win && !win.isDestroyed()) { win.restore(); win.show(); win.moveTop(); win.focus(); }
+    return file;
+  });
   ipcMain.handle('cleanup-now', () => runCleanup(true).catch((e) => ({ error: e.message })));
   ipcMain.handle('settings-export', async () => {
     const r = await dialog.showSaveDialog(win, { title: 'Export settings', defaultPath: path.join(app.getPath('documents'), `Reelix Pro settings ${new Date().toISOString().slice(0, 10)}.reelix`), filters: [{ name: 'Reelix Pro settings', extensions: ['reelix'] }] });

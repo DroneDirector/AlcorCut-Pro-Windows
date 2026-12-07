@@ -291,7 +291,7 @@ function refresh() {
     S.video.systemAudio ? 'System audio' : null, S.video.mic ? ((S.video.extraMics || []).filter((m) => m.enabled !== false).length ? `${1 + S.video.extraMics.filter((m) => m.enabled !== false).length} mics` : 'Mic') : null, S.webcam.enabled ? ((S.webcam.extra || []).filter((c) => c.enabled !== false).length ? `${1 + S.webcam.extra.filter((c) => c.enabled !== false).length} webcams` : 'Webcam') : null,
     S.watermark.enabled ? 'Watermark' : null, S.replay.enabled ? `Replay ${S.replay.seconds}s` : null, `${S.image.format.toUpperCase()}`].filter(Boolean);
   $('#chips').innerHTML = chips.map((c, i) => `<span class="chip" style="animation-delay:${i * 0.03}s">${c}</span>`).join('');
-  $('#hkRec').textContent = pretty(S.hotkeys.record); $('#hkShot').textContent = pretty(S.hotkeys.screenshot); $('#hkReplay').textContent = pretty(S.hotkeys.replay);
+  $('#hkRec').textContent = pretty(S.hotkeys.record); $('#hkShot').textContent = pretty(S.hotkeys.screenshot); $('#hkShot2').textContent = pretty(S.hotkeys.screenshot); $('#hkReplay').textContent = pretty(S.hotkeys.replay);
   $$('[data-hk]').forEach((b) => { if (!b.classList.contains('listening')) b.textContent = pretty(S.hotkeys[b.dataset.hk]) || 'Not set'; });
   $$('[data-pad]').forEach((b) => { if (!b.classList.contains('listening')) b.textContent = padName(S.gamepad[b.dataset.pad]); });
   $('#vDir').textContent = S.storage.videoDir; $('#iDir').textContent = S.storage.imageDir; $('#cDir').textContent = S.storage.cloudDir || 'Not set';
@@ -406,10 +406,24 @@ api.on('pad-input', (d) => {
 });
 
 // ---------- capture actions ----------
-$('#recBtn').onclick = () => (REC === 'idle' ? api.recStart() : api.recStop());
+// In Screenshots mode the big button takes a screenshot: Reelix steps aside for 1.5 s, captures, and comes back 1.5 s later.
+let SHOOTING = false;
+const capMode = () => (S.general.captureMode === 'image' && REC === 'idle' ? 'image' : 'video');
+async function shotFromApp() {
+  if (SHOOTING) return; SHOOTING = true; paintRecLabel();
+  try { await api.shotFromApp(); } finally { SHOOTING = false; paintRecLabel(); }
+}
+function paintRecLabel() {
+  const img = capMode() === 'image';
+  $('section[data-page="home"]').classList.toggle('shot-btn', img);
+  if (img) $('#recLabel').textContent = SHOOTING ? 'Capturing…' : 'Capture screenshot';
+  else $('#recLabel').textContent = REC === 'idle' ? 'Start recording' : REC === 'finishing' ? 'Saving…' : 'Stop recording';
+}
+document.addEventListener('reelix-capmode', paintRecLabel);
+$('#recBtn').onclick = () => (capMode() === 'image' ? shotFromApp() : REC === 'idle' ? api.recStart() : api.recStop());
 $('#pauseBtn').onclick = () => api.recPause();
 $('#btnRegionRec').onclick = () => api.recStart(true);
-$('#btnShot').onclick = () => api.screenshot();
+$('#btnShot').onclick = () => shotFromApp();
 $('#btnRegionShot').onclick = () => api.screenshot(true);
 $('#saveReplayBtn').onclick = () => api.replaySave();
 $$('#brPresets button').forEach((b) => (b.onclick = () => { S.video.bitrate = +b.dataset.br; $('#brSlider').value = S.video.bitrate; paintSlider($('#brSlider')); save(); }));
@@ -420,7 +434,7 @@ api.on('rec-state', (d) => {
   if (d.state === 'recording') REC_WAS = true;
   REC = d.state;
   document.body.classList.toggle('recording', d.state === 'recording' || d.state === 'paused');
-  $('#recLabel').textContent = d.state === 'idle' ? 'Start recording' : d.state === 'finishing' ? 'Saving…' : 'Stop recording';
+  paintRecLabel();
   $('#pauseBtn').hidden = d.state === 'idle' || d.state === 'finishing';
   $('#tbStatus').textContent = d.state === 'recording' ? `● REC  ${d.info ? d.info.size + ' · ' + d.info.encoder : ''}` : d.state === 'finishing' ? 'Finalizing video…' : '';
   if (d.state === 'recording') { ReelixFx.record(); if (S.general.recordSound >= 0) ReelixSounds.playRecord(S.general.recordSound, true, S.general.soundVolume); if (d.audio) startAudio(d.gen, d); }
