@@ -1207,5 +1207,9 @@
 "Never record any overlay": "Nie ein Overlay aufnehmen",
 "Record all overlays": "Alle Overlays aufnehmen",
 "Overlays in recordings": "Overlays in Aufnahmen",
-"Overlays are Reelix’s own on-screen items: the recording bar, drawings and drawing bar, clicks and keys, performance numbers, ON AIR sign, live monitor, countdown and pinned captures. The same setting shows on the Capture, Video, Screenshots and Settings pages.": "Overlays sind die eigenen Bildschirmelemente von Reelix: Aufnahmeleiste, Zeichnungen und Zeichenleiste, Klicks und Tasten, Leistungswerte, ON-AIR-Schild, Live-Monitor, Countdown und angeheftete Aufnahmen. Dieselbe Einstellung steht auf den Seiten Aufnehmen, Video, Screenshots und Einstellungen."
+"Overlays are Reelix’s own on-screen items: the recording bar, drawings and drawing bar, clicks and keys, performance numbers, ON AIR sign, live monitor, countdown and pinned captures. The same setting shows on the Capture, Video, Screenshots and Settings pages.": "Overlays sind die eigenen Bildschirmelemente von Reelix: Aufnahmeleiste, Zeichnungen und Zeichenleiste, Klicks und Tasten, Leistungswerte, ON-AIR-Schild, Live-Monitor, Countdown und angeheftete Aufnahmen. Dieselbe Einstellung steht auf den Seiten Aufnehmen, Video, Screenshots und Einstellungen.",
+"Overlays are Reelix’s own on-screen items: the recording bar, drawings and drawing bar, clicks and keys, performance numbers, ON AIR sign, live monitor, countdown and pinned captures. The same setting also shows on the Capture page, under both Video and Screenshots.": "Overlays sind die eigenen Bildschirmelemente von Reelix: Aufnahmeleiste, Zeichnungen und Zeichenleiste, Klicks und Tasten, Leistungswerte, ON-AIR-Schild, Live-Monitor, Countdown und angeheftete Aufnahmen. Dieselbe Einstellung steht auch auf der Seite Aufnehmen, unter Video und unter Screenshots.",
+"Recording settings": "Aufnahme-Einstellungen",
+"Change anything below": "Unten kannst du alles ändern",
+"Instant replay is off - turn it on under Capture → Video.": "Sofortwiederholung ist aus - schalte sie unter Aufnehmen → Video ein."
 });

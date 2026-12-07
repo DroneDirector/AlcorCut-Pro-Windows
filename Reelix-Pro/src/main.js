@@ -87,7 +87,7 @@ function defaults() {
     gamepad: { enabled: false, record: [8, 0], pause: [8, 1], screenshot: [8, 3], region: [8, 2], replay: [8, 5], ocr: [], scrollShot: [], windowShot: [] },
     general: { hideOnCapture: true, minimizeOnRecord: true, hideFromCapture: true, captureSound: -1, recordSound: -1, soundVolume: 0.7, notifications: true,
       autoUpdate: true, startMinimized: false, startWithWindows: false, minimizeToTray: false, closeToTray: true,
-      themeMode: 'dark', look: 'deep-blue', windowMode: 'windowed', accent: '#1f5fd6', language: 'auto', overlayCapture: 'each' }
+      themeMode: 'dark', look: 'deep-blue', windowMode: 'windowed', accent: '#1f5fd6', language: 'auto', overlayCapture: 'each', captureMode: 'video' }
   };
 }
 function merge(a, b) { for (const k of Object.keys(b || {})) a[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) ? merge(a[k] || {}, b[k]) : b[k]; return a; }
@@ -463,7 +463,7 @@ async function startReplay() {
 }
 async function stopReplay() { if (!replay) return; const r = replay; replay = null; await r.stop(); send('replay-state', { on: false }); }
 async function saveReplay() {
-  if (!replay) { send('toast', { kind: 'info', text: 'Instant replay is off - turn it on in the Video page.' }); return; }
+  if (!replay) { send('toast', { kind: 'info', text: 'Instant replay is off - turn it on under Capture → Video.' }); return; }
   try { const f = await replay.save(); send('captured', { type: 'video', file: f }); notify('Replay saved', path.basename(f), f); }
   catch (e) { send('toast', { kind: 'error', text: e.message }); }
 }

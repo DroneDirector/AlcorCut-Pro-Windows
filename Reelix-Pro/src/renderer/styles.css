@@ -844,3 +844,11 @@ video:fullscreen{max-width:none!important;max-height:none!important;width:100vw!
 /* the on-air preview never blinks or fades while live */
 .pv-pane.live,.pv-pane.live canvas{animation:none!important;opacity:1!important}
 .ovc{min-width:min(100%,360px)}
+/* Capture page: Video / Screenshots switch */
+.cap-switch{display:flex;gap:6px;padding:5px;margin:0 0 16px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);width:100%;box-sizing:border-box}
+.cap-switch button{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;border:0;border-radius:12px;background:transparent;color:var(--tx2);font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:background .2s,color .2s}
+.cap-switch button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cap-switch button:hover{color:var(--tx)}
+.cap-switch button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 85%,#fff 15%),var(--accent));color:var(--on-accent,#fff);box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 40%,transparent)}
+section[data-page="home"].cm-video [data-cmode="image"],section[data-page="home"].cm-image [data-cmode="video"]{display:none!important}
+section[data-page="home"] .cap-grid{grid-template-columns:1fr}

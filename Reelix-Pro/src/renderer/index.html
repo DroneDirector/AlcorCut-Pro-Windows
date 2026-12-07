@@ -23,8 +23,6 @@
 <nav class="side">
   <div class="nav-ind" id="navInd"></div>
   <button class="nav active" data-page="home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" class="f"/></svg><span>Capture</span></button>
-  <button class="nav" data-page="video"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Video</span></button>
-  <button class="nav" data-page="image"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg><span>Screenshots</span></button>
   <button class="nav" data-page="live"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5" class="f"/><path d="M7.8 7.8a6 6 0 000 8.4M16.2 7.8a6 6 0 010 8.4M4.9 4.9a10 10 0 000 14.2M19.1 4.9a10 10 0 010 14.2"/></svg><span>Live</span></button>
   <button class="nav" data-page="watermark"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/></svg><span>Watermark</span></button>
   <button class="nav" data-page="storage"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span>Storage</span></button>
@@ -52,17 +50,18 @@
       </div>
     </div>
     <div class="perf-bar" id="perfBar" hidden></div>
+    <div class="cap-switch" id="capMode"><button data-v="video"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Video</button><button data-v="image"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg>Screenshots</button></div>
     <div class="grid2 cap-grid">
-    <div class="card">
+    <div class="card" data-cmode="video">
       <div class="card-h"><h3>Record</h3><span class="s">Video of your screen, a window or a region</span></div>
       <div class="qa-grid">
         <button class="qa" id="btnRegionRec"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="3"/></svg><span class="qa-t">Record region</span><span class="qa-s">Drag to choose an area</span></button>
-        <button class="qa" data-goto="video"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg><span class="qa-t">Recording setup</span><span class="qa-s">Source, quality and audio</span></button>
+        <button class="qa" data-goto="recSettings"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg><span class="qa-t">Recording setup</span><span class="qa-s">Source, quality and audio</span></button>
         <button class="qa" id="tlBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span class="qa-t">Start timelapse</span><span class="qa-s">Long sessions, small files</span></button>
         <button class="qa" data-act="draw"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span class="qa-t">Draw on screen</span><span class="qa-s">Annotate while recording</span></button>
       </div>
     </div>
-    <div class="card">
+    <div class="card" data-cmode="image">
       <div class="card-h"><h3>Screenshots</h3><span class="s">Still images, saved and copied instantly</span></div>
       <div class="qa-grid">
         <button class="qa" id="btnShot"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="qa-t">Screenshot <kbd id="hkShot">F8</kbd></span><span class="qa-s">Full screen</span></button>
@@ -82,12 +81,7 @@
         <button class="qa" data-act="ruler"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg><span class="qa-t">Ruler</span><span class="qa-s">Measure in pixels</span></button>
       </div>
     </div>
-    <div class="card">
-      <div class="card-h"><h3>Current setup</h3><button class="link" data-goto="video">Change →</button></div>
-      <div class="chips" id="chips"></div>
-      <div class="row gap mt"><label class="field ovc">Reelix overlays in recordings and screenshots<select data-bind="general.overlayCapture"><option value="each">Each overlay decides (default)</option><option value="hide">Never record any overlay</option><option value="show">Record all overlays</option></select></label></div>
-    </div>
-    <div class="grid3">
+    <div class="grid3" data-cmode="video">
       <div class="card stat"><div class="k">Output</div><div class="v" id="stRes">Native</div><div class="s" id="stRes2"></div></div>
       <div class="card stat"><div class="k">Bitrate</div><div class="v" id="stBr">60 Mbps</div><div class="s" id="stBr2"></div><canvas class="spark" id="spark"></canvas></div>
       <div class="card stat"><div class="k">Free space</div><div class="v" id="stDisk">–</div><div class="s" id="stDisk2"></div><div class="meter"><i id="diskBar"></i></div></div>
@@ -96,22 +90,22 @@
       <div class="card-h"><h3>Latest captures</h3><button class="link" data-goto="gallery">See all →</button></div>
       <div class="strip" id="strip"></div>
     </div>
-  </section>
-
-  <!-- VIDEO -->
-  <section class="page" data-page="video">
-    <h2>Video recording</h2>
-    <div class="card">
+    <h4 data-cmode="video" class="sec-h" id="recSettings">Recording settings</h4>
+    <div data-cmode="video" class="card">
+      <div class="card-h"><h3>Current setup</h3><span class="s">Change anything below</span></div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div data-cmode="video" class="card">
       <div class="card-h"><h3>Recording presets</h3><span class="s">Save your setup (quality, audio, cameras, overlays) and switch in one click</span></div>
       <div class="row gap"><label class="field wide">Preset<select id="presetSel"></select></label>
         <button class="btn ghost small" id="presetSave">Save current as preset</button><button class="btn ghost small" id="presetUpd">Update</button><button class="btn ghost small danger" id="presetDel">Delete</button></div>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <h3>Source</h3>
       <div class="seg" id="targetSeg"><button data-v="display">Display</button><button data-v="all">All displays</button><button data-v="window">Window</button></div>
       <div class="row gap mt" id="windowRow"><label class="field wide">Window<select data-bind="video.windowTitle" id="windowSel"></select></label><button class="btn ghost" id="refreshWin">Refresh</button></div>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <h3>Resolution</h3>
       <div class="tiles" id="resTiles"></div>
       <div class="row gap mt">
@@ -120,7 +114,7 @@
         <label class="field">Frame rate<select data-bind="video.fps" data-num><option>24</option><option>25</option><option>30</option><option>48</option><option>50</option><option>60</option><option>90</option><option>120</option><option>144</option></select></label>
       </div>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <div class="card-h"><h3>Bitrate</h3><div class="big-val"><b id="brVal">60</b> Mbps</div></div>
       <input type="range" class="slider" min="1" max="400" step="1" data-bind="video.bitrate" data-num id="brSlider">
       <div class="presets" id="brPresets">
@@ -132,7 +126,7 @@
         <label class="field">Estimated size<input readonly id="sizeEst"></label>
       </div>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <h3>Encoder</h3>
       <div class="row gap">
         <label class="field">Codec<select data-bind="video.codec"><option value="h264">H.264 / AVC</option><option value="hevc">H.265 / HEVC</option><option value="av1">AV1</option></select></label>
@@ -143,7 +137,7 @@
       <div class="gpu-row" id="gpuRow"></div>
       <p class="hint" id="encHint"></p>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <h3>Capture & audio</h3>
       <div class="row gap">
         <label class="field">Capture engine<select data-bind="video.engine"><option value="ddagrab">Desktop Duplication (fast, GPU)</option><option value="gdigrab">GDI (max compatibility)</option></select></label>
@@ -159,7 +153,7 @@
       </div>
       <div class="row gap mt"><label class="field">Auto-stop after<select data-bind="video.maxMinutes" data-num><option value="0">Never</option><option value="1">1 min</option><option value="5">5 min</option><option value="10">10 min</option><option value="30">30 min</option><option value="60">1 hour</option><option value="120">2 hours</option></select></label></div>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <div class="card-h"><h3>Webcam overlay</h3><label class="tg"><input type="checkbox" data-bind="webcam.enabled"><i></i>Enabled</label></div>
       <div class="row gap">
         <label class="field wide">Camera<select data-bind="webcam.device" id="camSel"></select></label>
@@ -171,29 +165,29 @@
       <div class="card-h mt"><span class="lbl">More cameras (optional)</span><button class="link" id="addCam">+ Add camera</button></div>
       <div id="extraCams" class="extra-list"></div>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <div class="card-h"><h3>Sound from apps</h3><span class="s">Needs "System audio" on · Windows 10 (2004) or newer</span></div>
       <div class="row gap"><label class="field">Record<select data-bind="video.appAudio.mode" id="appMode"><option value="all">All sounds</option><option value="only">Only one app</option><option value="except">Everything except one app</option></select></label>
         <label class="field wide">App<select data-bind="video.appAudio.app" id="appSel"></select></label><button class="btn ghost small" id="appRefresh">Refresh list</button></div>
       <p class="hint">Example: record only the game, or everything except Discord or your music player. Start the app first so it appears in the list.</p>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <div class="card-h"><h3>HDR</h3><label class="tg"><input type="checkbox" data-bind="video.hdr"><i></i>Record in HDR (10-bit)</label></div>
       <p class="hint">For HDR monitors with Windows HDR switched on. Records 10-bit HEVC or AV1 with HDR colours, so games and videos don't look washed out. Uses the Desktop Duplication engine; H.264 is switched to HEVC automatically.</p>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <div class="card-h"><h3>While recording</h3></div>
       <p class="hint">Markers: press <b id="hkMarkerTip"></b> (or the bookmark button on the HUD) to mark a moment. Markers become chapters in the video and show in the editor.<br>
       Draw on screen: press <b id="hkDrawTip"></b> to draw arrows, boxes and highlights live. Esc stops drawing. The toolbar never shows in the recording.</p>
       <div class="row gap"><button class="btn ghost small" id="drawBtn">Draw on screen now</button></div>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <div class="card-h"><h3>Microphones</h3><span class="s">Turn on "Microphone" above to record them</span></div>
       <div class="row gap"><label class="field wide">Main microphone<select data-bind="video.micDevice" id="micSel"></select></label></div>
       <div class="card-h mt"><span class="lbl">More microphones (optional, mixed together)</span><button class="link" id="addMic">+ Add microphone</button></div>
       <div id="extraMics" class="extra-list"></div>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <div class="card-h"><h3>Performance overlay</h3><div class="seg" id="perfSeg"><button data-v="off">Off</button><button data-v="on">On</button></div></div>
       <div id="perfOpts">
       <div class="row gap">
@@ -222,7 +216,7 @@
       <p class="hint">Shown during video recording only. On the recording bar it is never recorded. In a corner of the screen you choose whether it appears in the video; numbers turn orange or red when the PC is close to its limit.</p>
       </div>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <h3>Audio tracks</h3>
       <div class="toggles">
         <label class="tg"><input type="checkbox" data-bind="video.separateTracks"><i></i>Save system sound and microphone as separate tracks</label>
@@ -234,7 +228,7 @@
       <div class="row gap"><label class="field">Pauses longer than<select data-bind="video.silenceMin" data-num><option value="0.8">0.8 s</option><option value="1.2">1.2 s</option><option value="2">2 s</option><option value="3">3 s</option></select></label></div>
       <p class="hint">With separate tracks the video gets 3 audio tracks: both mixed, system only, microphone only. Video editors let you adjust each one.</p>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <h3>Tutorial helpers</h3>
       <div class="toggles">
         <label class="tg"><input type="checkbox" data-bind="video.showClicks"><i></i>Show mouse clicks</label>
@@ -250,7 +244,7 @@
       <p class="hint">Clicks, keys and the spotlight are drawn on screen, so they appear in the video. Auto-zoom is added after you stop recording.</p>
       <div class="row gap"><label class="field ovc">Reelix overlays in recordings and screenshots<select data-bind="general.overlayCapture"><option value="each">Each overlay decides (default)</option><option value="hide">Never record any overlay</option><option value="show">Record all overlays</option></select></label></div>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <h3>Smart recording</h3>
       <div class="toggles"><label class="tg"><input type="checkbox" data-bind="video.idlePause"><i></i>Pause while nothing on screen changes (video without sound)</label></div>
       <div class="row gap mt">
@@ -258,29 +252,24 @@
         <label class="field">…or every<select data-bind="video.splitGB" data-num><option value="0">Off</option><option value="1">1 GB</option><option value="2">2 GB</option><option value="4">4 GB</option><option value="10">10 GB</option></select></label>
       </div>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <div class="card-h"><h3>Privacy blur</h3><button class="btn ghost small" id="addBlur">Add blur area</button></div>
       <div class="blur-list" id="blurList"></div>
       <p class="hint">Draw areas (a chat, an email, a password box) that are always blurred in your recordings.</p>
     </div>
-    <div class="card">
+    <div data-cmode="video" class="card">
       <div class="card-h"><h3>Scheduled recordings</h3><button class="btn ghost small" id="addSched">Add schedule</button></div>
       <div class="sched-list" id="schedList"></div>
       <p class="hint">Reelix Pro starts and stops recording by itself at these times (it has to be running, for example in the tray).</p>
     </div>
-    <div class="card replay-card">
+    <div data-cmode="video" class="card replay-card">
       <div class="card-h"><h3>Instant replay <span class="live" id="replayLive" hidden>● BUFFERING</span></h3><label class="tg"><input type="checkbox" data-bind="replay.enabled"><i></i>Enabled</label></div>
       <p class="hint">Keeps the last moments in a rolling buffer — press <kbd id="hkReplay">Alt+F10</kbd> to save them after something cool happens. Video only.</p>
       <div class="row gap"><label class="field">Length<select data-bind="replay.seconds" data-num><option value="15">15 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option></select></label>
         <button class="btn" id="saveReplayBtn">Save replay now</button></div>
     </div>
-  </section>
-
-  <!-- IMAGE -->
-  <section class="page" data-page="image">
-    <h2>Screenshots</h2>
-    <h4 class="sec-h">Format &amp; behaviour</h4>
-    <div class="card">
+    <h4 data-cmode="image" class="sec-h">Format &amp; behaviour</h4>
+    <div data-cmode="image" class="card">
       <h3>File format</h3>
       <div class="tiles fmt" id="fmtTiles"></div>
       <div class="mt" id="qualityBox">
@@ -288,7 +277,7 @@
         <input type="range" class="slider" min="1" max="100" data-bind="image.quality" data-num>
       </div>
     </div>
-    <div class="card">
+    <div data-cmode="image" class="card">
       <h3>Behaviour</h3>
       <div class="row gap">
         <label class="field">Delay<select data-bind="image.delay" data-num><option value="0">Instant</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option></select></label>
@@ -300,8 +289,8 @@
       </div>
       <div class="row gap"><label class="field ovc">Reelix overlays in recordings and screenshots<select data-bind="general.overlayCapture"><option value="each">Each overlay decides (default)</option><option value="hide">Never record any overlay</option><option value="show">Record all overlays</option></select></label></div>
     </div>
-    <h4 class="sec-h">Capture modes</h4>
-    <div class="card">
+    <h4 data-cmode="image" class="sec-h">Capture modes</h4>
+    <div data-cmode="image" class="card">
       <h3>Scrolling screenshots</h3>
       <div class="row gap">
         <label class="field">Scroll per step<select data-bind="scroll.clicks" data-num><option value="2">Small</option><option value="5">Medium</option><option value="9">Large</option></select></label>
@@ -309,7 +298,7 @@
         <label class="field">Longest<select data-bind="scroll.maxSteps" data-num><option value="20">20 steps</option><option value="40">40 steps</option><option value="80">80 steps</option></select></label>
       </div>
     </div>
-    <div class="card">
+    <div data-cmode="image" class="card">
       <h3>Timelapse</h3>
       <div class="row gap">
         <label class="field">Every<select data-bind="timelapse.interval" data-num><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="30">30 s</option><option value="60">1 min</option></select></label>
@@ -317,18 +306,18 @@
       </div>
       <div class="toggles"><label class="tg"><input type="checkbox" data-bind="timelapse.makeVideo"><i></i>Make a video when the timelapse stops</label></div>
     </div>
-    <div class="card">
+    <div data-cmode="image" class="card">
       <div class="card-h"><h3>Repeat screenshots</h3><button class="btn ghost small" id="repBtn">Start</button></div>
       <div class="row gap"><label class="field">Every<select data-bind="repeat.seconds" data-num><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="300">5 min</option></select></label>
         <label class="field">Stop after<select data-bind="repeat.count" data-num><option value="0">I stop it</option><option value="5">5 shots</option><option value="10">10 shots</option><option value="25">25 shots</option><option value="50">50 shots</option><option value="100">100 shots</option></select></label></div>
       <p class="hint">Takes a normal screenshot again and again. Set a hotkey for it under Settings → Hotkeys. For a delay before a single screenshot, use "Delay" above.</p>
     </div>
-    <div class="card">
+    <div data-cmode="image" class="card">
       <div class="card-h"><h3>Step-by-step guide</h3><button class="btn ghost small" id="guideBtn">Start guide</button></div>
       <p class="hint">Every click you make becomes a numbered step with a screenshot. Press <b id="hkGuideTip"></b> or click "Finish guide" to stop, then add your own text to each step and export it as a PDF or web page.</p>
     </div>
-    <h4 class="sec-h">Privacy &amp; finishing</h4>
-    <div class="card">
+    <h4 data-cmode="image" class="sec-h">Privacy &amp; finishing</h4>
+    <div data-cmode="image" class="card">
       <div class="card-h"><h3>Hide private info</h3><label class="tg"><input type="checkbox" data-bind="redact.auto"><i></i>Automatically on every screenshot</label></div>
       <div class="toggles">
         <label class="tg"><input type="checkbox" data-bind="redact.emails"><i></i>E-mail addresses</label><label class="tg"><input type="checkbox" data-bind="redact.phones"><i></i>Phone numbers</label>
@@ -337,7 +326,7 @@
       <div class="row gap"><label class="field">Hide with<select data-bind="redact.style"><option value="blur">Blur</option><option value="pixel">Pixelate</option><option value="box">Solid box</option></select></label></div>
       <p class="hint">Reads the text in the screenshot on your PC (nothing is uploaded) and hides what it finds. Also available as "Hide private info" when you open a screenshot. Always check the result before sharing.</p>
     </div>
-    <div class="card">
+    <div data-cmode="image" class="card">
       <div class="card-h"><h3>Beautify</h3><label class="tg"><input type="checkbox" data-bind="image.beautify"><i></i>Automatically on every screenshot</label></div>
       <div class="bg-presets" id="bgPresets"></div>
       <div class="row gap"><label class="field">Padding<input type="range" class="slider" min="16" max="160" data-bind="beautify.padding" data-num></label>
@@ -345,12 +334,11 @@
       <div class="toggles"><label class="tg"><input type="checkbox" data-bind="beautify.shadow"><i></i>Shadow</label></div>
       <p class="hint">Puts the screenshot on a background with rounded corners and a shadow, ready for social media and presentations. Also available as "Beautify" when you open a screenshot.</p>
     </div>
-    <div class="card">
+    <div data-cmode="image" class="card">
       <h3>Search</h3>
       <div class="toggles"><label class="tg"><input type="checkbox" data-bind="history.ocr"><i></i>Read the text in screenshots so the Gallery can find them by the words in them</label></div>
     </div>
   </section>
-
   <!-- LIVE -->
   <section class="page" data-page="live">
     <div class="live-top">
@@ -564,7 +552,7 @@
     <div class="card">
       <h3>Overlays in recordings</h3>
       <div class="row gap"><label class="field ovc">Reelix overlays in recordings and screenshots<select data-bind="general.overlayCapture"><option value="each">Each overlay decides (default)</option><option value="hide">Never record any overlay</option><option value="show">Record all overlays</option></select></label></div>
-      <p class="hint">Overlays are Reelix’s own on-screen items: the recording bar, drawings and drawing bar, clicks and keys, performance numbers, ON AIR sign, live monitor, countdown and pinned captures. The same setting shows on the Capture, Video, Screenshots and Settings pages.</p>
+      <p class="hint">Overlays are Reelix’s own on-screen items: the recording bar, drawings and drawing bar, clicks and keys, performance numbers, ON AIR sign, live monitor, countdown and pinned captures. The same setting also shows on the Capture page, under both Video and Screenshots.</p>
     </div>
     <div class="card">
       <h3>Language</h3>

@@ -78,13 +78,27 @@ function applyTheme(mode) {
 }
 
 // ---------- navigation ----------
+// Video and Screenshots live on the Capture page now; old links to them switch the Capture mode instead.
+function setCapMode(m) {
+  m = m === 'image' ? 'image' : 'video';
+  S.general.captureMode = m;
+  const home = $('section[data-page="home"]'); home.classList.toggle('cm-video', m === 'video'); home.classList.toggle('cm-image', m === 'image');
+  $$('#capMode button').forEach((b) => b.classList.toggle('on', b.dataset.v === m));
+  document.dispatchEvent(new CustomEvent('reelix-capmode', { detail: m }));
+  if (m === 'video') { loadWindows(); loadCams(); }
+}
 function go(page) {
+  let scrollTo = null;
+  if (page === 'video' || page === 'recSettings') { setCapMode('video'); save(); scrollTo = page === 'recSettings' ? '#recSettings' : null; page = 'home'; }
+  else if (page === 'image') { setCapMode('image'); save(); page = 'home'; }
   $$('.nav').forEach((n) => n.classList.toggle('active', n.dataset.page === page));
   $$('.page').forEach((p) => p.classList.toggle('active', p.dataset.page === page));
   const a = $(`.nav[data-page="${page}"]`); $('#navInd').style.transform = `translateY(${a.offsetTop - 14}px)`;
   if (page === 'gallery' || page === 'home') loadRecent();
   if (page === 'storage' || page === 'home') loadDisk();
-  if (page === 'video') { loadWindows(); loadCams(); }
+  if (page === 'home' && (S.general.captureMode || 'video') === 'video') { loadWindows(); loadCams(); }
+  if (page === 'home') document.dispatchEvent(new CustomEvent('reelix-capmode', { detail: S.general.captureMode || 'video' }));
+  if (scrollTo) setTimeout(() => { const t = $(scrollTo); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
 }
 $$('.nav').forEach((n) => n.addEventListener('click', () => go(n.dataset.page)));
 $$('.nav').forEach((n) => { n.title = n.querySelector('span').textContent; }); // names on hover when the sidebar is compact
@@ -1070,7 +1084,7 @@ function buildAll() {
   INIT = await api.init(); S = INIT.settings; ENC = INIT.encoders || {};
   applyTheme(await api.theme());
   $('#ver').textContent = 'v' + INIT.version; $('#curVer').textContent = INIT.version; $('#curVer2').textContent = 'v' + INIT.version;
-  bindAll(); buildAll(); go('home'); showLicense(INIT.license);
+  bindAll(); buildAll(); setCapMode(S.general.captureMode || 'video'); go('home'); showLicense(INIT.license);
   $('#accelSel').addEventListener('change', buildEncoders);
   $$('[data-bind="video.codec"],[data-bind="video.display"]').forEach((el) => el.addEventListener('change', () => { buildEncoders(); buildResTiles(); }));
   $$('[data-bind="image.format"]').forEach(() => buildFmtTiles());
@@ -1103,3 +1117,7 @@ function buildAll() {
 
 // the overlay-capture choice appears on four pages: keep every copy in step
 $$('[data-bind="general.overlayCapture"]').forEach((el) => el.addEventListener('change', () => { $$('[data-bind="general.overlayCapture"]').forEach((o) => { if (o !== el) o.value = el.value; }); }));
+
+// Capture page: Video / Screenshots switch
+$$('#capMode button').forEach((b) => (b.onclick = () => { setCapMode(b.dataset.v); save(); }));
+window.__reelixGo = (p) => go(p);

@@ -80,7 +80,7 @@
   }
   $('#appRefresh').onclick = () => paintApps(true);
   $('#appMode').addEventListener('change', () => paintApps());
-  document.querySelector('.nav[data-page="video"]').addEventListener('click', () => { paintApps(); paintPresets(); paintTips(); });
+  document.addEventListener('reelix-capmode', (e) => { if (e.detail === 'video') { paintApps(); paintPresets(); paintTips(); } });
 
   // ---------- draw, markers, guide, repeat ----------
   const pretty = (k) => window.__reelixPretty(k) || T('no hotkey set');
@@ -96,7 +96,7 @@
     $('#guideBtn').textContent = g.on ? `${T('Finish guide')} (${g.count})` : T('Start guide'); $('#guideBtn').classList.toggle('glow', g.on); { const q = $('[data-act="guide"]'); if (q) { q.classList.toggle('glow', g.on); q.querySelector('.qa-t').textContent = g.on ? `${T('Finish guide')} (${g.count})` : T('Step guide'); } }
     if (!g.on && g.steps) { if (!g.steps.length) toast(T('No steps were captured.'), 'info'); else openGuide(g.steps); }
   });
-  document.querySelector('.nav[data-page="image"]').addEventListener('click', () => { paintTips(); paintBg(); });
+  document.addEventListener('reelix-capmode', (e) => { if (e.detail === 'image') { paintTips(); paintBg(); } });
 
   // ---------- step guide editor + export ----------
   let GD = [];
