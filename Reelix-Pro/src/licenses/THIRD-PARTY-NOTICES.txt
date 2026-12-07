@@ -39,3 +39,12 @@ Used to read QR codes from the screen.
 
 PresentMon 2.6.0 - Copyright (C) 2017-2024 Intel Corporation. MIT License (full text in PresentMon-LICENSE.txt).
 Used to measure the frame rate of games (Game FPS in the Booster, the stats overlay and the in-game overlay).
+
+MediaPipe Face Detection (@mediapipe/face_detection 0.4.1646425229)
+Copyright Google LLC. Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+Used on-device to blur faces and to keep your face framed in the Live camera.
+
+Transformers.js 4.3.2 (@huggingface/transformers) - Copyright Hugging Face. Licensed under the Apache License, Version 2.0.
+ONNX Runtime Web - Copyright Microsoft Corporation. MIT License.
+M2M100 418M translation model (facebook/m2m100_418M, ONNX version Xenova/m2m100_418M) - Copyright Meta Platforms. MIT License.
+Used to translate subtitles on your own PC. The model is downloaded the first time you translate.

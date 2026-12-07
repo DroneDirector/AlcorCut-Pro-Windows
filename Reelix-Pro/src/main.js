@@ -1136,6 +1136,11 @@ function ipc() {
   ipcMain.handle('sensors-need', (_e, tag, on) => { sensors.need('ui-' + String(tag), !!on); return sensors.get(); });
   ipcMain.handle('power-state', () => ({ battery: onBattery() }));
   ipcMain.handle('backup-now', () => runBackup(true));
+  ipcMain.handle('blur-faces', async (_e, file, segs) => {
+    const id = 'bf' + Date.now(), lbl = 'Blurring faces';
+    try { const out = await engine.blurBoxes(file, segs, (p) => send('task-progress', { id, label: lbl, p })); send('task-progress', { id, label: lbl, p: 1, done: true }); captured('video', out, null); return { out }; }
+    catch (e) { send('task-progress', { id, label: lbl, p: 1, done: true }); return { error: e.message }; }
+  });
   ipcMain.handle('loudnorm', async (_e, file, target) => {
     const id = 'ln' + Date.now(), lbl = 'Levelling the volume';
     try { const out = await engine.loudnorm(file, target, (p) => send('task-progress', { id, label: lbl, p })); send('task-progress', { id, label: lbl, p: 1, done: true }); captured('video', out, null); return { out }; }
@@ -1352,7 +1357,9 @@ app.whenReady().then(async () => {
   protocol.handle('reelix-asset', (req) => {
     const u = new URL(req.url), f = path.normalize(path.join(VENDOR, u.hostname, decodeURIComponent(u.pathname)));
     if (!f.startsWith(VENDOR + path.sep) || !fs.existsSync(f)) return new Response('', { status: 404 });
-    return net.fetch(require('url').pathToFileURL(f).toString());
+    // correct types and CORS so module scripts (translation engine) and WebAssembly load from here
+    const TYPES = { '.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.data': 'application/octet-stream', '.tflite': 'application/octet-stream', '.binarypb': 'application/octet-stream' };
+    return net.fetch(require('url').pathToFileURL(f).toString()).then((r) => new Response(r.body, { status: r.status, headers: { 'Content-Type': TYPES[path.extname(f).toLowerCase()] || r.headers.get('content-type') || 'application/octet-stream', 'Access-Control-Allow-Origin': '*' } }));
   });
   license = new License(app.getPath('userData'));
   unsealSettings(); saveSettings();

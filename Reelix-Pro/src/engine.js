@@ -877,4 +877,24 @@ async function loudnorm(file, target, onProgress) {
   if (r.code !== 0) throw new Error('Levelling failed: ' + r.err.slice(-300));
   return out;
 }
-module.exports = { loudnorm, LOUDNESS, setCursorLookup, musicMix, audioFinish, silenceCut, probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };
+// ---------- blur faces in a video: time ranges with boxes (0-1) found on the PC by renderer/faces.js ----------
+async function blurBoxes(file, segs, onProgress) {
+  const info = await probe(file); if (!info.w) throw new Error('This video could not be read.');
+  let list = (segs || []).filter((b) => b.b > b.a && b.w > 0 && b.h > 0).slice(0, 400);
+  if (!list.length) throw new Error('No faces were found in this video.');
+  const W = info.w, H = info.h, rad = Math.max(8, Math.round(Math.min(W, H) / 28));
+  const parts = [`[0:v]split=2[base][bt]`, `[bt]boxblur=luma_radius=${rad}:luma_power=3:chroma_radius=${Math.max(4, Math.round(rad / 2))}:chroma_power=2[bl]`, `[bl]split=${list.length}${list.map((_, i) => `[s${i}]`).join('')}`];
+  let cur = 'base';
+  list.forEach((b, i) => {
+    const w = even(Math.max(4, Math.round(b.w * W))), h = even(Math.max(4, Math.round(b.h * H))), x = Math.max(0, Math.min(W - w, Math.round(b.x * W))), y = Math.max(0, Math.min(H - h, Math.round(b.y * H)));
+    parts.push(`[s${i}]crop=${w}:${h}:${x}:${y}[c${i}]`, `[${cur}][c${i}]overlay=${x}:${y}:enable='between(t,${b.a.toFixed(2)},${b.b.toFixed(2)})'[v${i}]`);
+    cur = `v${i}`;
+  });
+  const script = path.join(os.tmpdir(), `reelix_faces_${Date.now()}.txt`); fs.writeFileSync(script, parts.join(';\n'));
+  const out = uniquePath(path.dirname(file), path.basename(file, path.extname(file)) + '_faces_blurred', 'mp4');
+  const r = await runProgress(['-hide_banner', '-loglevel', 'error', '-stats', '-y', '-i', file, '-filter_complex_script', script, '-map', `[${cur}]`, '-map', '0:a?', ...exportEncoder(0), '-c:a', 'copy', '-movflags', '+faststart', out], info.duration, onProgress);
+  fs.rm(script, { force: true }, () => {});
+  if (r.code !== 0) throw new Error('Blurring failed: ' + r.err.slice(-300));
+  return out;
+}
+module.exports = { blurBoxes, loudnorm, LOUDNESS, setCursorLookup, musicMix, audioFinish, silenceCut, probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };

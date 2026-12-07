@@ -146,7 +146,7 @@ contextBridge.exposeInMainWorld('reelix', {
   hotkeysSuspend: (on) => ipcRenderer.send('hotkeys-suspend', on),
   shareCert: invoke('share-cert'), shareTest: invoke('share-test'), shareSignin: invoke('share-signin'), shareAvailable: invoke('share-available'), shareLink: invoke('share-link'),
   vaultLock: invoke('vault-lock'), vaultView: invoke('vault-view'), vaultUnlock: invoke('vault-unlock'),
-  clipPick: (f) => ipcRenderer.send('clip-pick', f), clipClose: () => ipcRenderer.send('clip-close'), pdfGuide: invoke('pdf-guide'), macroActions: invoke('macro-actions'), macroRun: invoke('macro-run'), savePng: invoke('save-png'),
+  clipPick: (f) => ipcRenderer.send('clip-pick', f), clipClose: () => ipcRenderer.send('clip-close'), pdfGuide: invoke('pdf-guide'), macroActions: invoke('macro-actions'), macroRun: invoke('macro-run'), savePng: invoke('save-png'), blurFaces: invoke('blur-faces'),
   liveKeys: (list) => ipcRenderer.send('live-keys', list),
   padAction: (a) => ipcRenderer.send('pad-action', a),
   midiAction: (a) => ipcRenderer.send('midi-action', a),

@@ -760,6 +760,22 @@ function openViewer(f) {
     acts.push(['Remove pauses', async () => { const r = await api.silenceCut(f.file); if (r && r.error) return toast(r.error, 'error');
       toast(r && r.removed > 0 ? `Saved a tighter copy (${Math.round(r.removed)} s shorter)` : 'No long pauses found', 'ok'); }]);
   }
+  if (window.ReelixFaces && (f.type === 'image' || f.type === 'video')) acts.push(['Blur faces', async () => {
+    try {
+      if (f.type === 'image') {
+        toast('Looking for faces…', 'info');
+        const d = await window.ReelixFaces.blurImage(fileUrl(f.file)); if (!d) return toast('No faces were found in this picture', 'info');
+        const r = await api.savePng(d, f.name.replace(/\.[^.]+$/, '') + '_faces_blurred'); if (r && r.error) return toast(r.error, 'error');
+        toast('Saved a copy with blurred faces', 'ok'); loadRecent();
+      } else {
+        const id = 'fs' + Date.now(); toast('Looking for faces through the video… this takes a while for long videos', 'info', 6000);
+        const segs = await window.ReelixFaces.scanVideo(fileUrl(f.file), (p) => { const t = $('#tasks'); void t; });
+        if (!segs.length) return toast('No faces were found in this video', 'info');
+        const r = await api.blurFaces(f.file, segs); if (r && r.error) return toast(r.error, 'error', 9000);
+        toast('Saved a copy with blurred faces', 'ok'); loadRecent();
+      }
+    } catch (e) { toast('Face blurring failed: ' + e.message, 'error'); }
+  }]);
   if (f.type === 'video') acts.push(['Level the volume…', async () => {
     const t = await pickOne('Level the volume for', [['youtube', 'YouTube (-14 LUFS)'], ['tiktok', 'TikTok / Instagram (-14 LUFS)'], ['podcast', 'Podcast (-16 LUFS)'], ['broadcast', 'TV / broadcast (-23 LUFS)']]);
     if (!t) return; const r = await api.loudnorm(f.file, t); if (r && r.error) return toast(r.error, 'error', 9000); toast('Saved a copy with levelled volume', 'ok'); loadRecent(); }]);

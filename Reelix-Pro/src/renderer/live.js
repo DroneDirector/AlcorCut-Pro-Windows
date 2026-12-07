@@ -387,6 +387,8 @@
         ${rng('filters.chroma.sim', 'Similarity', 0.05, 1, 0.01, k.sim)}${rng('filters.chroma.smooth', 'Smoothness', 0.01, 0.5, 0.01, k.smooth)}${rng('filters.chroma.spill', 'Spill reduction', 0, 1, 0.01, k.spill)}
         <div class="row gap"><button class="btn ghost small" id="gsBg">Add a background behind it…</button></div>
         <p class="hint">Even light on the backdrop and no green clothing give the cleanest result. Raise Similarity if bits of green remain, lower it if parts of you disappear.</p></details>` : ''}
+      ${l.type === 'camera' ? `<div class="toggles"><label class="tg"><input type="checkbox" data-c="autoFrame" ${l.autoFrame ? 'checked' : ''}><i></i>Auto-frame my face (keeps you centred when you move)</label></div>
+        <label class="field">Framing<select data-c="frameZoom"><option value="1.2" ${l.frameZoom == 1.2 ? 'selected' : ''}>Wide</option><option value="1.6" ${!l.frameZoom || l.frameZoom == 1.6 ? 'selected' : ''}>Normal</option><option value="2.2" ${l.frameZoom == 2.2 ? 'selected' : ''}>Close</option></select></label>` : ''}
       ${l.type === 'camera' ? `<details class="gs" ${bgf.mode !== 'off' ? 'open' : ''}><summary class="sub-h">Background (no green screen)</summary>
         <div class="row gap"><label class="field">Background<select data-p="filters.bg.mode"><option value="off">Keep as is</option><option value="blur">Blur it</option><option value="remove">Remove it</option></select></label></div>
         ${rng('filters.bg.blur', 'Blur strength', 4, 40, 1, bgf.blur || 14)}
@@ -396,7 +398,7 @@
     const set = (p, v) => { const ks = p.split('.'); let o = l; ks.slice(0, -1).forEach((x) => (o = o[x])); o[ks.at(-1)] = v; ST.save(); if (p === 'name') renderLayers(); };
     $$('[data-k]', box).forEach((i) => (i.oninput = () => { l[i.dataset.k] = +i.value || 0; ST.save(); }));
     $$('[data-p]', box).forEach((i) => (i.oninput = () => { let v = i.type === 'range' || i.type === 'number' ? +i.value : i.value; if (i.dataset.p === 'src.bg' && !$('[data-c="src.bgOn"]', box).checked) return; set(i.dataset.p, v); }));
-    $$('[data-c]', box).forEach((i) => (i.onchange = () => { if (i.dataset.c === 'src.bgOn') set('src.bg', i.checked ? $('[data-p="src.bg"]', box).value : ''); else set(i.dataset.c, i.checked); }));
+    $$('[data-c]', box).forEach((i) => (i.onchange = () => { if (i.dataset.c === 'src.bgOn') set('src.bg', i.checked ? $('[data-p="src.bg"]', box).value : ''); else set(i.dataset.c, i.tagName === 'SELECT' ? +i.value : i.checked); }));
     $$('[data-fit]', box).forEach((b) => (b.onclick = () => { ST.fit(l.id, b.dataset.fit); renderProps(); }));
     const sb = $('#segBg', box); if (sb) sb.onclick = async () => { const p = await api.pickMedia('background'); if (!p) return; if (l.filters.bg.mode !== 'remove') set('filters.bg.mode', 'remove');
       const vid = /\.(mp4|webm|mov)$/i.test(p); const bg = ST.addLayerBelow(l.id, vid ? 'media' : 'image', { name: 'Background · ' + p.split(/[\\/]/).pop(), src: { path: p, loop: true, audio: false } }); setTimeout(() => ST.fit(bg.id, 'fill'), 600); renderLayers(); renderProps(); };

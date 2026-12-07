@@ -208,7 +208,8 @@ window.ReelixStudio = (function () {
       if (l.filters.chroma.on) { m.keyer = m.keyer || keyer(); src = m.keyer(src, sw, sh, l.filters.chroma); }
       else if (l.type === 'camera' && l.filters.bg && l.filters.bg.mode && l.filters.bg.mode !== 'off') { src = segment(m, src, sw, sh, l.filters.bg); if (!src) return; }
     }
-    const c = l.crop, cx = c.l * sw, cy = c.t * sh, cw = sw * (1 - c.l - c.r), ch = sh * (1 - c.t - c.b);
+    const c = l.crop; let cx = c.l * sw, cy = c.t * sh, cw = sw * (1 - c.l - c.r), ch = sh * (1 - c.t - c.b);
+    if (l.type === 'camera' && l.autoFrame && window.ReelixFaces) { const fr = autoFrame(media.get(l.id), l, sw, sh); if (fr) ({ cx, cy, cw, ch } = fr); }
     if (cw <= 1 || ch <= 1) return;
     x.save();
     x.globalAlpha = l.opacity * fk; x.globalCompositeOperation = l.blend;
@@ -226,6 +227,26 @@ window.ReelixStudio = (function () {
     x.filter = 'none';
     if (l.border.w > 0) { x.beginPath(); shapeAt(x, l, 0, 0); x.lineWidth = l.border.w * 2; x.strokeStyle = l.border.color; x.stroke(); }
     x.restore();
+  }
+  // auto-framing: finds your face a few times a second and glides the crop so you stay centred
+  function autoFrame(m, l, sw, sh) {
+    if (!m || !m.el) return null;
+    const now = performance.now(), asp = Math.max(0.2, l.w / Math.max(1, l.h));
+    if (!m.fdBusy && (!m.fdT || now - m.fdT > 300)) {
+      m.fdBusy = true; m.fdT = now;
+      window.ReelixFaces.detect(m.el).then((bx) => {
+        if (!bx.length) return;
+        const f = bx.sort((a, b) => b.w * b.h - a.w * a.h)[0];
+        const zoom = Math.max(1, Math.min(2.5, (l.frameZoom || 1.6)));
+        let ch = Math.min(sh, Math.max(f.h * sh * 2.6, sh / zoom)), cw = ch * asp; if (cw > sw) { cw = sw; ch = cw / asp; }
+        const fx = (f.x + f.w / 2) * sw, fy = (f.y + f.h / 2) * sh;
+        m.fdTarget = { cx: Math.max(0, Math.min(sw - cw, fx - cw / 2)), cy: Math.max(0, Math.min(sh - ch, fy - ch * 0.42)), cw, ch };
+      }).catch(() => {}).finally(() => { m.fdBusy = false; });
+    }
+    const t = m.fdTarget; if (!t) return null;
+    const f = m.fdFrame || (m.fdFrame = { ...t }), k = 0.08;
+    for (const key of ['cx', 'cy', 'cw', 'ch']) f[key] += (t[key] - f[key]) * k;
+    return f;
   }
   function shapeAt(x, l, ox, oy) {
     if (l.shape === 'circle') x.ellipse(ox + l.w / 2, oy + l.h / 2, l.w / 2, l.h / 2, 0, 0, Math.PI * 2);
