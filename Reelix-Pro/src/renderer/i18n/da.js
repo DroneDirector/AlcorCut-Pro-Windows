@@ -983,5 +983,8 @@
 "Thanks for watching": "Tak fordi du så med",
 "Drag to measure • click to copy the size •": "Træk for at måle • klik for at kopiere størrelsen •",
 "or right-click to close": "eller højreklik for at lukke",
-"✕ Close": "✕ Luk"
+"✕ Close": "✕ Luk",
+"Installing…": "Installerer…",
+"Installing the update…": "Installerer opdateringen…",
+"Reelix Pro closes now and the installer opens in a moment.": "Reelix Pro lukker nu, og installationsprogrammet åbner om et øjeblik."
 });

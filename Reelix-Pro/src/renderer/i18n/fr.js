@@ -983,5 +983,8 @@
 "Thanks for watching": "Merci d'avoir regardé",
 "Drag to measure • click to copy the size •": "Glissez pour mesurer • cliquez pour copier la taille •",
 "or right-click to close": "ou clic droit pour fermer",
-"✕ Close": "✕ Fermer"
+"✕ Close": "✕ Fermer",
+"Installing…": "Installation…",
+"Installing the update…": "Installation de la mise à jour…",
+"Reelix Pro closes now and the installer opens in a moment.": "Reelix Pro se ferme et le programme d'installation s'ouvre dans un instant."
 });

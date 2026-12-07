@@ -778,7 +778,23 @@ function ipc() {
   ipcMain.on('hud', (_e, a) => { if (a === 'stop') stopRecording(); else if (a === 'pause') pauseRecording(); else if (a === 'marker') addMarker(); });
   ipcMain.handle('update-check', () => autoUpdater.checkForUpdates().catch((e) => send('update', { state: 'error', message: String(e.message || e).split('\n')[0] })));
   ipcMain.handle('update-download', () => autoUpdater.downloadUpdate().catch(() => {}));
-  ipcMain.handle('update-install', () => { quitting = true; autoUpdater.quitAndInstall(false, true); });
+  // one click = install: close everything that could keep Reelix Pro alive, then hand over to the installer
+  let installing = false;
+  ipcMain.handle('update-install', async () => {
+    if (installing) return; installing = true; quitting = true;
+    send('update', { state: 'installing' });
+    try { if (recorder) await stopRecording(); } catch (_) {}
+    try { stream.stopNow && stream.stopNow(); } catch (_) {}
+    try { if (replay) replay.stop(); } catch (_) {}
+    try { features.stopOverlay(); features.stopHelper(); } catch (_) {}
+    try { globalShortcut.unregisterAll(); } catch (_) {}
+    try { if (tray) { tray.destroy(); tray = null; } } catch (_) {}
+    for (const w of BrowserWindow.getAllWindows()) if (w !== win && !w.isDestroyed()) { try { w.destroy(); } catch (_) {} }
+    setTimeout(() => {
+      try { autoUpdater.quitAndInstall(false, true); } catch (_) {}
+      setTimeout(() => app.exit(0), 4000);   // never leave the installer waiting for us
+    }, 300);
+  });
   ipcMain.handle('open-external', (_e, u) => { if (/^https:\/\//.test(u)) shell.openExternal(u); });
 }
 

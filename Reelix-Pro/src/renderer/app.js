@@ -773,7 +773,7 @@ $('#resetBtn').onclick = async () => { S = await api.resetSettings(); bindAll();
 // ---------- updates ----------
 $('#updCheck').onclick = () => api.updateCheck();
 $('#updDl').onclick = () => api.updateDownload();
-$('#updInstall').onclick = () => api.updateInstall();
+$('#updInstall').onclick = () => { const b = $('#updInstall'); b.disabled = true; b.textContent = 'Installing…'; api.updateInstall(); };
 api.on('update', (u) => {
   const orb = $('#updOrb'); orb.classList.toggle('spin', u.state === 'checking' || u.state === 'downloading');
   $('#updDl').hidden = u.state !== 'available'; $('#updInstall').hidden = u.state !== 'ready'; $('#updProg').hidden = u.state !== 'downloading';
@@ -790,7 +790,8 @@ api.on('update', (u) => {
     $('#updTitle').textContent = 'Downloading delta update…'; $('#updBar').style.width = u.percent.toFixed(1) + '%';
     $('#updStats').textContent = `${u.percent.toFixed(0)}% · ${fmtBytes(u.transferred)} of ${fmtBytes(u.total)} · ${fmtBytes(u.speed)}/s`;
   }
-  if (u.state === 'ready') { $('#updTitle').textContent = `Version ${u.version} is ready`; $('#updStats').textContent = 'Only changed blocks were downloaded. Restart to finish.'; }
+  if (u.state === 'installing') { $('#updTitle').textContent = 'Installing the update…'; $('#updStats').textContent = 'Reelix Pro closes now and the installer opens in a moment.'; }
+  if (u.state === 'ready') { $('#updInstall').disabled = false; $('#updTitle').textContent = `Version ${u.version} is ready`; $('#updStats').textContent = 'Only changed blocks were downloaded. Restart to finish.'; }
   if (u.state === 'error') { $('#updTitle').textContent = 'Update check failed'; $('#updStats').textContent = u.message; }
 });
 

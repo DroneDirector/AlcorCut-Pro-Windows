@@ -288,4 +288,4 @@ function init(ctx) {
   ipcMain.handle('stream-stop', () => { stop(); return true; });
   app.on('before-quit', stop);
 }
-module.exports = { init, PLATFORMS, isLive };
+module.exports = { init, PLATFORMS, isLive, stopNow: () => { try { stop(); } catch (_) {} } };
