@@ -10,6 +10,13 @@
      "de": "Einstellungsleiste: Beide Pfeile sind immer sichtbar und die Leiste hat einen festen Hintergrund.",
      "es": "Barra de ajustes: las dos flechas se ven siempre y la barra tiene fondo sólido.",
      "fr": "Barre des réglages : les deux flèches sont toujours visibles et la barre a un fond opaque."
+    },
+    {
+     "en": "Storage: the Videos, Screenshots and Cloud folder cards have their own icons.",
+     "da": "Lagring: kortene Videoer, Skærmbilleder og Skymappe har deres egne ikoner.",
+     "de": "Speicher: Die Karten Videos, Screenshots und Cloud-Ordner haben eigene Symbole.",
+     "es": "Almacenamiento: las tarjetas Vídeos, Capturas y Carpeta en la nube tienen sus propios iconos.",
+     "fr": "Stockage : les cartes Vidéos, Captures d'écran et Dossier cloud ont leurs propres icônes."
     }
    ]
   },
