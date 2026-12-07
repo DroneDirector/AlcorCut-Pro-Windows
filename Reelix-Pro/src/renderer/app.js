@@ -861,6 +861,9 @@ $$('[data-act]').forEach((b) => (b.onclick = () => {
   if (a === 'scrollShot') api.scrollCapture().then((r) => r && r.error && toast(r.error, 'error'));
   else if (a === 'ocr') api.ocrCapture();
   else if (a === 'windowShot') chooseWindowShot();
+  else if (a === 'draw') api.drawToggle();
+  else if (a === 'repeat') api.repeatToggle();
+  else if (a === 'guide') api.guideToggle();
   else api.tool(a);
 }));
 async function chooseWindowShot() {
@@ -886,7 +889,7 @@ api.on('window-shot', async (d) => {
   img.src = fileUrl(d.file);
 });
 // timelapse
-async function paintTimelapse(st) { st = st || (await api.timelapseStatus()); $('#tlBtn').textContent = st.on ? `Stop timelapse (${st.count || 0})` : 'Start timelapse'; $('#tlBtn').classList.toggle('glow', !!st.on); }
+async function paintTimelapse(st) { st = st || (await api.timelapseStatus()); $('#tlBtn .qa-t').textContent = st.on ? `Stop timelapse (${st.count || 0})` : 'Start timelapse'; $('#tlBtn').classList.toggle('glow', !!st.on); }
 $('#tlBtn').onclick = async () => paintTimelapse(await api.timelapseToggle());
 api.on('timelapse', paintTimelapse);
 // OCR

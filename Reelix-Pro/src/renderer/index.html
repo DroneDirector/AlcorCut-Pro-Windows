@@ -41,20 +41,6 @@
       <div class="hero-left">
         <h1>Capture <span class="grad">everything.</span></h1>
         <p class="sub">Up to 5.1K recording, custom bitrate, auto-watermarks. Press <kbd id="hkRec">F9</kbd> anywhere to start.</p>
-        <div class="chips" id="chips"></div>
-        <div class="row gap">
-          <button class="btn ghost" id="btnRegionRec"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>Record region</button>
-          <button class="btn ghost" id="btnShot"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Screenshot <kbd id="hkShot">F8</kbd></button>
-          <button class="btn ghost" id="btnRegionShot"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="2.5"/></svg>Region shot</button>
-        </div>
-        <div class="tools-row">
-          <button class="btn ghost small" data-act="scrollShot">Scrolling shot</button>
-          <button class="btn ghost small" data-act="ocr">Copy text</button>
-          <button class="btn ghost small" data-act="windowShot">Window shot</button>
-          <button class="btn ghost small" data-act="picker">Colour picker</button>
-          <button class="btn ghost small" data-act="ruler">Ruler</button>
-          <button class="btn ghost small" id="tlBtn">Start timelapse</button>
-        </div>
       </div>
       <div class="rec-wrap">
         <div class="rec-orbit"></div><div class="rec-orbit o2"></div>
@@ -66,6 +52,40 @@
       </div>
     </div>
     <div class="perf-bar" id="perfBar" hidden></div>
+    <div class="grid2 cap-grid">
+    <div class="card">
+      <div class="card-h"><h3>Record</h3><span class="s">Video of your screen, a window or a region</span></div>
+      <div class="qa-grid">
+        <button class="qa" id="btnRegionRec"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="3"/></svg><span class="qa-t">Record region</span><span class="qa-s">Drag to choose an area</span></button>
+        <button class="qa" data-goto="video"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg><span class="qa-t">Recording setup</span><span class="qa-s">Source, quality and audio</span></button>
+        <button class="qa" id="tlBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span class="qa-t">Start timelapse</span><span class="qa-s">Long sessions, small files</span></button>
+        <button class="qa" data-act="draw"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span class="qa-t">Draw on screen</span><span class="qa-s">Annotate while recording</span></button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Screenshots</h3><span class="s">Still images, saved and copied instantly</span></div>
+      <div class="qa-grid">
+        <button class="qa" id="btnShot"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="qa-t">Screenshot <kbd id="hkShot">F8</kbd></span><span class="qa-s">Full screen</span></button>
+        <button class="qa" id="btnRegionShot"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="2.5"/></svg><span class="qa-t">Region shot</span><span class="qa-s">Drag to choose an area</span></button>
+        <button class="qa" data-act="windowShot"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg><span class="qa-t">Window shot</span><span class="qa-s">Pick any open window</span></button>
+        <button class="qa" data-act="scrollShot"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 8v8M9 13l3 3 3-3"/></svg><span class="qa-t">Scrolling shot</span><span class="qa-s">Whole pages and long lists</span></button>
+        <button class="qa" data-act="repeat"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0114-5M20 12a8 8 0 01-14 5M18 3v4h-4M6 21v-4h4"/></svg><span class="qa-t">Repeat screenshots</span><span class="qa-s">Capture on an interval</span></button>
+        <button class="qa" data-act="guide"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg><span class="qa-t">Step guide</span><span class="qa-s">Turn clicks into a guide</span></button>
+      </div>
+    </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Tools</h3><span class="s">Handy on-screen utilities</span></div>
+      <div class="qa-grid wide">
+        <button class="qa" data-act="ocr"><svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 9h8M12 9v7"/></svg><span class="qa-t">Copy text</span><span class="qa-s">Read text from the screen</span></button>
+        <button class="qa" data-act="picker"><svg viewBox="0 0 24 24"><path d="M14 4l6 6-9 9H5v-6z"/><path d="M12 6l6 6"/></svg><span class="qa-t">Colour picker</span><span class="qa-s">Copy any colour code</span></button>
+        <button class="qa" data-act="ruler"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg><span class="qa-t">Ruler</span><span class="qa-s">Measure in pixels</span></button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Current setup</h3><button class="link" data-goto="video">Change →</button></div>
+      <div class="chips" id="chips"></div>
+    </div>
     <div class="grid3">
       <div class="card stat"><div class="k">Output</div><div class="v" id="stRes">Native</div><div class="s" id="stRes2"></div></div>
       <div class="card stat"><div class="k">Bitrate</div><div class="v" id="stBr">60 Mbps</div><div class="s" id="stBr2"></div><canvas class="spark" id="spark"></canvas></div>
@@ -243,6 +263,7 @@
   <!-- IMAGE -->
   <section class="page" data-page="image">
     <h2>Screenshots</h2>
+    <h4 class="sec-h">Format &amp; behaviour</h4>
     <div class="card">
       <h3>File format</h3>
       <div class="tiles fmt" id="fmtTiles"></div>
@@ -261,6 +282,7 @@
         <label class="tg"><input type="checkbox" data-bind="image.cursor"><i></i>Include cursor</label>
       </div>
     </div>
+    <h4 class="sec-h">Capture modes</h4>
     <div class="card">
       <h3>Scrolling screenshots</h3>
       <div class="row gap">
@@ -287,6 +309,7 @@
       <div class="card-h"><h3>Step-by-step guide</h3><button class="btn ghost small" id="guideBtn">Start guide</button></div>
       <p class="hint">Every click you make becomes a numbered step with a screenshot. Press <b id="hkGuideTip"></b> or click "Finish guide" to stop, then add your own text to each step and export it as a PDF or web page.</p>
     </div>
+    <h4 class="sec-h">Privacy &amp; finishing</h4>
     <div class="card">
       <div class="card-h"><h3>Hide private info</h3><label class="tg"><input type="checkbox" data-bind="redact.auto"><i></i>Automatically on every screenshot</label></div>
       <div class="toggles">
@@ -478,6 +501,7 @@
   <!-- GENERAL -->
   <section class="page" data-page="general">
     <h2>Settings</h2>
+    <h4 class="sec-h">General</h4>
     <div class="card">
       <h3>Language</h3>
       <div class="row gap"><label class="field wide">App language<select data-bind="general.language" id="langSel" data-noi18n>
@@ -522,6 +546,7 @@
       </div>
       <p class="hint">Click a slot, then hold the controller buttons you want (1–4 buttons) and release. Works with Xbox, PlayStation and most PC controllers, even while a game is focused.</p>
     </div>
+    <h4 class="sec-h">Live &amp; sharing</h4>
     <div class="card live-settings" id="liveSettingsCard">
       <h3>Live stream</h3>
       <p class="s">These settings belong to the live project <b id="liveProjName"></b>. Switch project on the Live page; each project remembers its own.</p>
@@ -573,6 +598,7 @@
       <div class="gal-h mt"><span>Groups (paste the group's web address)</span><button class="link" id="fbAddGroup">+ Add group</button></div>
       <div id="fbGroups"></div>
     </div>
+    <h4 class="sec-h">App</h4>
     <div class="card">
       <h3>Sounds</h3>
       <div class="row gap">
@@ -592,6 +618,12 @@
       <div class="seg" id="themeSeg"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="system">System</button></div>
     </div>
     <div class="card">
+      <h3>Look</h3>
+      <p class="hint" style="margin:0 0 12px">Same glass design in different colours. Text colours adjust automatically so everything stays readable.</p>
+      <div class="looks" id="looks"></div>
+      <div class="row gap mt"><button class="btn ghost danger" id="resetBtn">Reset all settings</button></div>
+    </div>
+    <div class="card">
       <h3>Behaviour</h3>
       <div class="toggles col">
         <label class="tg"><input type="checkbox" data-bind="general.hideFromCapture"><i></i>Hide Reelix's window from recordings &amp; screenshots</label>
@@ -603,6 +635,7 @@
         <label class="tg"><input type="checkbox" data-bind="general.startMinimized"><i></i>Always start minimized to tray</label>
       </div>
     </div>
+    <h4 class="sec-h">Uploads &amp; subtitles</h4>
     <div class="card">
       <div class="card-h"><h3>YouTube</h3><span class="s" id="ytState"></span></div>
       <div class="row gap"><label class="field">OAuth client ID<input data-bind="youtube.clientId" placeholder="…apps.googleusercontent.com"></label>
@@ -618,6 +651,7 @@
         <label class="field">Style<select data-bind="subtitles.burn" id="subBurn"><option value="false">Subtitle track (can be turned off)</option><option value="true">Burned into the picture</option></select></label></div>
       <p class="hint">Speech is turned into subtitles on your own PC, offline. The speech engine is downloaded once the first time you use it (Fast: about 150 MB, Accurate: about 500 MB). A .srt subtitle file is saved next to the video too.</p>
     </div>
+    <h4 class="sec-h">Account</h4>
     <div class="card">
       <div class="card-h"><h3>License</h3><span class="lic-badge" id="licBadge">Activated</span></div>
       <p class="s" id="licInfo"></p>
@@ -627,12 +661,6 @@
       <div class="card-h"><h3>About &amp; licences</h3><button class="btn ghost small" id="licBtn">Show licences</button></div>
       <p class="s">Reelix Pro · © 2026 Pixel Norma. Uses third-party open-source software, listed under Show licences.</p>
       <pre class="lic-text" id="licText" hidden></pre>
-    </div>
-    <div class="card">
-      <h3>Look</h3>
-      <p class="hint" style="margin:0 0 12px">Same glass design in different colours. Text colours adjust automatically so everything stays readable.</p>
-      <div class="looks" id="looks"></div>
-      <div class="row gap mt"><button class="btn ghost danger" id="resetBtn">Reset all settings</button></div>
     </div>
   </section>
 
@@ -655,7 +683,7 @@
         </div>
       </div>
     </div>
-    <div class="card"><div class="toggles"><label class="tg"><input type="checkbox" data-bind="general.autoUpdate"><i></i>Check for updates automatically on start</label></div></div>
+    <div class="card"><h3>Update preferences</h3><div class="toggles"><label class="tg"><input type="checkbox" data-bind="general.autoUpdate"><i></i>Check for updates automatically on start</label></div></div>
   </section>
 </main>
 

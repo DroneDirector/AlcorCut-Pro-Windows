@@ -90,10 +90,10 @@
   }
   $('#drawBtn').onclick = () => api.drawToggle();
   $('#repBtn').onclick = () => api.repeatToggle();
-  api.on('repeat-state', (r) => { $('#repBtn').textContent = r.on ? `${T('Stop')} (${r.count})` : T('Start'); $('#repBtn').classList.toggle('glow', r.on); });
+  api.on('repeat-state', (r) => { $('#repBtn').textContent = r.on ? `${T('Stop')} (${r.count})` : T('Start'); $('#repBtn').classList.toggle('glow', r.on); const q = $('[data-act="repeat"]'); if (q) { q.classList.toggle('glow', r.on); q.querySelector('.qa-t').textContent = r.on ? `${T('Stop')} (${r.count})` : T('Repeat screenshots'); } });
   $('#guideBtn').onclick = () => api.guideToggle();
   api.on('guide-state', (g) => {
-    $('#guideBtn').textContent = g.on ? `${T('Finish guide')} (${g.count})` : T('Start guide'); $('#guideBtn').classList.toggle('glow', g.on);
+    $('#guideBtn').textContent = g.on ? `${T('Finish guide')} (${g.count})` : T('Start guide'); $('#guideBtn').classList.toggle('glow', g.on); { const q = $('[data-act="guide"]'); if (q) { q.classList.toggle('glow', g.on); q.querySelector('.qa-t').textContent = g.on ? `${T('Finish guide')} (${g.count})` : T('Step guide'); } }
     if (!g.on && g.steps) { if (!g.steps.length) toast(T('No steps were captured.'), 'info'); else openGuide(g.steps); }
   });
   document.querySelector('.nav[data-page="image"]').addEventListener('click', () => { paintTips(); paintBg(); });
