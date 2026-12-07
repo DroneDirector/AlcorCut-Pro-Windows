@@ -1004,7 +1004,7 @@ function buildAll() {
 (async function boot() {
   INIT = await api.init(); S = INIT.settings; ENC = INIT.encoders || {};
   applyTheme(await api.theme());
-  $('#ver').textContent = 'v' + INIT.version; $('#curVer').textContent = INIT.version;
+  $('#ver').textContent = 'v' + INIT.version; $('#curVer').textContent = INIT.version; $('#curVer2').textContent = 'v' + INIT.version;
   bindAll(); buildAll(); go('home'); showLicense(INIT.license);
   $('#accelSel').addEventListener('change', buildEncoders);
   $$('[data-bind="video.codec"],[data-bind="video.display"]').forEach((el) => el.addEventListener('change', () => { buildEncoders(); buildResTiles(); }));

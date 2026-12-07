@@ -662,3 +662,10 @@ body[data-win="fullscreen"] .tb-btns [data-win="max"],body[data-win="borderless"
 .ce-it.on{border-color:hsl(var(--h) 90% 60%);background:hsla(var(--h),80%,45%,.18)}
 .ce-it .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
 .ce-it .ops button{border:0;background:none;color:inherit;opacity:.7;cursor:pointer;padding:2px 4px}.ce-it .ops button:hover{opacity:1}
+
+/* copyright + version in the sidebar footer */
+.side-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;white-space:nowrap}
+.side-foot .copy{color:var(--tx2);font-weight:600}
+.side-foot .ver{color:var(--tx3)}
+.upd-copy{margin:2px 0 6px}
+@media (max-width:980px){.side-foot{display:none}}

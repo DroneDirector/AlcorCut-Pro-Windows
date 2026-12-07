@@ -30,7 +30,7 @@
   <button class="nav" data-page="gallery"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Gallery</span></button>
   <button class="nav" data-page="general"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Settings</span></button>
   <button class="nav" data-page="update"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg><span>Updates</span><em class="badge" id="updBadge" hidden>1</em></button>
-  <div class="side-foot" id="ver" data-noi18n>v3.2.4</div>
+  <div class="side-foot" data-noi18n><span class="copy">© Pixel Norma</span><span class="ver" id="ver">v3.2.4</span></div>
 </nav>
 
 <main id="pages">
@@ -607,6 +607,7 @@
       <div class="upd-orb" id="updOrb"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5"/></svg></div>
       <div class="upd-body">
         <h3 id="updTitle">You're on version <span id="curVer"></span></h3>
+        <p class="s upd-copy" data-noi18n>© Pixel Norma · <span id="curVer2"></span></p>
         <p class="sub" id="updSub">Delta updates download only the changed blocks of the app — usually a fraction of a full installer.</p>
         <div class="progress" id="updProg" hidden><i id="updBar"></i></div>
         <div class="s" id="updStats"></div>
