@@ -10,6 +10,13 @@
      "de": "Einstellungen: Knöpfe oben springen direkt zu jedem Bereich der Einstellungen.",
      "es": "Ajustes: botones arriba que llevan directamente a cada parte de los ajustes.",
      "fr": "Réglages : des boutons en haut mènent directement à chaque partie des réglages."
+    },
+    {
+     "en": "Live: the Go live button has a light circling its outline instead of flashing; it disappears when you click it.",
+     "da": "Live: knappen Gå live har et lys, der kredser om kanten i stedet for at blinke; det forsvinder, når du klikker.",
+     "de": "Live: Der Knopf Live gehen hat ein Licht, das um den Rand kreist, statt zu blinken; es verschwindet beim Klicken.",
+     "es": "En directo: el botón Emitir tiene una luz que recorre su borde en lugar de parpadear; desaparece al pulsarlo.",
+     "fr": "Direct : le bouton Passer en direct a une lumière qui tourne autour de son contour au lieu de clignoter ; elle disparaît au clic."
     }
    ]
   },

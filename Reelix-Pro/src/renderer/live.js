@@ -447,6 +447,7 @@
   function paintLive(on, st) {
     const el = $('#liveStatus'); el.classList.toggle('on', on);
     $('#goLive').classList.toggle('ending', on);
+    if (!on) $('#goLive').classList.remove('go-clicked');
     if (on) $('#goLive').textContent = 'End stream'; else paintDest();
     const t = on ? new Date(Date.now() - liveT0).toISOString().slice(11, 19) : '';
     $('span', el).textContent = on ? `LIVE ${t}` : 'Offline';
@@ -570,6 +571,12 @@
   $('#lsCanvas').onchange = (e) => { const [w, h] = e.target.value.split('x').map(Number); const L = getS().live; L.canvas.w = w; L.canvas.h = h; saveS(); paintSettingsPlan(); if (started) ST.applySettings(getS()); };
   document.querySelector('.nav[data-page="general"]').addEventListener('click', () => { fillDevices(); paintSettings(); });
   window.__reelixLiveSettingsChanged = () => { if (started) ST.applySettings(getS()); paintSettingsPlan(); };
+
+  // Go live: the animated ring disappears as soon as you click (and while you are live); it comes back if you did not go live after all
+  $('#goLive').addEventListener('click', () => {
+    const b = $('#goLive'); b.classList.add('go-clicked'); clearTimeout(b._rt);
+    b._rt = setTimeout(() => { if (!(ST && ST.live && ST.live.on)) b.classList.remove('go-clicked'); }, 6000);
+  }, true);
 
   // ---- end the broadcast on YouTube too (after the stream to it has stopped) ----
   async function endOnYouTube() {

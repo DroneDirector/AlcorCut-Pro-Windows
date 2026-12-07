@@ -927,3 +927,12 @@ section[data-page="update"] .card{overflow:visible}
 section[data-page="general"] > .card{scroll-margin-top:var(--setnav-h,140px)}
 .set-flash{animation:setFlash 1.2s ease-out}
 @keyframes setFlash{0%{box-shadow:0 0 0 3px var(--accent),var(--shadow)}100%{box-shadow:var(--shadow)}}
+/* Go live: a light that circles the button's outline with a glowing comet tail (instead of flashing) */
+@property --go-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.btn.go-ring{overflow:visible;isolation:isolate}
+.btn.go-ring::after{content:"";position:absolute;inset:-3px;border-radius:15px;padding:3px;pointer-events:none;z-index:2;
+  background:conic-gradient(from var(--go-a),transparent 0deg,transparent 250deg,color-mix(in srgb,var(--accent) 40%,transparent) 290deg,color-mix(in srgb,var(--accent) 70%,#fff 30%) 340deg,#fff 356deg,transparent 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  filter:drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 2px #fff);animation:goSpin 2.6s linear infinite;transition:opacity .35s}
+@keyframes goSpin{to{--go-a:360deg}}
+.btn.go-ring.go-clicked::after,.btn.go-ring.ending::after,.btn.go-ring:disabled::after{opacity:0;animation-play-state:paused}
