@@ -77,7 +77,7 @@ function defaults() {
     webcam: { enabled: false, device: '', size: 22, position: 'bl', shape: 'rounded', mirror: true, extra: [] },
     replay: { enabled: false, seconds: 60 },
     privacy: { stats: false },
-    booster: { plan: 'high', closeApps: [], force: false, memory: true, gameMode: true, quiet: true, dns: false, temp: false, priority: true, auto: false, games: [], sound: true },
+    booster: { plan: 'high', closeApps: [], force: false, memory: true, gameMode: true, quiet: true, dns: false, temp: false, priority: true, auto: false, games: [], sound: true, launch: { enabled: false, active: '', games: [] } },
     live: {
       canvas: { w: 1920, h: 1080, fps: 60 },
       camera: '', cameraRes: '1920x1080', mic: '', monitorDevice: '', desktopAudio: true,
@@ -116,7 +116,7 @@ function defaults() {
       ocr: 'CommandOrControl+Shift+T', scrollShot: 'CommandOrControl+Shift+S', windowShot: 'Alt+F8', picker: '', ruler: '', timelapse: '', live: '', micMute: '', marker: 'CommandOrControl+Shift+M', draw: 'CommandOrControl+Shift+D', guide: 'CommandOrControl+Shift+G', repeatShot: '', prompter: '', timer: '', qr: '', nextScene: '', prevScene: '' },
     // Gamepad combos are lists of standard-mapping button indices, e.g. [4,5,0] = LB + RB + A
     gamepad: { enabled: false, record: [8, 0], pause: [8, 1], screenshot: [8, 3], region: [8, 2], replay: [8, 5], ocr: [], scrollShot: [], windowShot: [] },
-    general: { uiScale: 1, hideOnCapture: true, minimizeOnRecord: true, hideFromCapture: true, captureSound: -1, recordSound: -1, soundVolume: 0.7, notifications: true,
+    general: { uiScale: 1, background: 'dots', bgSpeed: 1, bgStrength: 1, hideOnCapture: true, minimizeOnRecord: true, hideFromCapture: true, captureSound: -1, recordSound: -1, soundVolume: 0.7, notifications: true,
       autoUpdate: true, startMinimized: false, startWithWindows: false, minimizeToTray: false, closeToTray: true,
       themeMode: 'dark', look: 'deep-blue', windowMode: 'windowed', accent: '#1f5fd6', language: 'auto', overlayCapture: 'each', captureMode: 'video' }
   };

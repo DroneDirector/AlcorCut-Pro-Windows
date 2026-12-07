@@ -51,25 +51,7 @@ function ripple(e) {
   b.append(i); setTimeout(() => i.remove(), 600);
 }
 
-// ---------- ambient particles ----------
-(function particles() {
-  const c = $('#fx'), x = c.getContext('2d'); let W, H; const P = [];
-  const rs = () => { W = c.width = innerWidth * devicePixelRatio; H = c.height = innerHeight * devicePixelRatio; };
-  rs(); addEventListener('resize', rs);
-  for (let i = 0; i < 70; i++) P.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.6 + 0.3, v: Math.random() * 0.00025 + 0.00005, p: Math.random() * 6.28 });
-  (function f(t) {
-    x.clearRect(0, 0, W, H);
-    const light = document.documentElement.classList.contains('light');
-    const fast = document.body.classList.contains('recording') ? 3 : 1;
-    for (const p of P) {
-      p.y -= p.v * fast; if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
-      const a = 0.25 + 0.35 * Math.sin(t / 900 + p.p);
-      x.fillStyle = light ? `rgba(90,60,200,${a * 0.5})` : `rgba(200,190,255,${a})`;
-      x.beginPath(); x.arc((p.x + Math.sin(t / 4000 + p.p) * 0.01) * W, p.y * H, p.r * devicePixelRatio, 0, 6.28); x.fill();
-    }
-    requestAnimationFrame(f);
-  })(0);
-})();
+// ---------- animated background: renderer/backgrounds.js (style picked under Settings → Appearance) ----------
 
 // ---------- theme / accent ----------
 function applyTheme(mode) {
@@ -1079,7 +1061,7 @@ $('#shareGo').onclick = async () => {
 api.on('fb-progress', (pc) => { $('#shareBar').style.width = pc + '%'; $('#shareInfo').textContent = `Uploading… ${pc}%`; });
 
 $('#licBtn').onclick = async () => { const t = $('#licText'); if (t.hidden) t.textContent = await api.licenses(); t.hidden = !t.hidden; };
-window.__reelixReplaceSettings = (n) => { S = n; bindAll(); }; window.__reelixBind = () => bindAll(); window.__reelixClose = () => closeModals(); window.__reelixFileUrl = fileUrl; window.__reelixPretty = (k) => pretty(k); window.__reelixSettings = () => S; window.__reelixSave = () => save(); window.__reelixAsk = (o) => ask(o); window.__reelixToast = (t, k, ms) => toast(t, k, ms);
+window.__reelixReplaceSettings = (n) => { S = n; bindAll(); document.dispatchEvent(new Event('reelix-settings-replaced')); }; window.__reelixBind = () => bindAll(); window.__reelixClose = () => closeModals(); window.__reelixFileUrl = fileUrl; window.__reelixPretty = (k) => pretty(k); window.__reelixSettings = () => S; window.__reelixSave = () => save(); window.__reelixAsk = (o) => ask(o); window.__reelixToast = (t, k, ms) => toast(t, k, ms);
 // ---------- boot ----------
 function buildSounds() {
   // 10 shutter + 10 record sounds as tiles; each has its own on/off switch (off keeps your last choice)
@@ -1528,4 +1510,24 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.cla
     const r = await api.supportFeedback({ type: $('#fbType').value, text: t }); if (r && r.error) return toast(r.error, 'error');
     toast('A new mail is open with your message. Press Send to send it.', 'ok', 8000); };
   $('#statsForget').onclick = async () => { await api.statsForget(); toast('Your statistics ID was reset', 'ok'); };
+})();
+
+// ---------- background picker (Settings → Appearance) ----------
+(function () {
+  const BG = window.ReelixBackgrounds; if (!BG) return;
+  const box = $('#bgPicker'); let stops = [];
+  const cur = () => S.general.background || 'dots';
+  function paint() {
+    stops.forEach((f) => f()); stops = [];
+    box.innerHTML = BG.list().map((b) => `<button class="bg-tile ${b.id === cur() ? 'on' : ''}" data-bg="${b.id}" title="${b.name}"><canvas width="160" height="90"></canvas><span>${b.name}</span></button>`).join('');
+    box.querySelectorAll('.bg-tile').forEach((t) => {
+      stops.push(BG.preview(t.querySelector('canvas'), t.dataset.bg));
+      t.onclick = () => { S.general.background = t.dataset.bg; save(); BG.set(t.dataset.bg); box.querySelectorAll('.bg-tile').forEach((x) => x.classList.toggle('on', x === t)); };
+    });
+  }
+  BG.set(cur());
+  // previews only run while the Settings page is open
+  const pg = $('section[data-page="general"]');
+  new MutationObserver(() => { if (pg.classList.contains('active')) { if (!stops.length) paint(); } else { stops.forEach((f) => f()); stops = []; } }).observe(pg, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('reelix-settings-replaced', () => BG.set(cur()));
 })();

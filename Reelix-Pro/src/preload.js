@@ -134,7 +134,7 @@ contextBridge.exposeInMainWorld('reelix', {
   qrRead: invoke('qr-read'),
   uiScale: (z) => ipcRenderer.send('ui-scale', z),
   videoFs: (on) => ipcRenderer.send('video-fs', on),
-  supportSend: invoke('support-send'), supportSave: invoke('support-save'), supportFolder: invoke('support-folder'), supportAddress: invoke('support-address'), supportFeedback: invoke('support-feedback'), statsForget: invoke('stats-forget'), boosterState: invoke('booster-state'), boosterBoost: invoke('booster-boost'), boosterRestore: invoke('booster-restore'),
+  supportSend: invoke('support-send'), supportSave: invoke('support-save'), supportFolder: invoke('support-folder'), supportAddress: invoke('support-address'), supportFeedback: invoke('support-feedback'), statsForget: invoke('stats-forget'), boosterState: invoke('booster-state'), boosterBoost: invoke('booster-boost'), boosterRestore: invoke('booster-restore'), boosterGamePick: invoke('booster-game-pick'), boosterGameIcon: invoke('booster-game-icon'), boosterGameStart: invoke('booster-game-start'),
   remoteStart: invoke('remote-start'), remoteInfo: invoke('remote-info'), remoteQr: invoke('remote-qr'), remoteNewKey: invoke('remote-newkey'),
   audioSave: invoke('audio-save'), musicMix: invoke('music-mix'),
   settingsExport: invoke('settings-export'),

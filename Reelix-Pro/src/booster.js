@@ -2,10 +2,25 @@
 // The Windows work is done by win/boost.ps1; what was changed is saved to disk, so a restart or crash
 // while boosted still restores the power plan, notifications and Game Mode next time Reelix starts.
 'use strict';
-const { ipcMain } = require('electron');
+const { ipcMain, dialog, shell, app } = require('electron');
 const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
+const MAX_GAMES = 12;
+
+// ---------- game launcher: up to 12 games, one can be set to start together with the boost ----------
+function launcher() { const b = cfg(); b.launch = b.launch || { enabled: false, active: '', games: [] }; b.launch.games = b.launch.games || []; return b.launch; }
+function exeName(p) { return path.basename(String(p || '')).replace(/\.(exe|lnk|url)$/i, ''); }
+function startGame(g) {
+  if (!g || !g.path) return { error: 'No game chosen.' };
+  if (!/^[a-z]+:\/\//i.test(g.path) && !fs.existsSync(g.path)) return { error: `"${g.name}" was not found. It may have been moved or uninstalled.` };
+  try {
+    if (/\.exe$/i.test(g.path)) { const p = spawn(g.path, [], { cwd: path.dirname(g.path), detached: true, stdio: 'ignore', windowsHide: false }); p.on('error', () => {}); p.unref(); }
+    else shell.openPath(g.path).then((e) => { if (e) ctx.send('toast', { kind: 'error', text: e }); });
+    ctx.log('booster: started game ' + g.name);
+    return { ok: true };
+  } catch (e) { return { error: e.message }; }
+}
 
 let ctx = null, stateFile = '', boosted = null, watchTimer = null, gameGoneAt = 0;
 const S = () => ctx.settings();
@@ -43,6 +58,18 @@ async function boost(opts = {}) {
     saveState();
     ctx.log(`booster: on (${(r.steps || []).join(', ')}; closed ${(r.closed || []).join(', ') || 'none'}; freed ${r.freedMB} MB)`);
     ctx.send('booster', { state: 'on', result: r, since: boosted.since, auto: boosted.auto, game: req.game });
+    const L = launcher(), g = L.enabled && L.games.find((x) => x.id === L.active);
+    if (g && !opts.auto) {
+      const st = startGame(g);
+      if (st.error) ctx.send('toast', { kind: 'error', text: st.error });
+      else {
+        ctx.send('toast', { kind: 'ok', text: `Starting ${g.name}` });
+        if (/\.exe$/i.test(g.path)) {
+          boosted.game = exeName(g.path); boosted.auto = true; saveState();   // restore by itself when the game is closed
+          if (b.priority !== false) setTimeout(() => ps('priority', { name: boosted && boosted.game, level: 'High' }).catch(() => {}), 10000);
+        }
+      }
+    }
     return { ok: true, ...r };
   } catch (e) { ctx.send('booster', { state: 'off', error: e.message }); return { error: e.message }; }
 }
@@ -83,6 +110,14 @@ function init(c) {
   ipcMain.handle('booster-state', async () => { try { const st = await ps('state', {}, 30000); return { ...st, boosted: !!boosted, since: boosted && boosted.since, result: boosted && boosted.result, auto: boosted && boosted.auto, game: boosted && boosted.game }; } catch (e) { return { error: e.message, boosted: !!boosted }; } });
   ipcMain.handle('booster-boost', (_e, o) => boost(o || {}));
   ipcMain.handle('booster-restore', () => restore());
+  // only picks the file; the page adds it to the list and saves the settings
+  ipcMain.handle('booster-game-pick', async () => {
+    const r = await dialog.showOpenDialog({ title: 'Choose the game to start', properties: ['openFile'], filters: [{ name: 'Games and shortcuts', extensions: ['exe', 'lnk', 'url'] }] });
+    if (r.canceled || !r.filePaths[0]) return { canceled: true };
+    return { path: r.filePaths[0], name: exeName(r.filePaths[0]) };
+  });
+  ipcMain.handle('booster-game-icon', async (_e, p) => { try { return (await app.getFileIcon(p, { size: 'large' })).toDataURL(); } catch (_) { return ''; } });
+  ipcMain.handle('booster-game-start', (_e, g) => startGame(g && { name: String(g.name || ''), path: String(g.path || '') }));
 }
 function active() { return !!boosted; }
 module.exports = { init, boost, restore, active };

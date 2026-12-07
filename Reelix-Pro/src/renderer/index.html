@@ -496,7 +496,10 @@
   <section class="page" data-page="booster">
     <div class="hero">
       <div class="hero-left">
-        <h1>Game <span class="grad bst-grad">Booster</span></h1>
+        <h1>Game <span class="bst-word"><span class="grad bst-grad" id="bstWord">Booster</span><canvas class="bst-word-fx" id="bstWordFx"></canvas></span></h1>
+        <svg class="bst-defs" width="0" height="0" aria-hidden="true"><filter id="bstHeat" x="-15%" y="-40%" width="130%" height="180%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.018 0.11" numOctaves="2" seed="7" result="n"><animate attributeName="baseFrequency" dur="1.3s" values="0.018 0.10;0.024 0.15;0.016 0.12;0.018 0.10" repeatCount="indefinite"/><animate attributeName="seed" dur="2.6s" values="7;8;9;10;11;12;7" calcMode="discrete" repeatCount="indefinite"/></feTurbulence>
+          <feDisplacementMap id="bstHeatMap" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
         <p class="sub">Frees memory, closes what slows your games down and switches Windows to full power with one click. Everything goes back to how it was when you stop.</p>
         <div class="bst-stats">
           <div class="bst-st"><span>Processor</span><b id="bCpu">–</b><i><em id="bCpuBar"></em></i></div>
@@ -533,6 +536,12 @@
         <div class="bst-apps" id="bstApps"><div class="s">Loading open apps…</div></div>
         <div class="toggles"><label class="tg"><input type="checkbox" data-bind="booster.force"><i></i>Force-close apps that don't close by themselves</label></div>
         <p class="hint">Ticked apps are asked to close when you boost; save your work in them first. Windows itself, Reelix and system apps are never touched. Apps are not reopened afterwards.</p>
+      </div>
+      <div class="card bst-launch">
+        <div class="card-h"><h3>Start a game</h3><label class="tg"><input type="checkbox" data-bind="booster.launch.enabled"><i></i>Start the active game when boosting</label></div>
+        <div class="bst-games" id="bstLaunch"></div>
+        <div class="row gap"><button class="btn ghost small" id="bstGameAdd2">+ Add a game</button><span class="s" id="bstGameCount"></span></div>
+        <p class="hint">Add up to 12 games (the game's .exe, or a Steam / Epic shortcut). Click the circle to choose the active game: when the switch above is on, that game starts when you boost. If no game is active, nothing starts. Press ▶ to start any game straight away.</p>
       </div>
       <div class="card">
         <div class="card-h"><h3>Auto-boost</h3><label class="tg"><input type="checkbox" data-bind="booster.auto"><i></i>Boost when a game starts</label></div>
@@ -882,6 +891,11 @@
       <div class="seg" id="themeSeg"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="system">System</button></div>
       <div class="row gap mt"><label class="field">Interface size<select data-bind="general.uiScale" data-num id="uiScale"><option value="0.9">90%</option><option value="1">100%</option><option value="1.1">110%</option><option value="1.25">125%</option><option value="1.4">140%</option><option value="1.5">150%</option></select></label></div>
       <p class="hint">Press <kbd>?</kbd> anywhere in Reelix to see all your shortcuts.</p>
+      <div class="lbl mt">Animated background</div>
+      <div class="bg-picker" id="bgPicker"></div>
+      <div class="row gap mt"><label class="field">Speed<select data-bind="general.bgSpeed" data-num><option value="0.5">Slow</option><option value="1">Normal</option><option value="1.6">Fast</option></select></label>
+      <label class="field">Strength<select data-bind="general.bgStrength" data-num><option value="0.45">Subtle</option><option value="0.75">Medium</option><option value="1">Full</option></select></label></div>
+      <p class="hint">The background uses the colours of your chosen look. Choose Off to save power on laptops.</p>
     </div>
     <div class="card">
       <h3>Look</h3>
@@ -1124,5 +1138,5 @@
 </div>
 <div class="toasts" id="toasts"></div>
 <div class="flash" id="flash"></div>
-<script src="i18n.js"></script><script src="sounds.js"></script><script src="library.js"></script><script src="overlays.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="app.js"></script><script src="live.js"></script><script src="extras-ui.js"></script><script src="booster-ui.js"></script><script src="palette.js"></script>
+<script src="i18n.js"></script><script src="sounds.js"></script><script src="library.js"></script><script src="overlays.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="backgrounds.js"></script><script src="app.js"></script><script src="live.js"></script><script src="extras-ui.js"></script><script src="booster-ui.js"></script><script src="palette.js"></script>
 </body></html>

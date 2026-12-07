@@ -1052,3 +1052,34 @@ body.boosted .nav[data-page="booster"] svg{stroke:#ff7a18;filter:drop-shadow(0 0
 ::-webkit-scrollbar-thumb:hover{filter:brightness(1.2);border-color:rgba(255,255,255,.5)}
 ::-webkit-scrollbar-thumb:active{filter:brightness(1.35)}
 ::-webkit-scrollbar-corner{background:transparent}
+
+/* background picker */
+.bg-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin-top:6px}
+.bg-tile{display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);color:var(--tx);cursor:pointer;font-size:12px;transition:border-color .2s,transform .2s}
+.bg-tile:hover{transform:translateY(-2px)}
+.bg-tile canvas{width:100%;aspect-ratio:16/9;border-radius:8px;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.06),transparent 60%),var(--bg,#0b0b14)}
+.bg-tile.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+
+/* booster: game launcher */
+.bst-games{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-bottom:10px}
+.bst-game{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);min-width:0;transition:border-color .2s,box-shadow .2s}
+.bst-game.on{border-color:#ff7a18;box-shadow:0 0 0 1px #ff7a18,0 0 18px rgba(255,122,24,.25)}
+.bst-game img,.bst-game .ph{width:32px;height:32px;flex:none;border-radius:6px;object-fit:contain}
+.bst-game .ph{display:grid;place-items:center;background:var(--panel);font-weight:700}
+.bst-game .nm{flex:1;min-width:0;display:flex;flex-direction:column}.bst-game .nm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.bst-game .nm span{font-size:11px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bst-game .act{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:transparent;cursor:pointer;flex:none;padding:0}
+.bst-game.on .act{border-color:#ff7a18;background:radial-gradient(circle,#ff7a18 45%,transparent 50%)}
+.bst-game .tbtn{flex:none}
+
+/* booster title: jet-engine heat mirage + sparks while boosted */
+.bst-defs{position:absolute;width:0;height:0;overflow:hidden}
+.bst-word{position:relative;display:inline-block}
+.bst-word-fx{position:absolute;left:-20%;top:-90%;width:160%;height:240%;pointer-events:none;z-index:2}
+.bst-grad.heat{filter:url(#bstHeat)}
+body.boosted .bst-grad{animation:bstFlow 2.2s linear infinite;text-shadow:none}
+body.boosted .bst-word::after{content:'';position:absolute;inset:-25% -8%;border-radius:40%;pointer-events:none;z-index:-1;
+  background:radial-gradient(ellipse at 50% 60%,rgba(255,122,24,.28),rgba(255,46,99,.12) 45%,transparent 70%);filter:blur(10px);animation:bstHaze 1.8s ease-in-out infinite}
+@keyframes bstFlow{from{background-position:0% 50%}to{background-position:300% 50%}}
+@keyframes bstHaze{50%{opacity:.6;transform:scale(1.06,.94)}}
+@media (prefers-reduced-motion:reduce){body.boosted .bst-grad{animation:none}}

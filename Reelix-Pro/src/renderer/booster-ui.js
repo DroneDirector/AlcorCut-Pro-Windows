@@ -56,11 +56,43 @@
     const pg = page(); pg.classList.remove('bst-shake'); void pg.offsetWidth; pg.classList.add('bst-shake'); setTimeout(() => pg.classList.remove('bst-shake'), 500);
   }
 
+  // ---------- title effect: heat mirage (SVG displacement) and sparks flying off the word ----------
+  const heat = (() => {
+    const map = document.getElementById('bstHeatMap'), word = $('#bstWord'), cv = $('#bstWordFx');
+    let level = 0, target = 0, raf = 0, parts = [], last = 0;
+    const cols = ['255,210,63', '255,122,24', '255,46,99', '255,243,196'];
+    function frame(t) {
+      const dt = Math.min(50, last ? t - last : 16); last = t;
+      level += (target - level) * Math.min(1, dt / 450);           // eases in and settles back out
+      if (map) map.setAttribute('scale', (level * 9).toFixed(2));
+      word.classList.toggle('heat', level > 0.02);
+      const W = cv.clientWidth, H = cv.clientHeight, d = devicePixelRatio || 1;
+      if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d; }
+      const x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H);
+      // the word sits in the middle of the canvas (canvas is 160% wide, 240% high)
+      const wx = W * 0.125, ww = W * 0.625, wy = H * 0.375, wh = H * 0.4167;
+      if (target > 0 && page().classList.contains('active')) for (let i = 0; i < 3; i++) if (Math.random() < 0.9)
+        parts.push({ x: wx + Math.random() * ww, y: wy + wh * (0.2 + Math.random() * 0.7), vx: 0.02 + Math.random() * 0.07, vy: -(0.03 + Math.random() * 0.09), life: 0, max: 600 + Math.random() * 900, r: 0.6 + Math.random() * 1.8, c: cols[(Math.random() * cols.length) | 0], w: Math.random() * 6.28 });
+      x.globalCompositeOperation = 'lighter';
+      parts = parts.filter((p) => {
+        p.life += dt; if (p.life > p.max) return false;
+        const k = p.life / p.max; p.w += dt * 0.012;
+        p.x += (p.vx + Math.sin(p.w) * 0.02) * dt; p.y += p.vy * dt; p.vy *= 0.998;
+        x.fillStyle = `rgba(${p.c},${(1 - k) * 0.9})`; x.beginPath(); x.arc(p.x, p.y, p.r * (1 - k * 0.5), 0, 6.283); x.fill();
+        return true;
+      });
+      x.globalCompositeOperation = 'source-over';
+      if (target > 0 || level > 0.01 || parts.length) raf = requestAnimationFrame(frame);
+      else { raf = 0; last = 0; if (map) map.setAttribute('scale', '0'); word.classList.remove('heat'); x.clearRect(0, 0, W, H); }
+    }
+    return (on) => { target = on ? 1 : 0; if (!raf) raf = requestAnimationFrame(frame); };
+  })();
+
   // ---------- state ----------
   const fmtMB = (mb) => (mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : Math.round(mb || 0) + ' MB');
   function dur(ms) { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return `${h ? h + ':' : ''}${String(m).padStart(h ? 2 : 1, '0')}:${String(s % 60).padStart(2, '0')}`; }
   function paintState() {
-    document.body.classList.toggle('boosted', on); document.body.classList.toggle('boosting', busy);
+    document.body.classList.toggle('boosted', on); document.body.classList.toggle('boosting', busy); heat(on);
     $('#bstLabel').textContent = busy ? (on ? 'Restoring…' : 'Boosting…') : on ? 'Stop boosting' : 'Boost now';
     $('#bstTime').textContent = on ? dur(Date.now() - since) : busy ? '…' : 'Ready';
     const nav = document.querySelector('.nav[data-page="booster"]'); if (nav) nav.classList.toggle('bst-on', on);
@@ -92,7 +124,7 @@
     $('#bFree').textContent = fmtMB(info.freeMB); setBar('#bFreeBar', (info.freeMB / Math.max(1, info.totalMB)) * 100);
     const sch = (info.schemes || []).find((x) => x.guid === info.scheme);
     $('#bstPlanNow').textContent = sch ? `Power plan right now: ${sch.name}.` : '';
-    paintApps(); paintGames(); paintState(); if (on) paintResult(info.result);
+    paintApps(); paintGames(); paintLaunch(); paintState(); if (on) paintResult(info.result);
   }
   function paintApps() {
     const b = B(), apps = (info && info.apps) || [];
@@ -111,6 +143,34 @@
     $('#bstGames').innerHTML = chips.length ? chips.join('') : '<span class="s">No games added yet</span>';
     $('#bstGames').querySelectorAll('[data-bi]').forEach((x) => (x.onclick = () => { b.games.splice(+x.dataset.bi, 1); save(); paintGames(); }));
   }
+  // ---------- start a game: up to 12, one active ----------
+  const L = () => { const b = B(); b.launch = b.launch || { enabled: false, active: '', games: [] }; b.launch.games = b.launch.games || []; return b.launch; };
+  const icons = {};
+  function paintLaunch() {
+    const l = L(), box = $('#bstLaunch');
+    $('#bstGameCount').textContent = `${l.games.length} of 12`;
+    $('#bstGameAdd2').disabled = l.games.length >= 12;
+    box.innerHTML = l.games.length ? l.games.map((g) => `<div class="bst-game ${g.id === l.active ? 'on' : ''}" data-id="${g.id}">
+        <button class="act" title="${g.id === l.active ? 'Active: starts when you boost (click to turn off)' : 'Make this the game that starts when you boost'}"></button>
+        ${icons[g.path] ? `<img src="${icons[g.path]}" alt="">` : `<span class="ph">${esc((g.name[0] || '?').toUpperCase())}</span>`}
+        <div class="nm"><b title="${esc(g.path)}">${esc(g.name)}</b><span>${g.id === l.active ? 'Active' : esc(g.path.split(/[\\/]/).slice(-2, -1)[0] || '')}</span></div>
+        <button class="tbtn" data-a="play" title="Start now">▶</button><button class="tbtn" data-a="del" title="Remove">✕</button></div>`).join('') : '<span class="s">No games added yet</span>';
+    box.querySelectorAll('.bst-game').forEach((el) => {
+      const g = l.games.find((x) => x.id === el.dataset.id);
+      el.querySelector('.act').onclick = () => { l.active = l.active === g.id ? '' : g.id; save(); paintLaunch(); };
+      el.querySelector('[data-a="play"]').onclick = async () => { const r = await api.boosterGameStart(g); if (r && r.error) toast(r.error, 'error'); else toast(`Starting ${g.name}`, 'ok'); };
+      el.querySelector('[data-a="del"]').onclick = () => { l.games = l.games.filter((x) => x.id !== g.id); if (l.active === g.id) l.active = ''; save(); paintLaunch(); };
+      if (!(g.path in icons)) { icons[g.path] = ''; api.boosterGameIcon(g.path).then((u) => { if (u) { icons[g.path] = u; paintLaunch(); } }); }
+    });
+  }
+  $('#bstGameAdd2').onclick = async () => {
+    const l = L(); if (l.games.length >= 12) return toast('You can add up to 12 games', 'error');
+    const r = await api.boosterGamePick(); if (!r || r.canceled) return;
+    if (l.games.some((g) => g.path.toLowerCase() === r.path.toLowerCase())) return toast('This game is already in the list', 'error');
+    const g = { id: 'g' + Date.now().toString(36), name: r.name, path: r.path };
+    l.games.push(g); if (!l.active) l.active = g.id; save(); paintLaunch();
+  };
+  paintLaunch();
   $('#bstGameAdd').onchange = () => { const n = $('#bstGameAdd').value; if (!n) return; const b = B(); if (!b.games.some((x) => x.toLowerCase() === n.toLowerCase())) b.games.push(n); save(); $('#bstGameAdd').value = ''; paintGames(); };
   $('#bstRefresh').onclick = loadInfo;
 
