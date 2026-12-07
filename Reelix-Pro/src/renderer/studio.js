@@ -9,6 +9,7 @@ window.ReelixStudio = (function () {
   let canvas, ctx, timer = 0, W = 1920, H = 1080, FPS = 60;
   const media = new Map();      // layer.id -> { el, stream, keyer, textCanvas, img }
   let selected = null, onChange = () => {}, transition = null;
+  let studioMode = false, previewId = null, pv = null, pvx = null;   // studio mode: "next up" scene drawn beside the on-air one
 
   // ---------------- document ----------------
   function defaultDoc() {
@@ -26,6 +27,7 @@ window.ReelixStudio = (function () {
     D.audio.push({ id: uid(), kind: 'mic', deviceId: S.mic || '', name: 'Microphone', vol: 1, muted: false, monitor: !!S.monitor, filters: { gain: S.micGain || 0, noise: S.micNoise !== false, echo: false, gate: !!S.micGate, gateDb: S.gateDb ?? -45, comp: S.micComp !== false, eq: { low: 0, mid: 0, high: 0 }, delay: 0 } });
   }
   const scene = (id) => D.scenes.find((s) => s.id === (id || D.current));
+  const editScene = () => (studioMode ? scene(previewId) || scene() : scene());   // the scene you edit (next up in studio mode)
   const layer = (id) => { for (const s of D.scenes) { const l = s.layers.find((x) => x.id === id); if (l) return l; } return null; };
 
   function newLayer(type, extra) {
@@ -134,6 +136,19 @@ window.ReelixStudio = (function () {
       shapePath(x, l); x.fill(); x.restore(); return;
     }
     if (l.type === 'text') { src = textCanvas(l); sw = src.width; sh = src.height; }
+    else if (l.type === 'overlay') {
+      // animated graphics drawn live at the layer's size; the entrance animation replays whenever it (re)appears
+      const m = media.get(l.id) || {}; media.set(l.id, m);
+      const now = performance.now();
+      if (!m.cx) { m.el = document.createElement('canvas'); m.cx = m.el.getContext('2d'); m.ready = true; m.overlay = true; }
+      if (!m.last || now - m.last > 300) m.since = now;
+      m.last = now;
+      const w = Math.max(2, Math.round(l.w)), h = Math.max(2, Math.round(l.h));
+      if (m.el.width !== w || m.el.height !== h) { m.el.width = w; m.el.height = h; }
+      m.cx.clearRect(0, 0, w, h);
+      window.ReelixOverlays.draw(m.cx, l, (now - m.since) / 1000);
+      src = m.el; sw = w; sh = h;
+    }
     else {
       const m = media.get(l.id); if (!m) { openMedia(l); return; } if (!m.ready || !m.el) return;
       if (l.type === 'widget' && (m.ww !== Math.round(l.w) || m.wh !== Math.round(l.h))) {   // the page re-lays out to the layer's size
@@ -187,9 +202,14 @@ window.ReelixStudio = (function () {
       ctx.restore();
       if (t >= 1) transition = null;
     } else drawScene(ctx, sc);
-    if (selected && !live.on) { const l = layer(selected); if (l && sc.layers.includes(l)) handles(l); }
+    if (selected && !live.on && !studioMode) { const l = layer(selected); if (l && sc.layers.includes(l)) handles(ctx, l); }
+    if (studioMode && pvx) {   // next-up feed, drawn at half size (it is never streamed)
+      const ns = editScene();
+      pvx.setTransform(pv.width / W, 0, 0, pv.height / H, 0, 0); drawScene(pvx, ns);
+      if (selected) { const l = layer(selected); if (l && ns.layers.includes(l)) handles(pvx, l); }
+    }
   }
-  function handles(l) {
+  function handles(ctx, l) {
     ctx.save(); ctx.strokeStyle = '#4d8ae8'; ctx.lineWidth = Math.max(2, W / 640); ctx.setLineDash([12, 8]);
     ctx.strokeRect(l.x, l.y, l.w, l.h); ctx.setLineDash([]); ctx.fillStyle = '#ffffff';
     const s = Math.max(10, W / 120);
@@ -201,15 +221,50 @@ window.ReelixStudio = (function () {
   function setCanvasSize() {
     W = S.canvas.w; H = S.canvas.h; FPS = S.canvas.fps;
     canvas.width = W; canvas.height = H;
+    if (pv) { pv.width = Math.round(W / 2); pv.height = Math.round(H / 2); }
     clearInterval(timer); timer = setInterval(frame, 1000 / FPS);
   }
 
   // ---------------- mouse editing on the preview ----------------
-  function bindEditing() {
+  // ---------------- green screen helpers ----------------
+  // the layer's current source frame (before keying), for colour sampling
+  function sourceFrame(l) {
+    const m = media.get(l.id); if (!m || !m.el) return null;
+    const el = m.el, sw = el.videoWidth || el.naturalWidth || el.width, sh = el.videoHeight || el.naturalHeight || el.height; if (!sw || !sh) return null;
+    const k = Math.min(1, 640 / sw), c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+    c.getContext('2d', { willReadFrequently: true }).drawImage(el, 0, 0, c.width, c.height); return c;
+  }
+  const hex = (r, g, b) => '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+  // average colour of the frame's edges = the backdrop (green/blue screen) in almost every camera setup
+  function autoKeyColor(id) {
+    const l = layer(id), c = l && sourceFrame(l); if (!c) return null;
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, W2 = c.width, H2 = c.height, b = Math.max(2, Math.round(Math.min(W2, H2) * 0.08));
+    let r = 0, g = 0, bl = 0, n = 0;
+    for (let y = 0; y < H2; y += 2) for (let x = 0; x < W2; x += 2) {
+      if (x > b && x < W2 - b && y > b) continue;   // top, left and right borders (the bottom is often the desk or the person)
+      const i = (y * W2 + x) * 4, R = d[i], G = d[i + 1], B = d[i + 2];
+      if (G > R * 1.15 || B > R * 1.25) { r += R; g += G; bl += B; n++; }
+    }
+    return n > 20 ? hex(r / n, g / n, bl / n) : null;
+  }
+  let pickCb = null;   // "pick colour from preview": the next click on the preview samples the selected layer's source
+  function samplePoint(l, p) {
+    const c = sourceFrame(l); if (!c) return null;
+    const u = (p.x - l.x) / l.w, v = (p.y - l.y) / l.h; if (u < 0 || u > 1 || v < 0 || v > 1) return null;
+    const cr = l.crop, sx = (cr.l + (l.flipH ? 1 - u : u) * (1 - cr.l - cr.r)) * c.width, sy = (cr.t + v * (1 - cr.t - cr.b)) * c.height;
+    const d = c.getContext('2d').getImageData(Math.max(0, Math.round(sx) - 2), Math.max(0, Math.round(sy) - 2), 5, 5).data;
+    let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4;
+    return hex(r / n, g / n, b / n);
+  }
+
+  // the on-air canvas is edited normally; in studio mode only the next-up canvas is edited (viewers never see work in progress)
+  function bindEditing(cv = canvas, active = () => !studioMode) {
     let drag = null;
-    const pt = (e) => { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H }; };
-    canvas.addEventListener('mousedown', (e) => {
-      const p = pt(e), sc = scene(), s = Math.max(14, W / 80);
+    const pt = (e) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H }; };
+    cv.addEventListener('mousedown', (e) => {
+      if (!active()) return;
+      const p = pt(e), sc = editScene(), s = Math.max(14, W / 80);
+      if (pickCb) { const l = layer(selected), cb = pickCb; pickCb = null; cv.style.cursor = ''; cb(l ? samplePoint(l, p) : null); return; }
       const cur = selected && layer(selected);
       if (cur && !cur.locked) {
         const ci = corners(cur).findIndex(([hx, hy]) => Math.abs(p.x - hx) < s && Math.abs(p.y - hy) < s);
@@ -353,9 +408,36 @@ window.ReelixStudio = (function () {
     duplicateScene(id) { const s = scene(id); const c = JSON.parse(JSON.stringify(s)); c.id = uid(); c.name = s.name + ' copy'; c.layers.forEach((l) => (l.id = uid())); D.scenes.push(c); save(); return c; },
     switchScene(id) { if (id === D.current) return; const from = scene(); D.current = id; selected = null; const type = S.transition || 'fade'; if (type !== 'cut') transition = { from, type, ms: S.transitionMs || 400, t0: performance.now() }; save(); },
     // layers
-    addLayer(type, extra) { const l = newLayer(type, extra); scene().layers.push(l); selected = l.id; save(); if (type !== 'text' && type !== 'color') openMedia(l); return l; },
+    addLayer(type, extra) { const l = newLayer(type, extra); editScene().layers.push(l); selected = l.id; save(); if (type !== 'text' && type !== 'color' && type !== 'overlay') openMedia(l); return l; },
+    /** add a layer directly underneath another one (e.g. a new background behind a green-screen camera) */
+    addLayerBelow(belowId, type, extra) {
+      const sc = editScene(), i = sc.layers.findIndex((x) => x.id === belowId), l = newLayer(type, extra);
+      sc.layers.splice(Math.max(0, i), 0, l); save(); if (type !== 'text' && type !== 'color' && type !== 'overlay') openMedia(l); return l;
+    },
+    autoKeyColor,
+    pickColor(cb) { pickCb = cb; (studioMode && pv ? pv : canvas).style.cursor = 'crosshair'; },
+    // ---- studio mode ----
+    editScene,
+    get studioMode() { return studioMode; },
+    get previewId() { return studioMode ? (scene(previewId) ? previewId : D.current) : null; },
+    setStudioMode(on, pvCanvas) {
+      studioMode = !!on; D.studio = studioMode;
+      if (studioMode) {
+        if (pvCanvas && pv !== pvCanvas) { pv = pvCanvas; pvx = pv.getContext('2d', { alpha: false }); bindEditing(pv, () => studioMode); }
+        pv.width = Math.round(W / 2); pv.height = Math.round(H / 2);
+        if (!scene(previewId)) previewId = (D.preview && scene(D.preview)) ? D.preview : D.current;
+      }
+      selected = null; save();
+    },
+    previewScene(id) { if (!scene(id)) return; previewId = id; D.preview = id; selected = null; save(); },
+    /** send the next-up scene on air with the chosen transition; the old on-air scene becomes next up */
+    transitionNow() {
+      if (!studioMode) return;
+      const to = scene(previewId) ? previewId : null; if (!to || to === D.current) return;
+      const from = D.current; this.switchScene(to); previewId = from; D.preview = from; save();
+    },
     removeLayer(id) { for (const s of D.scenes) s.layers = s.layers.filter((l) => l.id !== id); closeMedia(id); if (selected === id) selected = null; save(); },
-    moveLayer(id, dir) { const ls = scene().layers, i = ls.findIndex((l) => l.id === id), j = i + dir; if (i < 0 || j < 0 || j >= ls.length) return; [ls[i], ls[j]] = [ls[j], ls[i]]; save(); },
+    moveLayer(id, dir) { const ls = editScene().layers, i = ls.findIndex((l) => l.id === id), j = i + dir; if (i < 0 || j < 0 || j >= ls.length) return; [ls[i], ls[j]] = [ls[j], ls[i]]; save(); },
     fit(id, how) {
       const l = layer(id), m = media.get(id); let sw = l.w, sh = l.h;
       if (m && m.el) { sw = m.el.videoWidth || m.el.naturalWidth || m.el.width || sw; sh = m.el.videoHeight || m.el.naturalHeight || m.el.height || sh; }

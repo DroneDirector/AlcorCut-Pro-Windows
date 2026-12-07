@@ -27,6 +27,7 @@
     });
     try { const s = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); s.getTracks().forEach((t) => t.stop()); } catch (_) {}
     await ST.startAudio();
+    if (ST.doc.studio) { ST.setStudioMode(true, $('#studioNext')); paintStudio(); }
     renderAll(); paintDest();
     meterTimer = setInterval(meters, 60);
   }
@@ -46,7 +47,7 @@
     if (!r) return; if (r.error) { window.__reelixToast(r.error, 'error'); paintProjects(); return; }
     P = { active: r.active, list: r.list };
     window.__reelixReplaceSettings(r.settings);
-    if (started) { await ST.load(r.active, r.studio, r.settings); renderAll(); paintDest(); }
+    if (started) { await ST.load(r.active, r.studio, r.settings); ST.setStudioMode(!!ST.doc.studio, $('#studioNext')); renderAll(); paintDest(); }
     paintProjects(); paintSettings(); fillDevices();
     const a = P.list.find((p) => p.id === P.active); window.__reelixToast(`Project "${a ? a.name : ''}" loaded`, 'ok', 2200);
   }
@@ -78,11 +79,34 @@
   $('#projExp').onclick = async () => { if (started) await ST.flush(); const f = await api.projectExport(P.active); if (f) window.__reelixToast('Project saved (stream keys left out)', 'ok'); };
   $('#projImp').onclick = async () => { if (!(await beforeChange())) return; applyProject(await api.projectImport()); };
   loadProjects();
+
+  // ---------- studio mode: NEXT UP + ON AIR feeds ----------
+  function paintStudio() {
+    const on = ST.studioMode;
+    $('#studioMode').checked = on;
+    $('#pvNext').hidden = $('#pvMid').hidden = $('#pvAirLbl').hidden = !on;
+    $('#pvWrap').classList.toggle('studio', on);
+    $('#studioHint').textContent = on ? 'Edit the next scene, then press Transition to send it on air' : 'Show the next scene beside the one on air';
+    if (on) {
+      const D = ST.doc, nx = ST.scene(ST.previewId), air = ST.scene();
+      $('#pvNextName').textContent = nx ? nx.name : ''; $('#pvAirName').textContent = air ? air.name : '';
+      $('#pvGo').disabled = !nx || nx.id === D.current;
+      $('#pvTrans').value = getS().live.transition || 'fade';
+      $('#pvAir').classList.toggle('live', !!(ST.live && ST.live.on));
+    }
+  }
+  $('#studioMode').onchange = async (e) => { await ensure(); ST.setStudioMode(e.target.checked, $('#studioNext')); renderAll(); paintStudio(); };
+  $('#pvGo').onclick = () => { ST.transitionNow(); renderAll(); paintStudio(); };
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !ST.studioMode || !$('.page[data-page="live"]').classList.contains('active') || /INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)) return;
+    e.preventDefault(); ST.transitionNow(); renderAll(); paintStudio();
+  });
+  window.__reelixPaintStudio = paintStudio;
   // project "More" menu closes after a choice or a click elsewhere
   $$('.proj-pop .btn').forEach((b) => b.addEventListener('click', () => (b.closest('details').open = false)));
   document.addEventListener('mousedown', (e) => { const d = document.querySelector('.proj-menu'); if (d && d.open && !d.contains(e.target)) d.open = false; });
 
-  function renderAll() { renderScenes(); renderLayers(); renderProps(); renderMixer(); }
+  function renderAll() { renderScenes(); renderLayers(); renderProps(); renderMixer(); if (window.__reelixPaintStudio) window.__reelixPaintStudio(); }
 
   // ---------- scenes ----------
   function renderScenes() {
@@ -90,7 +114,10 @@
     D.scenes.forEach((s, i) => {
       const r = document.createElement('div'); r.className = 'li' + (s.id === D.current ? ' on' : '');
       r.innerHTML = `<span class="nm">${i + 1}. ${esc(s.name)}</span><span class="ops"><button title="Rename">✎</button><button title="Duplicate">⧉</button><button title="Delete">✕</button></span>`;
-      r.onclick = () => { ST.switchScene(s.id); renderAll(); };
+      if (ST.studioMode && s.id === ST.previewId && s.id !== D.current) r.classList.add('next');
+      r.onclick = () => { if (ST.studioMode) ST.previewScene(s.id); else ST.switchScene(s.id); renderAll(); };
+      r.ondblclick = () => { if (ST.studioMode) { ST.previewScene(s.id); ST.transitionNow(); renderAll(); } };
+      r.title = ST.studioMode ? 'Click: show as next up · double-click: send on air' : '';
       const [ren, dup, del] = $$('.ops button', r);
       ren.onclick = async (e) => { e.stopPropagation(); const n = await window.__reelixAsk({ title: 'Rename scene', input: s.name }); if (n) { ST.renameScene(s.id, n); renderScenes(); } };
       dup.onclick = (e) => { e.stopPropagation(); ST.duplicateScene(s.id); renderScenes(); };
@@ -107,9 +134,9 @@
   });
 
   // ---------- sources ----------
-  const ICON = { display: 'S', window: 'W', camera: 'C', image: 'I', media: 'V', text: 'T', color: 'B', widget: 'Wg' };
+  const ICON = { display: 'S', window: 'W', camera: 'C', image: 'I', media: 'V', text: 'T', color: 'B', widget: 'Wg', overlay: 'O' };
   function renderLayers() {
-    const box = $('#layerList'), sc = ST.scene(); box.innerHTML = '';
+    const box = $('#layerList'), sc = ST.editScene(); box.innerHTML = '';
     if (!sc.layers.length) box.innerHTML = '<div class="s">No sources yet. Use "+ Add source".</div>';
     [...sc.layers].reverse().forEach((l) => {
       const r = document.createElement('div'); r.className = 'li' + (l.id === ST.selected ? ' on' : '') + (l.visible ? '' : ' off');
@@ -140,6 +167,16 @@
     } else if (t === 'image' || t === 'media') {
       const p = await api.pickMedia(t); if (!p) return;
       const l = ST.addLayer(t, { name: p.split(/[\\/]/).pop(), src: { path: p, loop: true, audio: false } }); setTimeout(() => { ST.fit(l.id, 'fit'); renderProps(); }, 600);
+    } else if (t === 'overlay') {
+      const O = window.ReelixOverlays, items = O.list(), tt = (x) => (window.i18n ? window.i18n.t(x) : x);
+      const pick = await choose('Add an overlay', items.map((o) => ({ id: o.id, name: `${tt(o.group)} · ${tt(o.name)}` })));
+      if (!pick) return;
+      ST.addLayer('overlay', O.create(pick.id, W, H)); renderAll();
+    } else if (t === 'overlayFile') {
+      const p = await api.pickMedia('overlay'); if (!p) return;
+      const vid = /\.(webm|mp4|mov)$/i.test(p);
+      const l = ST.addLayer(vid ? 'media' : 'image', { name: p.split(/[\\/]/).pop(), src: { path: p, loop: true, audio: false } });
+      setTimeout(() => { ST.fit(l.id, 'fit'); renderProps(); }, 600);
     } else if (t === 'text') {
       ST.addLayer('text', { name: 'Text', x: Math.round(W * 0.05), y: Math.round(H * 0.05), w: Math.round(W * 0.4), h: Math.round(H * 0.1), src: { text: 'Live now', size: Math.round(H / 14), color: '#ffffff', outline: '#000000', bg: '', font: 'Segoe UI', bold: true } });
     } else if (t === 'widget') {
@@ -202,6 +239,19 @@
       <div class="toggles"><label class="tg"><input type="checkbox" data-c="src.bgOn" ${l.src.bg ? 'checked' : ''}><i></i>Background box</label></div>
       <p class="hint">Tip: {time} and {date} show the live clock and date.</p>`;
     if (l.type === 'color') typeBox = `<div class="sub-h">Colour</div><div class="row gap"><label class="field sm">Colour<input type="color" data-p="src.color" value="${l.src.color}"></label><label class="field sm">Gradient to<input type="color" data-p="src.color2" value="${l.src.color2 || l.src.color}"></label></div>`;
+    if (l.type === 'overlay') {
+      const fl = window.ReelixOverlays.fields(l);
+      typeBox = `<div class="sub-h">Overlay</div>` + fl.map(([k, label, type]) => {
+        const v = l.src[k] ?? '';
+        if (type === 'color') return `<label class="field sm">${label}<input type="color" data-o="${k}" value="${esc(v)}"></label>`;
+        if (type === 'number') return `<label class="field sm">${label}<input type="number" min="0" data-o="${k}" value="${esc(v)}"></label>`;
+        if (type === 'range') return `<label class="field wide">${label}<input type="range" class="slider" min="0.2" max="3" step="0.1" data-o="${k}" value="${v || 1}"></label>`;
+        if (type === 'check') return `<div class="toggles"><label class="tg"><input type="checkbox" data-o="${k}" ${v ? 'checked' : ''}><i></i>${label}</label></div>`;
+        if (type === 'textarea') return `<label class="field wide">${label}<textarea class="big-text small" data-o="${k}">${esc(v)}</textarea></label>`;
+        return `<label class="field wide">${label}<input data-o="${k}" value="${esc(v)}"></label>`;
+      }).join('') + `<div class="row gap"><button class="btn ghost small" id="oReplay">Replay animation</button></div>
+        <p class="hint">Tip: hide and show this overlay (the eye in the list) to play its animation again on stream.</p>`;
+    }
     if (l.type === 'media') typeBox = `<div class="toggles"><label class="tg"><input type="checkbox" data-c="src.loop" ${l.src.loop !== false ? 'checked' : ''}><i></i>Loop</label></div>`;
     if (l.type === 'widget') {
       const er = ST.widgetError(l.id);
@@ -230,10 +280,13 @@
       ${typeBox}
       <details><summary class="sub-h">Crop</summary>${rng('crop.l', 'Left', 0, 0.45, 0.005, l.crop.l)}${rng('crop.r', 'Right', 0, 0.45, 0.005, l.crop.r)}${rng('crop.t', 'Top', 0, 0.45, 0.005, l.crop.t)}${rng('crop.b', 'Bottom', 0, 0.45, 0.005, l.crop.b)}</details>
       <details><summary class="sub-h">Colour correction</summary>${rng('filters.color.bright', 'Brightness', 0, 200, 1, c.bright)}${rng('filters.color.contrast', 'Contrast', 0, 200, 1, c.contrast)}${rng('filters.color.sat', 'Saturation', 0, 200, 1, c.sat)}${rng('filters.color.hue', 'Hue', -180, 180, 1, c.hue)}${rng('filters.color.blur', 'Blur', 0, 30, 0.5, c.blur)}</details>
-      ${['camera', 'media', 'image', 'display', 'window'].includes(l.type) ? `<details ${k.on ? 'open' : ''}><summary class="sub-h">Green screen</summary>
-        <div class="toggles"><label class="tg"><input type="checkbox" data-c="filters.chroma.on" ${k.on ? 'checked' : ''}><i></i>Remove background colour</label></div>
-        <div class="row gap"><label class="field sm">Key colour<input type="color" data-p="filters.chroma.color" value="${k.color}"></label><button class="btn ghost small" data-key="#00ff00">Green</button><button class="btn ghost small" data-key="#0047bb">Blue</button></div>
-        ${rng('filters.chroma.sim', 'Similarity', 0.05, 1, 0.01, k.sim)}${rng('filters.chroma.smooth', 'Smoothness', 0.01, 0.5, 0.01, k.smooth)}${rng('filters.chroma.spill', 'Spill reduction', 0, 1, 0.01, k.spill)}</details>` : ''}`;
+      ${['camera', 'media', 'image', 'display', 'window'].includes(l.type) ? `<details class="gs" ${k.on || l.type === 'camera' ? 'open' : ''}><summary class="sub-h">Green screen</summary>
+        <div class="toggles"><label class="tg"><input type="checkbox" data-c="filters.chroma.on" ${k.on ? 'checked' : ''}><i></i>Remove the green (or blue) background</label></div>
+        <div class="row gap"><label class="field sm">Key colour<input type="color" data-p="filters.chroma.color" value="${k.color}"></label><button class="btn ghost small" data-key="#00ff00">Green</button><button class="btn ghost small" data-key="#0047bb">Blue</button>
+          <button class="btn ghost small" id="gsAuto" title="Detects your backdrop colour from the edges of the picture">Auto-detect</button><button class="btn ghost small" id="gsPick" title="Then click on the backdrop in the preview">Pick from preview</button></div>
+        ${rng('filters.chroma.sim', 'Similarity', 0.05, 1, 0.01, k.sim)}${rng('filters.chroma.smooth', 'Smoothness', 0.01, 0.5, 0.01, k.smooth)}${rng('filters.chroma.spill', 'Spill reduction', 0, 1, 0.01, k.spill)}
+        <div class="row gap"><button class="btn ghost small" id="gsBg">Add a background behind it…</button></div>
+        <p class="hint">Even light on the backdrop and no green clothing give the cleanest result. Raise Similarity if bits of green remain, lower it if parts of you disappear.</p></details>` : ''}`;
     $$('select[data-p]', box).forEach((s) => (s.value = get(l, s.dataset.p)));
     const set = (p, v) => { const ks = p.split('.'); let o = l; ks.slice(0, -1).forEach((x) => (o = o[x])); o[ks.at(-1)] = v; ST.save(); if (p === 'name') renderLayers(); };
     $$('[data-k]', box).forEach((i) => (i.oninput = () => { l[i.dataset.k] = +i.value || 0; ST.save(); }));
@@ -243,6 +296,21 @@
     const fl = $('[data-flip]', box); if (fl) fl.onclick = () => { l.flipH = !l.flipH; ST.save(); };
     $$('[data-key]', box).forEach((b) => (b.onclick = () => { set('filters.chroma.color', b.dataset.key); renderProps(); }));
     const ro = $('#pReopen'); if (ro) ro.onclick = () => ST.reopen(l.id);
+    // overlay fields
+    $$('[data-o]', box).forEach((i) => (i.oninput = i.onchange = () => { l.src[i.dataset.o] = i.type === 'checkbox' ? i.checked : i.type === 'number' || i.type === 'range' ? +i.value : i.value; ST.save(); }));
+    const rp = $('#oReplay'); if (rp) rp.onclick = () => { l.visible = false; setTimeout(() => { l.visible = true; ST.save(); }, 400); };
+    // green screen tools
+    const keyOn = (col) => { set('filters.chroma.color', col); if (!l.filters.chroma.on) set('filters.chroma.on', true); renderProps(); };
+    const ga = $('#gsAuto'); if (ga) ga.onclick = () => { const c = ST.autoKeyColor(l.id); if (c) { keyOn(c); window.__reelixToast('Backdrop colour detected', 'ok', 2000); } else window.__reelixToast('No green or blue backdrop found at the edges. Use "Pick from preview" instead.', 'info'); };
+    const gp = $('#gsPick'); if (gp) gp.onclick = () => { window.__reelixToast('Click on the backdrop in the preview', 'info', 3000); ST.pickColor((c) => { if (c) keyOn(c); else window.__reelixToast('Click inside the selected source in the preview.', 'info'); }); };
+    const gb = $('#gsBg'); if (gb) gb.onclick = async () => {
+      const kind = await choose('Background behind the green screen', [{ id: 'file', name: 'Image or video from my PC' }, { id: 'color', name: 'Colour / gradient' }]);
+      if (!kind) return; const { W, H } = ST.size;
+      if (kind.id === 'color') ST.addLayerBelow(l.id, 'color', { name: 'Background', src: { color: '#0b2556', color2: '#1f6bff' } });
+      else { const p = await api.pickMedia('background'); if (!p) return; const vid = /\.(mp4|webm|mov)$/i.test(p); const bg = ST.addLayerBelow(l.id, vid ? 'media' : 'image', { name: 'Background · ' + p.split(/[\\/]/).pop(), src: { path: p, loop: true, audio: false } }); setTimeout(() => ST.fit(bg.id, 'fill'), 600); }
+      if (!l.filters.chroma.on) set('filters.chroma.on', true);
+      renderAll();
+    };
     if (l.type === 'widget') {
       $$('select[data-w]', box).forEach((s) => (s.value = String(l.src[s.dataset.w] || (s.dataset.w === 'fps' ? 30 : 0))));
       let wt = 0;
@@ -342,6 +410,7 @@
     $('span', el).textContent = on ? `LIVE ${t}` : 'Offline';
     $('#liveStats').textContent = on && st ? `${st.bitrate} · ${Math.round(st.fps)} fps · ${st.dropped || 0} dropped` : '';
     document.querySelector('.bc').classList.toggle('on', on);
+    $('#pvAir').classList.toggle('live', on);
   }
   api.on('stream-stats', (st) => paintLive(true, st));
   api.on('stream-ended', (d) => { ST.endLive(); paintLive(false); if (d.error) window.__reelixToast('The stream stopped: ' + d.error, 'error', 12000); });

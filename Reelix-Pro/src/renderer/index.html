@@ -335,7 +335,27 @@
         <div id="sceneList" class="live-list"></div>
       </aside>
       <div class="live-center">
-        <div class="preview-wrap card"><canvas id="studioCanvas"></canvas><div class="pv-hint">Click a layer to select it · drag to move · drag a corner to resize (Shift = free)</div></div>
+        <div class="preview-wrap card" id="pvWrap">
+          <div class="pv-bar">
+            <label class="bc-sw" title="Studio mode: prepare the next scene while the current one is on air"><input type="checkbox" id="studioMode"><i></i></label>
+            <b>Studio mode</b><span class="s" id="studioHint">Show the next scene beside the one on air</span>
+          </div>
+          <div class="pv-pair">
+            <div class="pv-pane next" id="pvNext" hidden>
+              <div class="pv-lbl"><span>NEXT UP</span><em id="pvNextName"></em></div>
+              <canvas id="studioNext"></canvas>
+            </div>
+            <div class="pv-mid" id="pvMid" hidden>
+              <button class="btn glow pv-go" id="pvGo" title="Send the next scene on air (Enter)">Transition ▶</button>
+              <select class="mini-sel" data-bind="live.transition" id="pvTrans"><option value="fade">Fade</option><option value="cut">Cut</option><option value="slide">Slide</option><option value="wipe">Wipe</option><option value="zoom">Zoom</option></select>
+            </div>
+            <div class="pv-pane air" id="pvAir">
+              <div class="pv-lbl" id="pvAirLbl" hidden><span>ON AIR</span><em id="pvAirName"></em></div>
+              <canvas id="studioCanvas"></canvas>
+            </div>
+          </div>
+          <div class="pv-hint">Click a layer to select it · drag to move · drag a corner to resize (Shift = free)</div>
+        </div>
         <div class="card mixer">
           <div class="card-h"><h3>Audio mixer</h3><button class="link" id="addAudio">+ Add audio device</button></div>
           <div id="mixer"></div>
@@ -350,7 +370,7 @@
           <div class="s bc-stats" id="liveStats"></div>
         </div>
         <div class="card-h"><h3>Sources</h3>
-          <select id="addSource" class="mini-sel"><option value="">+ Add source…</option><option value="display">Screen / monitor</option><option value="window">Window</option><option value="camera">Camera</option><option value="image">Image</option><option value="media">Video file</option><option value="text">Text</option><option value="widget">Widget (chat, alerts, web page)</option><option value="color">Colour / gradient</option></select>
+          <select id="addSource" class="mini-sel"><option value="">+ Add source…</option><option value="display">Screen / monitor</option><option value="window">Window</option><option value="camera">Camera</option><option value="image">Image</option><option value="media">Video file</option><option value="text">Text</option><option value="overlay">Overlay graphics (lower thirds, frames, tickers…)</option><option value="overlayFile">Overlay file (PNG, GIF, WebM with transparency)</option><option value="widget">Widget (chat, alerts, web page)</option><option value="color">Colour / gradient</option></select>
         </div>
         <div id="layerList" class="live-list"></div>
         <div id="props" class="props"></div>
@@ -760,5 +780,5 @@
 </div>
 <div class="toasts" id="toasts"></div>
 <div class="flash" id="flash"></div>
-<script src="i18n.js"></script><script src="sounds.js"></script><script src="library.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="app.js"></script><script src="live.js"></script><script src="extras-ui.js"></script>
+<script src="i18n.js"></script><script src="sounds.js"></script><script src="library.js"></script><script src="overlays.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="app.js"></script><script src="live.js"></script><script src="extras-ui.js"></script>
 </body></html>

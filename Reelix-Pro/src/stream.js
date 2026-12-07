@@ -255,7 +255,10 @@ function init(ctx) {
     .filter((s) => s.name !== 'Reelix Pro').map((s) => ({ id: s.id, name: s.name, type: s.id.startsWith('screen') ? 'screen' : 'window', thumb: s.thumbnail.toDataURL() })));
 
   ipcMain.handle('pick-media', async (_e, kind) => {
-    const filters = kind === 'image' ? [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'] }] : [{ name: 'Video', extensions: ['mp4', 'webm', 'mov', 'mkv'] }];
+    const filters = kind === 'image' ? [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'] }]
+      : kind === 'overlay' ? [{ name: 'Overlays with transparency', extensions: ['png', 'gif', 'webp', 'apng', 'svg', 'webm'] }]
+      : kind === 'background' ? [{ name: 'Background image or video', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'mp4', 'webm', 'mov'] }]
+      : [{ name: 'Video', extensions: ['mp4', 'webm', 'mov', 'mkv'] }];
     const r = await dialog.showOpenDialog({ properties: ['openFile'], filters }); return r.canceled ? null : r.filePaths[0];
   });
   // Upload speed check (like OBS's bandwidth test): a few uploads to a public speed-test endpoint.
