@@ -1083,3 +1083,5 @@ body.boosted .bst-word::after{content:'';position:absolute;inset:-25% -8%;border
 @keyframes bstFlow{from{background-position:0% 50%}to{background-position:300% 50%}}
 @keyframes bstHaze{50%{opacity:.6;transform:scale(1.06,.94)}}
 @media (prefers-reduced-motion:reduce){body.boosted .bst-grad{animation:none}}
+.hk-btn.hk-bad{border-color:#e5383b!important;color:#ff8a8a!important;box-shadow:0 0 0 1px #e5383b}
+#askErr{white-space:pre-line}

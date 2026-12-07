@@ -1,5 +1,9 @@
 /* Reelix Pro - de interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['de'] = d; })({
+"Some shortcuts are taken by another app": "Einige Tastenkürzel werden von einer anderen App verwendet",
+"Pick free shortcuts for me": "Freie Tastenkürzel für mich wählen",
+"No free shortcut was found. Please choose one under Settings → Hotkeys.": "Kein freies Tastenkürzel gefunden. Bitte wähle eines unter Einstellungen → Tastenkürzel.",
+"Another app is using this shortcut. Click to choose another.": "Eine andere App nutzt dieses Tastenkürzel. Klicke, um ein anderes zu wählen.",
 "In-game overlay on / off": "Spiel-Overlay an/aus",
 "In-game overlay": "Spiel-Overlay",
 "Close the overlay (Esc)": "Overlay schließen (Esc)",

@@ -15,14 +15,19 @@ function startGame(g) {
   if (!g || !g.path) return { error: 'No game chosen.' };
   if (!/^[a-z]+:\/\//i.test(g.path) && !fs.existsSync(g.path)) return { error: `"${g.name}" was not found. It may have been moved or uninstalled.` };
   try {
-    if (/\.exe$/i.test(g.path)) { const p = spawn(g.path, [], { cwd: path.dirname(g.path), detached: true, stdio: 'ignore', windowsHide: false }); p.on('error', () => {}); p.unref(); }
+    if (/\.exe$/i.test(g.path) && !/"/.test(g.path)) {
+      // "start" goes through Windows like a double-click: games that ask for admin rights get their prompt,
+      // and the game runs from its own folder
+      const p = spawn('cmd.exe', ['/d /s /c start "" /D "' + path.dirname(g.path) + '" "' + g.path + '"'], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true });
+      p.on('error', () => {}); p.unref();
+    }
     else shell.openPath(g.path).then((e) => { if (e) ctx.send('toast', { kind: 'error', text: e }); });
     ctx.log('booster: started game ' + g.name);
     return { ok: true };
   } catch (e) { return { error: e.message }; }
 }
 
-let ctx = null, stateFile = '', boosted = null, watchTimer = null, gameGoneAt = 0;
+let ctx = null, stateFile = '', boosted = null, watchTimer = null, gameGoneAt = 0, lock = null;
 const S = () => ctx.settings();
 
 function ps(action, data, timeout = 90000) {
@@ -47,14 +52,19 @@ function cfg() { const b = S().booster || {}; return b; }
 function gameList() { const b = cfg(), g = S().game || {}; return [...new Set([...(b.games || []), ...(g.list || [])].map((n) => String(n).replace(/\.exe$/i, '').toLowerCase()))].filter(Boolean); }
 
 async function boost(opts = {}) {
+  if (lock) { await lock.catch(() => {}); }
   if (boosted) return { ok: true, already: true, ...boosted.result };
+  let release; lock = new Promise((r) => (release = r));
+  try { return await doBoost(opts); } finally { lock = null; release(); }
+}
+async function doBoost(opts) {
   const b = cfg();
   const req = { plan: b.plan || 'high', close: b.closeApps || [], force: !!b.force, memory: b.memory !== false, gameMode: b.gameMode !== false,
     quiet: b.quiet !== false, dns: !!b.dns, temp: !!b.temp, game: b.priority !== false ? opts.game || '' : '' };
   ctx.send('booster', { state: 'boosting' });
   try {
     const r = await ps('boost', req);
-    boosted = { before: r.before, game: req.game, since: Date.now(), auto: !!opts.auto, result: r };
+    boosted = { before: r.before, game: req.game, since: Date.now(), auto: !!opts.auto, result: r, seen: !!opts.auto };
     saveState();
     ctx.log(`booster: on (${(r.steps || []).join(', ')}; closed ${(r.closed || []).join(', ') || 'none'}; freed ${r.freedMB} MB)`);
     ctx.send('booster', { state: 'on', result: r, since: boosted.since, auto: boosted.auto, game: req.game });
@@ -75,6 +85,11 @@ async function boost(opts = {}) {
 }
 
 async function restore() {
+  if (lock) { await lock.catch(() => {}); }
+  let release; lock = new Promise((r) => (release = r));
+  try { return await doRestore(); } finally { lock = null; release(); }
+}
+async function doRestore() {
   const saved = boosted || (() => { try { return JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch (_) { return null; } })();
   if (!saved) { ctx.send('booster', { state: 'off' }); return { ok: true }; }
   try { await ps('restore', { before: saved.before, game: saved.game }); } catch (e) { ctx.log('booster restore failed: ' + e.message); }
@@ -97,7 +112,8 @@ async function tick() {
   if (!boosted.auto || !boosted.game) return;
   const apps = await ctx.apps().catch(() => null); if (!apps) return;
   const running = apps.some((a) => String(a.name).toLowerCase() === boosted.game.toLowerCase());
-  if (running) { gameGoneAt = 0; return; }
+  if (running) { gameGoneAt = 0; if (!boosted.seen) { boosted.seen = true; saveState(); } return; }
+  if (!boosted.seen) return;   // never seen yet (still loading, or started through a launcher): don't end the boost
   if (!gameGoneAt) { gameGoneAt = Date.now(); return; }
   if (Date.now() - gameGoneAt > 15000) { await restore(); ctx.send('toast', { kind: 'info', text: 'Game closed: your PC settings are back to normal' }); }
 }
@@ -106,7 +122,8 @@ function init(c) {
   ctx = c; stateFile = path.join(c.userData, 'boost-state.json');
   // left boosted by a crash or restart → put things back
   if (fs.existsSync(stateFile)) setTimeout(() => restore(), 4000);
-  watchTimer = setInterval(() => { tick().catch(() => {}); }, 5000);
+  let ticking = false;
+  watchTimer = setInterval(() => { if (ticking || lock) return; ticking = true; tick().catch(() => {}).finally(() => { ticking = false; }); }, 5000);
   ipcMain.handle('booster-state', async () => { try { const st = await ps('state', {}, 30000); return { ...st, boosted: !!boosted, since: boosted && boosted.since, result: boosted && boosted.result, auto: boosted && boosted.auto, game: boosted && boosted.game }; } catch (e) { return { error: e.message, boosted: !!boosted }; } });
   ipcMain.handle('booster-boost', (_e, o) => boost(o || {}));
   ipcMain.handle('booster-restore', () => restore());

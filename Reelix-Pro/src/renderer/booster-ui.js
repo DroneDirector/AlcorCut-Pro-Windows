@@ -62,6 +62,9 @@
     let level = 0, target = 0, raf = 0, parts = [], last = 0;
     const cols = ['255,210,63', '255,122,24', '255,46,99', '255,243,196'];
     function frame(t) {
+      if (!page().classList.contains('active') || document.hidden) {   // page not shown: no drawing at all
+        level = target; parts = []; raf = 0; last = 0; if (map) map.setAttribute('scale', '0'); word.classList.remove('heat'); return;
+      }
       const dt = Math.min(50, last ? t - last : 16); last = t;
       level += (target - level) * Math.min(1, dt / 450);           // eases in and settles back out
       if (map) map.setAttribute('scale', (level * 9).toFixed(2));
@@ -85,7 +88,7 @@
       if (target > 0 || level > 0.01 || parts.length) raf = requestAnimationFrame(frame);
       else { raf = 0; last = 0; if (map) map.setAttribute('scale', '0'); word.classList.remove('heat'); x.clearRect(0, 0, W, H); }
     }
-    return (on) => { target = on ? 1 : 0; if (!raf) raf = requestAnimationFrame(frame); };
+    return (on) => { target = on ? 1 : 0; if (!raf && page().classList.contains('active') && (on || level > 0.01 || parts.length)) raf = requestAnimationFrame(frame); };
   })();
 
   // ---------- state ----------
@@ -181,7 +184,8 @@
       const r = await api.boosterBoost({});
       busy = false;
       if (r && r.error) { paintState(); return toast(r.error, 'error'); }
-      on = true; since = Date.now(); explode(); boostSound(); paintState(); paintResult(r);
+      if (!on) { on = true; since = Date.now(); explode(); boostSound(); }   // normally already done by the 'booster' event
+      paintState(); paintResult(r);
       toast(r.freedMB > 0 ? `Boosted: ${fmtMB(r.freedMB)} memory freed` : 'Boosted: your PC is set for gaming', 'ok');
       setTimeout(loadInfo, 1500);
     } else {
@@ -199,6 +203,7 @@
   });
 
   document.querySelector('.nav[data-page="booster"]').addEventListener('click', () => { loadInfo(); loadLive(); });
+  new MutationObserver(() => { if (page().classList.contains('active')) { loadT = Date.now(); loadInfo(); loadLive(); paintState(); } }).observe(page(), { attributes: true, attributeFilter: ['class'] });
   setInterval(() => { if (on) paintState(); }, 1000);
   setInterval(loadLive, 2000);
   setInterval(() => { if (page().classList.contains('active') && Date.now() - loadT > 15000) { loadT = Date.now(); loadInfo(); } }, 5000);

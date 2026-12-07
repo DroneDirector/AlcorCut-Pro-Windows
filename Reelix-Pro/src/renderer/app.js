@@ -13,7 +13,8 @@ function save(part) {
   saveT = setTimeout(async () => {
     const r = await api.saveSettings(part || S);
     if (window.__reelixLiveSettingsChanged) window.__reelixLiveSettingsChanged();
-    if (r && r.badHotkeys && r.badHotkeys.length) toast(`Couldn't register ${r.badHotkeys.join(', ')} — another app may be using it.`, 'error');
+    if (r && r.hotkeyConflicts && r.hotkeyConflicts.length) hotkeyConflicts(r.hotkeyConflicts);
+    if (window.__reelixMarkHotkeys) window.__reelixMarkHotkeys();
   }, 220);
   refresh();
 }
@@ -1537,3 +1538,30 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.cla
 // ---------- changes made from the in-game overlay ----------
 api.on('settings-patch', (d) => { if (!d || !d.path || !S) return; set(d.path, d.value); bindAll(); save(); });
 api.on('go-page', (p) => { if (p) go(p); });
+
+// ---------- shortcuts another app already uses: one clear notice, a one-click fix, and red marks under Hotkeys ----------
+const HK_NAMES = { record: 'Start / stop recording', pause: 'Pause / resume', screenshot: 'Screenshot', region: 'Region screenshot', replay: 'Save instant replay', ocr: 'Copy text from the screen',
+  scrollShot: 'Scrolling screenshot', windowShot: 'Window screenshot', picker: 'Colour picker', ruler: 'Ruler', timelapse: 'Timelapse', live: 'Go live / end stream', micMute: 'Mute microphone (Live)', gameOverlay: 'In-game overlay',
+  marker: 'Add a marker', draw: 'Draw on screen', guide: 'Step-by-step guide', repeatShot: 'Repeat screenshots', prompter: 'Teleprompter', timer: 'On-screen timer', qr: 'Read a QR code', nextScene: 'Next scene', prevScene: 'Previous scene' };
+let hkBusy = false;
+async function hotkeyConflicts(list) {
+  if (hkBusy || !list || !list.length) return; hkBusy = true;
+  const lines = list.map((c) => `• ${pretty(c.acc)} (${HK_NAMES[c.action] || c.action})${c.owner ? ' is probably used by ' + c.owner : ''}`).join('\n');
+  const yes = await ask({ title: 'Some shortcuts are taken by another app',
+    text: `${lines}\n\nWindows lets only one app own a shortcut. Reelix can pick free shortcuts for these now, or you can change them under Settings → Hotkeys, or turn the shortcut off in the other app. Reelix keeps trying in the background, so they start working by themselves once the other app lets go.`,
+    ok: 'Pick free shortcuts for me' });
+  hkBusy = false;
+  if (!yes) { markHotkeys(); return; }
+  const r = await api.hotkeyFix(list.map((c) => c.action));
+  if (r && r.hotkeys) { S.hotkeys = r.hotkeys; bindAll(); refresh(); }
+  const n = Object.keys((r && r.fixed) || {}).length;
+  toast(n ? `${n} shortcut${n > 1 ? 's' : ''} changed: ${Object.entries(r.fixed).map(([a, k]) => `${HK_NAMES[a] || a} → ${pretty(k)}`).join(', ')}` : 'No free shortcut was found. Please choose one under Settings → Hotkeys.', n ? 'ok' : 'error', 9000);
+  markHotkeys();
+}
+async function markHotkeys() {
+  const bad = (await api.hotkeyStatus().catch(() => ({}))) || {};
+  $$('[data-hk]').forEach((b) => { const on = !!bad[b.dataset.hk]; b.classList.toggle('hk-bad', on); b.title = on ? 'Another app is using this shortcut. Click to choose another.' : ''; });
+}
+window.__reelixMarkHotkeys = markHotkeys;
+api.on('hotkey-conflicts', (c) => hotkeyConflicts(c));
+setTimeout(markHotkeys, 5000);

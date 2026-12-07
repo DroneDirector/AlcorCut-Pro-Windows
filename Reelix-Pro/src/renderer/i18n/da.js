@@ -1,5 +1,9 @@
 /* Reelix Pro - da interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['da'] = d; })({
+"Some shortcuts are taken by another app": "Nogle genveje bruges af en anden app",
+"Pick free shortcuts for me": "Vælg ledige genveje for mig",
+"No free shortcut was found. Please choose one under Settings → Hotkeys.": "Der blev ikke fundet en ledig genvej. Vælg en under Indstillinger → Genvejstaster.",
+"Another app is using this shortcut. Click to choose another.": "En anden app bruger denne genvej. Klik for at vælge en anden.",
 "In-game overlay on / off": "Spil-overlay til/fra",
 "In-game overlay": "Spil-overlay",
 "Close the overlay (Esc)": "Luk overlayet (Esc)",

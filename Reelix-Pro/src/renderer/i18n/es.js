@@ -1,5 +1,9 @@
 /* Reelix Pro - es interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['es'] = d; })({
+"Some shortcuts are taken by another app": "Otra app está usando algunos atajos",
+"Pick free shortcuts for me": "Elige atajos libres por mí",
+"No free shortcut was found. Please choose one under Settings → Hotkeys.": "No se encontró ningún atajo libre. Elige uno en Ajustes → Atajos.",
+"Another app is using this shortcut. Click to choose another.": "Otra app usa este atajo. Pulsa para elegir otro.",
 "In-game overlay on / off": "Superposición en el juego sí/no",
 "In-game overlay": "Superposición en el juego",
 "Close the overlay (Esc)": "Cerrar la superposición (Esc)",

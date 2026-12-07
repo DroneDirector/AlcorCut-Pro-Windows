@@ -22,6 +22,20 @@ function Free-MB { [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhy
 function Total-MB { [math]::Round((Get-CimInstance Win32_OperatingSystem).TotalVisibleMemorySize / 1024) }
 function Active-Scheme { $o = (powercfg /getactivescheme) -join ' '; if ($o -match '([0-9a-f]{8}-[0-9a-f-]{27})') { $Matches[1] } else { '' } }
 function Schemes { $l = @(); foreach ($line in (powercfg /list)) { if ($line -match '([0-9a-f]{8}-[0-9a-f-]{27})\s+\((.+?)\)') { $l += @{ guid = $Matches[1]; name = $Matches[2] } } }; $l }
+# Find the High / Ultimate performance plan. Windows hides these on many laptops; then a copy is made once and
+# named "... (Reelix)" so it is found again next time, in any Windows language.
+function Plan-Guid($kind) {
+  $src = if ($kind -eq 'ultimate') { $ULTIMATE } else { $HIGH }
+  $tag = if ($kind -eq 'ultimate') { 'Ultimate performance (Reelix)' } else { 'High performance (Reelix)' }
+  $all = @(Schemes)
+  $hit = $all | Where-Object { $_.guid -eq $src -or $_.name -eq $tag } | Select-Object -First 1
+  if ($hit) { return $hit.guid }
+  try {
+    $o = (powercfg -duplicatescheme $src 2>$null) -join ' '
+    if ($o -match '([0-9a-f]{8}-[0-9a-f-]{27})') { $n = $Matches[1]; powercfg -changename $n $tag | Out-Null; return $n }
+  } catch {}
+  return $null
+}
 function Reg-Get($p, $n) { try { (Get-ItemProperty -Path $p -Name $n -ErrorAction Stop).$n } catch { $null } }
 function Reg-Set($p, $n, $v) { if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -Path $p -Name $n -Value $v -Type DWord -Force }
 $TOAST = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications'
@@ -57,7 +71,7 @@ function Trim-Memory {
 function Clean-Temp {
   $bytes = 0; $cut = (Get-Date).AddDays(-1)
   foreach ($d in @($env:TEMP)) {
-    Get-ChildItem -Path $d -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt $cut } | ForEach-Object {
+    Get-ChildItem -Path $d -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt $cut -and $_.Name -notlike 'reelix*' } | ForEach-Object {
       $len = $_.Length; try { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop; $bytes += $len } catch {} }
   }
   [math]::Round($bytes / 1MB)
@@ -79,15 +93,10 @@ switch ($Action) {
   'boost' {
     $before = @{ scheme = (Active-Scheme); toast = (Reg-Get $TOAST 'ToastEnabled'); gameMode = (Reg-Get $GAMEBAR 'AutoGameModeEnabled') }
     $free0 = Free-MB; $steps = @()
-    if ($req.plan -eq 'ultimate') {
-      if (-not (@(Schemes) | Where-Object { $_.guid -eq $ULTIMATE -or $_.name -match 'Ultimate' })) { try { powercfg -duplicatescheme $ULTIMATE $ULTIMATE | Out-Null } catch {} }
-      $u = @(Schemes) | Where-Object { $_.guid -eq $ULTIMATE -or $_.name -match 'Ultimate' } | Select-Object -First 1
-      $g = if ($u) { $u.guid } else { $HIGH }
-      powercfg /setactive $g | Out-Null; $steps += 'plan'
-    } elseif ($req.plan -eq 'high') {
-      $h = @(Schemes) | Where-Object { $_.guid -eq $HIGH } | Select-Object -First 1
-      if (-not $h) { try { powercfg -duplicatescheme $HIGH $HIGH | Out-Null } catch {} }
-      powercfg /setactive $HIGH | Out-Null; $steps += 'plan'
+    if ($req.plan -eq 'ultimate' -or $req.plan -eq 'high') {
+      $g = Plan-Guid ([string]$req.plan)
+      if (-not $g -and $req.plan -eq 'ultimate') { $g = Plan-Guid 'high' }   # Ultimate not allowed on this PC: use High
+      if ($g) { powercfg /setactive $g | Out-Null; if ((Active-Scheme) -eq $g) { $steps += 'plan' } }
     }
     $closed = @(); if ($req.close) { $closed = @(Close-Apps $req.close ([bool]$req.force)) }
     if ($req.gameMode) { Reg-Set $GAMEBAR 'AutoGameModeEnabled' 1; Reg-Set $GAMEBAR 'AllowAutoGameMode' 1; $steps += 'gamemode' }

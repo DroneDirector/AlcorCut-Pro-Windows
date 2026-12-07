@@ -621,15 +621,41 @@ setInterval(() => { if (recorder) broadcastState(); }, 250);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------------- hotkeys + tray ----------------
+// Shortcuts another app already holds (NVIDIA, AMD, Discord…): remembered, retried quietly every minute,
+// and reported once (not on every settings change).
+let hkFailed = new Map(), hkReported = new Set(), hkRetry = null;
+const HK_OWNERS = {
+  'Alt+F10': 'NVIDIA overlay (save Instant Replay)', 'Alt+F9': 'NVIDIA overlay (record)', 'Alt+F1': 'NVIDIA overlay (screenshot)', 'Alt+Z': 'NVIDIA overlay', 'Alt+R': 'AMD overlay',
+  'CommandOrControl+Shift+S': 'AMD Software (instant replay)', 'CommandOrControl+Shift+E': 'AMD Software (record)', 'CommandOrControl+Shift+I': 'AMD Software (screenshot)',
+  'CommandOrControl+Shift+M': 'Discord (mute)', 'CommandOrControl+Shift+D': 'Discord (deafen)', 'Alt+F8': 'a game or graphics overlay',
+};
 function registerHotkeys() {
   globalShortcut.unregisterAll();
   const h = settings.hotkeys, bad = [];
-  const reg = (acc, fn) => { if (!acc) return; try { if (!globalShortcut.register(acc, fn)) bad.push(acc); } catch (_) { bad.push(acc); } };
+  hkFailed = new Map();
+  const reg = (acc, fn, action) => { if (!acc) return; let ok = false; try { ok = globalShortcut.register(acc, fn); } catch (_) {} if (!ok) { bad.push(acc); if (action) hkFailed.set(action, acc); } };
   if (hotkeysSuspended || !activated()) return bad;
   // while the in-game overlay is open it owns the keyboard: only its own key works (to close it), nothing else triggers
-  if (gameOverlay.isOpen()) { reg(h.gameOverlay, () => runAction('gameOverlay')); return bad; }
-  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse', 'live', 'micMute', 'gameOverlay', 'marker', 'draw', 'guide', 'repeatShot', 'prompter', 'timer', 'qr', 'nextScene', 'prevScene']) reg(h[a], () => runAction(a));
+  if (gameOverlay.isOpen()) { reg(h.gameOverlay, () => runAction('gameOverlay'), 'gameOverlay'); return bad; }
+  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse', 'live', 'micMute', 'gameOverlay', 'marker', 'draw', 'guide', 'repeatShot', 'prompter', 'timer', 'qr', 'nextScene', 'prevScene']) reg(h[a], () => runAction(a), a);
+  if (hkFailed.size && !hkRetry) hkRetry = setInterval(() => { if (!hkFailed.size) { clearInterval(hkRetry); hkRetry = null; return; } if (!hotkeysSuspended && !gameOverlay.isOpen()) registerHotkeys(); }, 60000);
   return bad;
+}
+// conflicts not told yet; once told, a combination is not reported again until it is changed
+function newHotkeyConflicts() {
+  const out = [];
+  for (const [action, acc] of hkFailed) { const k = action + '=' + acc; if (hkReported.has(k)) continue; hkReported.add(k); out.push({ action, acc, owner: HK_OWNERS[acc] || '' }); }
+  return out;
+}
+function freeHotkey(action) {
+  const used = new Set(Object.entries(settings.hotkeys).filter(([k]) => k !== action).map(([, v]) => v).filter(Boolean));
+  const cur = settings.hotkeys[action] || '', key = cur.split('+').pop() || 'F9';
+  const cands = [`CommandOrControl+Alt+${key}`, `CommandOrControl+Shift+Alt+${key}`, `Shift+Alt+${key}`, ...['F2', 'F3', 'F4', 'F6', 'F7', 'F11', 'F12'].flatMap((f) => [`CommandOrControl+Alt+${f}`, `Shift+Alt+${f}`])];
+  for (const c of cands) {
+    if (used.has(c) || c === cur) continue;
+    let ok = false; try { ok = globalShortcut.register(c, () => {}); } catch (_) {} if (ok) { globalShortcut.unregister(c); return c; }
+  }
+  return '';
 }
 // ---------------- ON AIR sign (while live streaming) ----------------
 let onAirWin = null, onAirState = null;   // { platforms, started }
@@ -958,13 +984,23 @@ function ipc() {
     return r;
   });
   ipcMain.handle('license-deactivate', async () => { const s = await license.deactivateAsync(); registerHotkeys(); stopReplay(); updateTray(); return s; });
+  let lastHotkeys = JSON.stringify(settings.hotkeys);
   ipcMain.handle('save-settings', (_e, s) => {
     // arrays (gamepad combos) must replace, not merge
     if (s && s.gamepad) for (const k of Object.keys(s.gamepad)) if (Array.isArray(s.gamepad[k])) settings.gamepad[k] = s.gamepad[k];
     const replayKey = JSON.stringify([settings.replay, settings.video]);
     settings = merge(settings, s); saveSettings();
     if (replayKey !== JSON.stringify([settings.replay, settings.video])) stopReplay().then(startReplay); applyContentProtection(); updateTray(); applyTheme(); pushPadConfig(); applyLoginItem();
-    return { badHotkeys: registerHotkeys() };
+    const hk = JSON.stringify(settings.hotkeys);
+    if (hk !== lastHotkeys) { lastHotkeys = hk; registerHotkeys(); }   // only when shortcuts changed, not on every setting
+    return { hotkeyConflicts: newHotkeyConflicts() };
+  });
+  ipcMain.handle('hotkey-status', () => Object.fromEntries(hkFailed));
+  ipcMain.handle('hotkey-fix', (_e, actions) => {
+    const fixed = {};
+    for (const a of actions || []) { if (!hkFailed.has(a)) continue; const c = freeHotkey(a); if (c) { settings.hotkeys[a] = c; fixed[a] = c; } }
+    saveSettings(); lastHotkeys = JSON.stringify(settings.hotkeys); registerHotkeys();
+    return { fixed, hotkeys: settings.hotkeys, still: Object.fromEntries(hkFailed) };
   });
   ipcMain.handle('reset-settings', () => { settings = defaults(); saveSettings(); registerHotkeys(); applyContentProtection(); applyTheme(); pushPadConfig(); return settings; });
   ipcMain.handle('theme', () => resolvedTheme());
@@ -1189,6 +1225,7 @@ app.whenReady().then(async () => {
   tray.on('click', () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); });
   updateTray();
   registerHotkeys();
+  setTimeout(() => { const c = newHotkeyConflicts(); if (c.length) send('hotkey-conflicts', c); }, 4000);
   setupGamepad();
   nativeTheme.on('updated', () => send('theme', resolvedTheme()));
   applyTheme();
