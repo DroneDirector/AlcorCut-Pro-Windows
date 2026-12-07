@@ -1102,3 +1102,5 @@ body.boosted .bst-word::after{content:'';position:absolute;inset:-25% -8%;border
 .layer-menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
 .key-cap{font-size:22px;font-weight:700;text-align:center;padding:18px;border-radius:12px;background:var(--panel2);margin-top:10px}
 html.light .layer-menu{background:#fff}
+.lock-thumb svg{stroke:var(--accent)}
+.sl-box{padding:10px 12px;margin:6px 0 10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}

@@ -960,6 +960,33 @@
       <div class="row gap"><button class="btn ghost small" id="bkPick">Choose folder…</button><button class="btn ghost small" id="bkNow">Back up now</button><button class="btn ghost small" id="bkOpen">Open folder</button></div>
       <p class="hint">Saves your settings, hotkeys, looks, live projects, gallery albums and game profiles as a dated file. Pick a OneDrive or Dropbox folder to keep them safe if the PC breaks. To restore, use Import settings and choose a backup file. Stream keys and sign-ins are never included.</p>
     </div>
+    <div class="card" id="shareLinksCard">
+      <div class="card-h"><h3>Share links</h3><span class="s">Your own storage, no Reelix servers</span></div>
+      <div class="row gap"><label class="field">Make links with<select data-bind="share.target" id="slTarget">
+        <option value="off">Off</option><option value="synology">Synology NAS</option><option value="webdav">Other NAS or cloud (WebDAV, Nextcloud, QNAP, TrueNAS…)</option>
+        <option value="dropbox">Dropbox</option><option value="onedrive">OneDrive</option><option value="gdrive">Google Drive</option></select></label>
+        <label class="field">Links stop working after<select data-bind="share.expiryDays" data-num><option value="0">Never</option><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option></select></label></div>
+      <div id="slSyno" class="sl-box" hidden>
+        <div class="row gap"><label class="field wide">NAS address<input data-bind="share.nas.synology.url" placeholder="https://my-nas:5001 or https://name.synology.me:5001" spellcheck="false"></label></div>
+        <div class="row gap"><label class="field">User name<input data-bind="share.nas.synology.user" autocomplete="off" spellcheck="false"></label><label class="field">Password<input type="password" data-bind="share.nas.synology.pass" autocomplete="off"></label>
+          <label class="field">Folder<input data-bind="share.nas.synology.folder" placeholder="home/Reelix Pro"></label></div>
+        <div class="row gap"><button class="btn ghost small" data-connect="synology">Connect and test</button><span class="s" id="slSynoState"></span></div>
+        <p class="hint">Tip: make a separate DSM user just for Reelix with access to one folder only, and allow it to share links (Control Panel → Privileges). Two-step sign-in is supported: Reelix asks for the 6-digit code once.</p>
+      </div>
+      <div id="slDav" class="sl-box" hidden>
+        <div class="row gap"><label class="field wide">WebDAV address<input data-bind="share.nas.webdav.url" placeholder="https://cloud.example.com/remote.php/dav/files/me/  or  https://my-nas:5006/" spellcheck="false"></label></div>
+        <div class="row gap"><label class="field">User name<input data-bind="share.nas.webdav.user" autocomplete="off" spellcheck="false"></label><label class="field">Password or app password<input type="password" data-bind="share.nas.webdav.pass" autocomplete="off"></label>
+          <label class="field">Folder<input data-bind="share.nas.webdav.folder" placeholder="Reelix Pro"></label></div>
+        <div class="row gap"><label class="field wide">Public web address of that folder (optional)<input data-bind="share.nas.webdav.publicBase" placeholder="https://share.example.com/reelix" spellcheck="false"></label></div>
+        <div class="row gap"><button class="btn ghost small" data-connect="webdav">Connect and test</button><span class="s" id="slDavState"></span></div>
+        <p class="hint">Works with QNAP, TrueNAS, Asustor, WD, Unraid and others with WebDAV turned on. On Nextcloud and ownCloud, Reelix makes real share links (with expiry and password).</p>
+      </div>
+      <div id="slCloud" class="sl-box" hidden>
+        <div class="row gap"><button class="btn ghost small" id="slSignin">Connect my account</button><span class="s" id="slCloudState"></span></div>
+        <p class="hint">Opens the sign-in page in your browser. Reelix only gets access to the files it uploads itself (a "Reelix Pro" folder).</p>
+      </div>
+      <p class="hint">Use "Get a share link" on any capture: it is uploaded and the link is copied, ready to paste. Passwords and sign-ins are stored encrypted on this PC and are never in backups. All connections use https; a NAS with its own certificate is only trusted after you confirm it once.</p>
+    </div>
     <div class="card" id="profilesCard">
       <div class="card-h"><h3>Game profiles</h3><label class="tg"><input type="checkbox" data-bind="profiles.enabled"><i></i>Switch automatically</label></div>
       <div id="profList"></div>

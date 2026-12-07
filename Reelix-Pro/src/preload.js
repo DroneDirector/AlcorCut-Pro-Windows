@@ -144,6 +144,8 @@ contextBridge.exposeInMainWorld('reelix', {
   monitorHide: () => ipcRenderer.send('monitor-close'),
   monitorFrame: (buf) => ipcRenderer.send('monitor-frame', buf),
   hotkeysSuspend: (on) => ipcRenderer.send('hotkeys-suspend', on),
+  shareCert: invoke('share-cert'), shareTest: invoke('share-test'), shareSignin: invoke('share-signin'), shareAvailable: invoke('share-available'), shareLink: invoke('share-link'),
+  vaultLock: invoke('vault-lock'), vaultView: invoke('vault-view'), vaultUnlock: invoke('vault-unlock'),
   liveKeys: (list) => ipcRenderer.send('live-keys', list),
   padAction: (a) => ipcRenderer.send('pad-action', a),
   midiAction: (a) => ipcRenderer.send('midi-action', a),

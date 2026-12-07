@@ -44,12 +44,16 @@ const discord = require('./discord');
 const sensors = require('./sensors');
 const crosshair = require('./crosshair');
 const sessions = require('./sessions');
+const vault = require('./vault');
+const share = require('./share');
 const activeTmp2 = () => [recorder && recorder.tmpDir, replay && replay.tmpDir];
 fps.init({ foreground: () => winHelper.foreground(), log: (l) => crash.log(l) });
 discord.init({ ipcMain, settings: () => settings, log: (l) => crash.log(l), toast: (kind, text) => send('toast', { kind, text }),
   progress: (id, label, p, done) => send('task-progress', { id, label, p, done: !!done }) });
 crosshair.init({ settings: () => settings, patch: (p, v) => send('settings-patch', { path: p, value: v }), protect: (w, hide) => protect.apply(w, hide) });
 sessions.init({ settings: () => settings, foreground: () => winHelper.foreground(), apps: () => winHelper.apps(), fps, send: (ch, d) => send(ch, d), log: (l) => crash.log(l) });
+share.init({ settings: () => settings, log: (l) => crash.log(l), progress: (id, label, p, done) => send('task-progress', { id, label, p, done: !!done }),
+  patchSecret: (p, v) => { const ks = p.split('.'); let o = settings; ks.slice(0, -1).forEach((k) => (o = o[k] = o[k] || {})); o[ks.at(-1)] = v; saveSettings(); send('settings-patch', { path: p, value: v }); } });
 profiles.init({ settings: () => settings, apps: () => winHelper.apps(), foreground: () => winHelper.foreground(), recording: () => !!recorder,
   apply: (d) => send('settings-apply', d), toast: (kind, text) => send('toast', { kind, text }) });
 gameOverlay.init({
@@ -105,7 +109,9 @@ function defaults() {
     profiles: { enabled: true, list: [], active: null },
     crosshair: { enabled: false, style: 'cross', color: '#00ff66', size: 10, thickness: 2, gap: 4, outline: true, opacity: 100, inRecording: false, display: 'primary', offsetX: 0, offsetY: 0 },
     battery: { enabled: true, fps: 30, background: false },
-    share: { discord: { enabled: false, url: '', images: true, videos: true, shrink: true, limitMB: 10, message: '' } },
+    share: { discord: { enabled: false, url: '', images: true, videos: true, shrink: true, limitMB: 10, message: '' },
+      target: 'off', expiryDays: 0, cloud: {},
+      nas: { synology: { url: '', user: '', pass: '', folder: 'home/Reelix Pro', pin: '', did: '' }, webdav: { url: '', user: '', pass: '', folder: 'Reelix Pro', pin: '', publicBase: '' } } },
     booster: { plan: 'high', closeApps: [], force: false, memory: true, gameMode: true, quiet: true, dns: false, temp: false, priority: true, auto: false, games: [], sound: true, launch: { enabled: false, active: '', games: [] } },
     live: {
       canvas: { w: 1920, h: 1080, fps: 60 },
@@ -173,10 +179,18 @@ const sealLive = (live) => mapLiveKeys(live, seal);
 const unsealLive = (live) => mapLiveKeys(live, unseal);
 function saveSettings() {
   fs.mkdirSync(path.dirname(SETTINGS_FILE()), { recursive: true });
-  const out = { ...settings, share: { ...settings.share, discord: { ...(settings.share || {}).discord, url: seal(((settings.share || {}).discord || {}).url) } }, live: sealLive(settings.live), facebook: { ...settings.facebook, token: seal(settings.facebook.token) }, youtube: { ...settings.youtube, token: seal(settings.youtube.token), clientSecret: seal(settings.youtube.clientSecret) } };
+  const sh = settings.share || {}, nas = sh.nas || {}, cloud = {};
+  for (const [k, v] of Object.entries(sh.cloud || {})) cloud[k] = { ...v, refresh: seal(v && v.refresh), access: seal(v && v.access) };
+  const out = { ...settings, share: { ...sh, discord: { ...sh.discord, url: seal((sh.discord || {}).url) }, cloud,
+    nas: { synology: { ...nas.synology, pass: seal((nas.synology || {}).pass), did: seal((nas.synology || {}).did) }, webdav: { ...nas.webdav, pass: seal((nas.webdav || {}).pass) } } }, live: sealLive(settings.live), facebook: { ...settings.facebook, token: seal(settings.facebook.token) }, youtube: { ...settings.youtube, token: seal(settings.youtube.token), clientSecret: seal(settings.youtube.clientSecret) } };
   fs.writeFileSync(SETTINGS_FILE(), JSON.stringify(out, null, 2));
 }
-function unsealSettings() { if (settings.share && settings.share.discord) settings.share.discord.url = unseal(settings.share.discord.url); settings.live = unsealLive(settings.live); settings.facebook.token = unseal(settings.facebook.token); settings.youtube.token = unseal(settings.youtube.token); settings.youtube.clientSecret = unseal(settings.youtube.clientSecret); }
+function unsealSettings() {
+  const sh = settings.share || {};
+  if (sh.discord) sh.discord.url = unseal(sh.discord.url);
+  if (sh.nas && sh.nas.synology) { sh.nas.synology.pass = unseal(sh.nas.synology.pass); sh.nas.synology.did = unseal(sh.nas.synology.did); }
+  if (sh.nas && sh.nas.webdav) sh.nas.webdav.pass = unseal(sh.nas.webdav.pass);
+  for (const v of Object.values(sh.cloud || {})) if (v) { v.refresh = unseal(v.refresh); v.access = unseal(v.access); } settings.live = unsealLive(settings.live); settings.facebook.token = unseal(settings.facebook.token); settings.youtube.token = unseal(settings.youtube.token); settings.youtube.clientSecret = unseal(settings.youtube.clientSecret); }
 
 function outDir(kind) {
   let d = kind === 'video' ? settings.storage.videoDir : settings.storage.imageDir;
@@ -859,7 +873,7 @@ function walk(dir, depth = 2, out = []) {
   for (const e of ents) {
     const p = path.join(dir, e.name);
     if (e.isDirectory() && depth > 0) walk(p, depth - 1, out);
-    else if (e.isFile()) { const ext = path.extname(e.name).toLowerCase(); if (VIDEO_EXT.has(ext) || IMAGE_EXT.has(ext) || AUDIO_EXT.has(ext)) { const st = fs.statSync(p); out.push({ file: p, name: e.name, size: st.size, mtime: st.mtimeMs, type: VIDEO_EXT.has(ext) ? 'video' : AUDIO_EXT.has(ext) ? 'audio' : 'image', ext: ext.slice(1) }); } }
+    else if (e.isFile()) { const ext = path.extname(e.name).toLowerCase(); if (VIDEO_EXT.has(ext) || IMAGE_EXT.has(ext) || AUDIO_EXT.has(ext) || ext === vault.EXT) { const st = fs.statSync(p); out.push({ file: p, name: e.name, size: st.size, mtime: st.mtimeMs, type: ext === vault.EXT ? 'locked' : VIDEO_EXT.has(ext) ? 'video' : AUDIO_EXT.has(ext) ? 'audio' : 'image', ext: ext.slice(1) }); } }
   }
   return out;
 }
@@ -872,7 +886,7 @@ async function recent() {
     const previewable = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'].includes(f.ext);
     const h = features.historyFor(f.file); if (h) { f.app = h.app; f.process = h.process; f.text = h.text; }
     if (f.type === 'image' && previewable) { f.thumb = f.file; continue; }
-    if (f.type === 'audio') { f.thumb = ''; continue; }
+    if (f.type === 'audio' || f.type === 'locked') { f.thumb = ''; continue; }
     const t = path.join(THUMBS(), 'max_' + Buffer.from(f.file + f.mtime).toString('base64url').slice(-60) + '.png');
     f.thumb = fs.existsSync(t) ? t : await engine.thumbnail(f.file, t);
   }
@@ -967,6 +981,11 @@ function exportBundle() {
   for (const d of Object.values((clean.live && clean.live.dest) || {})) if (d) d.key = '';   // stream keys, tokens and secrets never leave this PC
   clean.facebook = { ...clean.facebook, token: '', userName: '', pages: [], groups: [] };
   clean.youtube = { ...clean.youtube, token: '', clientSecret: '', channel: '' };
+  if (clean.share) {   // NAS passwords, cloud sign-ins and the Discord link stay on this PC
+    const n = clean.share.nas || {};
+    clean.share = { ...clean.share, cloud: {}, discord: { ...(clean.share.discord || {}), url: '' },
+      nas: { synology: { ...(n.synology || {}), pass: '', did: '' }, webdav: { ...(n.webdav || {}), pass: '' } } };
+  }
   let library = null; try { library = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'library.json'), 'utf8')); } catch (_) {}
   const pdir = path.join(app.getPath('userData'), 'live-projects'), projects = {};
   try { for (const f of fs.readdirSync(pdir)) if (f.endsWith('.json')) { const j = JSON.parse(fs.readFileSync(path.join(pdir, f), 'utf8')); if (j && j.live) for (const d of Object.values(j.live.dest || {})) if (d) d.key = ''; projects[f] = j; } } catch (_) {}
@@ -1087,6 +1106,11 @@ function ipc() {
   const activeTmp = () => [recorder && recorder.tmpDir, replay && replay.tmpDir];
   ipcMain.handle('fps-need', (_e, tag, on) => { fps.need('ui-' + String(tag), !!on); return fps.get(); });
   ipcMain.handle('replay-on', () => !!replay);
+  // password-protected captures (only files inside the capture folders)
+  const inCaptures = (f) => { const r = path.resolve(String(f || '')).toLowerCase(); return [settings.storage.videoDir, settings.storage.imageDir].some((d) => d && r.startsWith(path.resolve(d).toLowerCase() + path.sep)); };
+  ipcMain.handle('vault-lock', async (_e, file, pw) => { if (!inCaptures(file)) return { error: 'Only captures in your Reelix folders can be locked.' }; try { const out = await vault.lock(file, pw); crash.log('locked a capture'); return { file: out }; } catch (e) { return { error: e.message }; } });
+  ipcMain.handle('vault-view', async (_e, file, pw) => { if (!inCaptures(file)) return { error: 'Not found.' }; try { return { file: await vault.view(file, pw) }; } catch (e) { return { error: e.message }; } });
+  ipcMain.handle('vault-unlock', async (_e, file, pw) => { if (!inCaptures(file)) return { error: 'Not found.' }; try { return { file: await vault.unlock(file, pw) }; } catch (e) { return { error: e.message }; } });
   ipcMain.on('live-keys', (_e, list) => {
     const clean = (Array.isArray(list) ? list : []).filter((k) => k && typeof k.acc === 'string' && k.acc && typeof k.id === 'string' && ['show', 'hide', 'toggle'].includes(k.action)).slice(0, 100);
     if (JSON.stringify(clean) === JSON.stringify(liveKeys)) return;

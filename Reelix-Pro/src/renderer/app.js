@@ -533,7 +533,7 @@ function renderGallery() {
 function thumbEl(f, i, named) {
   const d = document.createElement('div'); d.className = 'thumb' + (named && LIB.sel.has(f.file) ? ' sel' : ''); d.style.animationDelay = Math.min(i, 20) * 0.03 + 's';
   d.draggable = !!named;
-  d.innerHTML = `${f.thumb ? `<img loading="lazy" src="${fileUrl(f.thumb)}">` : f.type === 'audio' ? '<div class="aud-thumb"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>' : ''}<span class="t">${f.type === 'video' ? '▶ ' : f.type === 'audio' ? '♪ ' : ''}${f.ext}</span>`
+  d.innerHTML = `${f.type === 'locked' ? '<div class="aud-thumb lock-thumb"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div>' : f.thumb ? `<img loading="lazy" src="${fileUrl(f.thumb)}">` : f.type === 'audio' ? '<div class="aud-thumb"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>' : ''}<span class="t">${f.type === 'video' ? '▶ ' : f.type === 'audio' ? '♪ ' : ''}${f.ext}</span>`
     + (named ? `<div class="n">${esc(f.name)} · ${fmtBytes(f.size)}</div><button class="star ${LIB.isFav(f.file) ? 'on' : ''}" title="Favourite">★</button><span class="check" title="Select"></span>` : '');
   if (named) {
     d.querySelector('.star').onclick = (e) => { e.stopPropagation(); LIB.toggleFav([f.file]); renderGallery(); };
@@ -650,11 +650,11 @@ function pickAlbum(files, mode) {
   $('#albumPickNew').onclick = async () => { const n = await ask({ title: 'New album', input: '' }); if (n) { LIB.create(n, null); pickAlbum(files, mode); } };
 }
 // small dialog: confirm or ask for text. Every delete goes through here ("are you sure?").
-function ask({ title, text, input, ok, danger }) {
+function ask({ title, text, input, ok, danger, password }) {
   return new Promise((res) => {
     const m = $('#askModal'); m.hidden = false;
     $('#askTitle').textContent = title; $('#askErr').textContent = text || '';
-    const inp = $('#askInput'); inp.hidden = input === undefined; inp.value = input || '';
+    const inp = $('#askInput'); inp.hidden = input === undefined; inp.value = input || ''; inp.type = password ? 'password' : 'text';
     $('#askOk').textContent = ok || 'OK'; $('#askOk').classList.toggle('danger-solid', !!danger);
     if (input !== undefined) setTimeout(() => inp.focus(), 50);
     const done = (v) => { m.hidden = true; $('#askOk').onclick = null; inp.onkeydown = null; $$('[data-close]', m).forEach((b) => (b.onclick = closeModals)); res(v); };
@@ -674,7 +674,15 @@ async function edClose() {
   ED.ops = []; closeModals();
 }
 $$('#editor [data-close]').forEach((b) => (b.onclick = edClose));
+async function openLocked(f) {
+  const pw = await ask({ title: 'Locked capture', text: `${f.name.replace(/\.rlxlock$/, '')} is protected. Enter its password to open it.`, input: '', password: true, ok: 'Open' });
+  if (!pw) return;
+  const r = await api.vaultView(f.file, pw); if (r.error) return toast(r.error, 'error');
+  const ext = r.file.split('.').pop().toLowerCase(), type = /^(mp4|mkv|mov|webm)$/.test(ext) ? 'video' : /^(mp3|wav|m4a|flac)$/.test(ext) ? 'audio' : 'image';
+  openViewer({ file: r.file, name: f.name.replace(/\.rlxlock$/, '') + ' (opened, still locked)', type, ext, size: f.size, mtime: f.mtime, viewOnly: true, lockedFrom: f.file, pw });
+}
 function openViewer(f) {
+  if (f.type === 'locked') return openLocked(f);
   $('#viewer').hidden = false; $('#vTitle').textContent = f.name; $('#trimBox').hidden = true;
   const media = $('#vMedia'), previewable = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'].includes(f.ext);
   media.innerHTML = f.type === 'audio' ? `<div class="aud-view"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><b>${esc(f.name)}</b><audio src="${fileUrl(f.file)}" controls autoplay></audio></div>` : f.type === 'video' ? `<video src="${fileUrl(f.file)}"${f.thumb ? ` poster="${fileUrl(f.thumb)}"` : ''} preload="auto" controls autoplay></video>` : `<img src="${fileUrl(previewable ? f.file : f.thumb || f.file)}" decoding="sync" title="Click to view at 100% (actual pixels)">`;
@@ -705,6 +713,12 @@ function openViewer(f) {
       img.title = on ? 'Click to fit to the window' : 'Click to view at 100% (actual pixels)';
     };
   }
+  if (f.viewOnly) {   // a locked capture opened for viewing: only unlocking is offered
+    $('#vActions').innerHTML = '';
+    const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = 'Remove the password for good';
+    b.onclick = async () => { const r = await api.vaultUnlock(f.lockedFrom, f.pw); if (r.error) return toast(r.error, 'error'); toast('The capture is no longer locked', 'ok'); closeModals(); loadRecent(); };
+    $('#vActions').append(b); return;
+  }
   const acts = [
     [LIB.isFav(f.file) ? '★ Favourite' : '☆ Favourite', () => { LIB.toggleFav([f.file]); openViewer(f); renderGallery(); }],
     ['Add to album', () => pickAlbum([f.file], 'add')],
@@ -714,6 +728,19 @@ function openViewer(f) {
       LIB.fileRenamed(f.file, r.file); toast('Renamed', 'ok'); closeModals(); loadRecent();
     }],
     ['Share', () => openShare(f)],
+    ['Get a share link', async () => {
+      if (!S.share || !S.share.target || S.share.target === 'off') { toast('Choose where links are made in Settings → Share links', 'error'); return go('general'); }
+      toast('Uploading… the link is copied when it is ready', 'info');
+      let r = await api.shareLink(f.file, {});
+      if (r && r.error) return toast(r.error, 'error', 12000);
+      toast(`Link copied: ${r.url}`, 'ok', 12000);
+    }],
+    ['Lock with password…', async () => {
+      const pw = await ask({ title: 'Lock with a password', text: 'The capture is encrypted and can only be opened in Reelix with this password. Write it down: if it is forgotten, nobody can open the file again, Pixel Norma included.', input: '', password: true, ok: 'Next' });
+      if (!pw) return; if (pw.length < 6) return toast('Use at least 6 characters', 'error');
+      const pw2 = await ask({ title: 'Type the password again', input: '', password: true, ok: 'Lock it' }); if (pw2 !== pw) return toast('The passwords are not the same', 'error');
+      closeModals(); const r = await api.vaultLock(f.file, pw); if (r.error) return toast(r.error, 'error'); toast('Locked. Only the encrypted file is kept.', 'ok'); loadRecent();
+    }],
     [LIB.tagsOf(f.file).length ? '# ' + LIB.tagsOf(f.file).join(' #') : '# Tag…', async () => { await tagFiles([f.file]); openViewer(f); }],
     ['Open', () => api.openPath(f.file)], ['Show in folder', () => api.showInFolder(f.file)],
     ['To cloud folder', async () => { const r = await api.cloud(f.file); toast(r.error || 'Copied to your cloud folder', r.error ? 'error' : 'ok'); }],
@@ -1697,3 +1724,31 @@ api.on('session-summary', (d) => {
 
 // ---------- what is slowing the recording ----------
 api.on('slowdown', (d) => { if (d) toast(`${d.why} ${d.fix}`, 'error', 14000); });
+
+// ---------- Settings → Share links ----------
+(function () {
+  const show = () => { if (!S) return; const t = (S.share && S.share.target) || 'off'; $('#slSyno').hidden = t !== 'synology'; $('#slDav').hidden = t !== 'webdav'; $('#slCloud').hidden = !['dropbox', 'onedrive', 'gdrive'].includes(t);
+    if (['dropbox', 'onedrive', 'gdrive'].includes(t)) api.shareAvailable().then((a) => { const on = a && a[t]; $('#slSignin').disabled = !on; const c = S.share.cloud && S.share.cloud[t];
+      $('#slCloudState').textContent = !on ? 'Coming in a later update.' : c && c.refresh ? '✓ Connected' : 'Not connected'; }); };
+  $('#slTarget').addEventListener('change', () => setTimeout(show, 0));
+  $$('[data-connect]').forEach((b) => (b.onclick = async () => {
+    const kind = b.dataset.connect, st = kind === 'synology' ? $('#slSynoState') : $('#slDavState'), n = S.share.nas[kind];
+    save(); await new Promise((r) => setTimeout(r, 400));
+    st.textContent = 'Checking…';
+    const c = await api.shareCert(n.url); if (c.error) { st.textContent = ''; return toast(c.error, 'error', 10000); }
+    if (!c.trusted) {
+      if (n.pin && n.pin === c.fingerprint) { /* already trusted */ }
+      else {
+        const ok = await ask({ title: 'Trust this NAS?', text: `This NAS uses its own certificate (${c.subject || 'no name'}, made by ${c.issuer || 'unknown'}). Make sure the fingerprint below matches the one in your NAS (DSM: Control Panel → Security → Certificate), then trust it. After that Reelix only accepts this exact certificate.\n\n${c.fingerprint}`, ok: 'Trust this NAS' });
+        if (!ok) { st.textContent = ''; return; }
+        set(`share.nas.${kind}.pin`, c.fingerprint); save(); await new Promise((r) => setTimeout(r, 400));
+      }
+    } else if (n.pin) { set(`share.nas.${kind}.pin`, ''); save(); await new Promise((r) => setTimeout(r, 400)); }
+    let r = await api.shareTest(kind);
+    if (r && r.otp) { const code = await ask({ title: 'Two-step sign-in', text: 'Enter the 6-digit code from your authenticator app. Reelix remembers this PC afterwards.', input: '' }); if (!code) { st.textContent = ''; return; } r = await api.shareTest(kind, code.trim()); }
+    st.textContent = r && r.ok ? '✓ Connected' : ''; toast(r && r.ok ? 'Connected to your NAS' : (r && r.error) || 'Could not connect', r && r.ok ? 'ok' : 'error', 10000);
+  }));
+  $('#slSignin').onclick = async () => { const t = S.share.target; $('#slCloudState').textContent = 'Waiting for the browser…'; const r = await api.shareSignin(t); toast(r && r.ok ? 'Connected' : (r && r.error) || 'Sign-in failed', r && r.ok ? 'ok' : 'error'); setTimeout(show, 600); };
+  const pg = $('section[data-page="general"]');
+  new MutationObserver(() => { if (pg.classList.contains('active')) show(); }).observe(pg, { attributes: true, attributeFilter: ['class'] });
+})();
