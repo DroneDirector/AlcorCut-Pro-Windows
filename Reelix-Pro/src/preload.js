@@ -128,6 +128,7 @@ contextBridge.exposeInMainWorld('reelix', {
   shotFromApp: invoke('shot-from-app'),
   changelog: invoke('changelog'),
   ytEndLive: invoke('yt-end-live'),
+  hudSize: (h) => ipcRenderer.send('hud-size', h),
   settingsExport: invoke('settings-export'),
   settingsImport: invoke('settings-import'),
   chatStop: () => ipcRenderer.send('chat-stop'),

@@ -10,6 +10,13 @@
      "de": "Wenn du einen Livestream in Reelix beendest, wird er jetzt auch auf YouTube beendet (verbinde deinen Kanal einmal neu unter Einstellungen → YouTube).",
      "es": "Al terminar una emisión en Reelix ahora también se termina en YouTube (vuelve a conectar tu canal una vez en Ajustes → YouTube).",
      "fr": "Terminer un direct dans Reelix le termine désormais aussi sur YouTube (reconnectez votre chaîne une fois dans Réglages → YouTube)."
+    },
+    {
+     "en": "Recording bar: the performance numbers now match your colour look, sit in tidy columns and are never cut off.",
+     "da": "Optagelinjen: ydelsestallene følger nu dit farvetema, står i pæne kolonner og bliver aldrig skåret af.",
+     "de": "Aufnahmeleiste: Die Leistungswerte passen jetzt zu deinem Farbschema, stehen in sauberen Spalten und werden nie abgeschnitten.",
+     "es": "Barra de grabación: los datos de rendimiento ahora siguen tu tema de color, se ordenan en columnas y nunca se cortan.",
+     "fr": "Barre d'enregistrement : les indicateurs de performance suivent votre thème de couleurs, s'alignent en colonnes et ne sont plus coupés."
     }
    ]
   },

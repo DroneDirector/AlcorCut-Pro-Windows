@@ -792,6 +792,7 @@ function ipc() {
     return file;
   });
   // What's new: the changelog from the update channel (newest), merged with the one shipped in the app (works offline).
+  ipcMain.on('hud-size', (_e, h) => { if (hud && !hud.isDestroyed()) { const [w] = hud.getSize(); hud.setResizable(true); hud.setSize(w, Math.max(64, Math.min(260, Math.round(h)))); hud.setResizable(false); } });
   ipcMain.handle('changelog', async () => {
     let local = []; try { local = JSON.parse(fs.readFileSync(path.join(__dirname, 'changelog.json'), 'utf8')).versions || []; } catch (_) {}
     let remote = [];
