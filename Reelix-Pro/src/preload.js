@@ -111,6 +111,7 @@ contextBridge.exposeInMainWorld('reelix', {
   theme: invoke('theme'),
   licenseStatus: invoke('license-status'),
   activate: invoke('license-activate'),
+  licenseContact: (reason) => ipcRenderer.invoke('license-contact', reason),
   deactivate: invoke('license-deactivate'),
   listWindows: invoke('list-windows'),
   listWebcams: invoke('list-webcams'),

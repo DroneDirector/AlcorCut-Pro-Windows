@@ -665,7 +665,31 @@ async function checkSplit() {
 }
 
 // ---------------- instant replay ----------------
-function needActivation() { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } send('need-activation'); }
+function needActivation(reason) { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } send('need-activation', reason ? { reason } : null); }
+let revalTimer = null, lastReval = 0;
+async function revalidateLicense() {
+  if (!license || !license.status().active) return;
+  if (Date.now() - lastReval < 60 * 1000) return;   // never hammer the server
+  lastReval = Date.now();
+  let r; try { r = await license.revalidate(app.getVersion()); } catch (_) { return; }
+  if (r === 'revoked' || r === 'limit' || r === 'gone') {
+    registerHotkeys(); stopReplay(); updateTray();
+    needActivation(r);
+    send('toast', { kind: 'error', text: r === 'limit'
+      ? 'This installation key is now used on too many PCs, so this PC was signed out. Deactivate it on another PC and enter it again here.'
+      : r === 'gone' ? 'This PC is no longer registered for this key. Please enter your key again.'
+      : 'This installation key has been blocked. Please contact Pixel Norma.' });
+  }
+}
+// Opens the user's e-mail program with a message to Pixel Norma about a blocked key (the "contact us" button).
+function licenseContact(reason) {
+  const st = license ? license.status() : {};
+  const subj = `Blocked key - Reelix Pro (…${(st && st.hint) || '?????'})`;
+  const body = `Hello Pixel Norma,\n\nMy Reelix Pro installation key (ending in …${(st && st.hint) || '?????'}) is shown as blocked. `
+    + `I believe this is a mistake. Here is what happened:\n\n[ please describe ]\n\n---\nReelix Pro ${app.getVersion()} · Windows ${require('os').release()} ${process.arch}`;
+  return shell.openExternal(`mailto:official.pixelnorma@gmail.com?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`)
+    .then(() => ({ ok: true }), (e) => ({ error: 'Could not open your mail program: ' + e.message }));
+}
 async function startReplay() {
   if (replay || recorder || !settings.replay.enabled || !activated()) return;
   try {
@@ -1167,6 +1191,7 @@ function ipc() {
     }
     return r;
   });
+  ipcMain.handle('license-contact', (_e, reason) => licenseContact(reason));
   ipcMain.handle('license-deactivate', async () => { const s = await license.deactivateAsync(); registerHotkeys(); stopReplay(); updateTray(); return s; });
   let lastHotkeys = JSON.stringify([settings.hotkeys, settings.macros]), lastCross = JSON.stringify(settings.crosshair), lastGaming = JSON.stringify(settings.gaming);
   ipcMain.handle('save-settings', (_e, s) => {
@@ -1426,13 +1451,19 @@ app.whenReady().then(async () => {
     const TYPES = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.data': 'application/octet-stream', '.tflite': 'application/octet-stream', '.binarypb': 'application/octet-stream' };
     return net.fetch(require('url').pathToFileURL(f).toString()).then((r) => new Response(r.body, { status: r.status, headers: { 'Content-Type': TYPES[path.extname(f).toLowerCase()] || r.headers.get('content-type') || 'application/octet-stream', 'Access-Control-Allow-Origin': '*' } }));
   });
-  license = new License(app.getPath('userData'));
+  license = new License(app.getPath('userData'), { seal: (v) => seal(v), unseal: (v) => unseal(v) });
   unsealSettings(); saveSettings();
   // a PC activated while the activation server was unreachable registers itself now
   setTimeout(() => runCleanup(false).catch(() => {}), 90 * 1000);
   setTimeout(() => license.syncPending(app.getVersion()).then((r) => {
-    if (r === 'limit' || r === 'revoked') { registerHotkeys(); updateTray(); send('toast', { kind: 'error', text: r === 'limit' ? 'This installation key is already used on the maximum number of PCs. Deactivate it on another PC (Settings → License) and enter it again here.' : 'This key has been blocked. Please contact the seller.' }); needActivation(); }
+    if (r === 'limit' || r === 'revoked') { registerHotkeys(); updateTray(); send('toast', { kind: 'error', text: r === 'limit' ? 'This installation key is already used on the maximum number of PCs. Deactivate it on another PC (Settings → License) and enter it again here.' : 'This key has been blocked. Please contact Pixel Norma.' }); needActivation(); }
+    else revalidateLicense();   // then do the periodic blacklist / PC-limit re-check
   }).catch(() => {}), 8000);   // decrypt for use; re-save so older plain-text keys become encrypted
+  // Re-check the licence with the server now and then: this is what makes a blocked key stop working on a PC that
+  // is already activated, and what catches a copied installation that lost its place. Honest offline PCs keep
+  // working through the 7-day grace window.
+  clearInterval(revalTimer);
+  revalTimer = setInterval(() => revalidateLicense(), 6 * 60 * 60 * 1000);
   // System-audio loopback for recordings (renderer asks for getDisplayMedia, we hand it the screen + loopback audio)
   session.defaultSession.setDisplayMediaRequestHandler((_req, cb) => {
     desktopCapturer.getSources({ types: ['screen'] }).then((s) => cb({ video: s[0], audio: 'loopback' })).catch(() => cb({}));

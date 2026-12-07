@@ -11,6 +11,7 @@ const path = require('path');
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford base32: no I, L, O, U
 const PREFIX = 'RLX';
 const PEPPER = 'reelix-pro/activation/v1';
+const GRACE_MS = 7 * 24 * 60 * 60 * 1000;    // offline grace before a re-check is prompted (not enforced as a lock)
 
 // ---- online activation (limits how many PCs one key can be used on) ----
 // When ACTIVATION_URL is set, the first activation on a PC asks the Pixel Norma activation server, which counts
@@ -64,9 +65,27 @@ function machineId() {
 }
 
 class License {
-  constructor(userDataDir) {
+  // sealer (optional): { seal(str)->str, unseal(str)->str } backed by Windows DPAPI, so the activation
+  // record only decrypts for the same Windows user on the same PC. A copied folder is useless elsewhere.
+  constructor(userDataDir, sealer) {
     this.file = path.join(userDataDir, 'activation.json');
     this.hashes = new Set(require('./license-hashes.json'));
+    this.sealer = sealer && typeof sealer.seal === 'function' ? sealer : null;
+  }
+  _read() {
+    try {
+      const raw = fs.readFileSync(this.file, 'utf8');
+      if (raw.startsWith('enc:') && this.sealer) { const dec = this.sealer.unseal(raw.slice(4)); return dec ? JSON.parse(dec) : null; }
+      if (raw.startsWith('enc:')) return null;   // sealed, but no DPAPI here: treat as not activated
+      return JSON.parse(raw);                     // legacy plain record (re-sealed on next write)
+    } catch (_) { return null; }
+  }
+  _write(rec) {
+    fs.mkdirSync(path.dirname(this.file), { recursive: true });
+    const txt = JSON.stringify(rec, null, 2);
+    // DPAPI available: store the whole record sealed to this machine+user; otherwise plain (dev / non-Windows)
+    if (this.sealer) { const sealed = this.sealer.seal(txt); fs.writeFileSync(this.file, sealed && sealed.startsWith('enc:') ? sealed : txt); }
+    else fs.writeFileSync(this.file, txt);
   }
   /** -> { ok, reason } reason: 'format' | 'typo' | 'unknown' */
   check(input) {
@@ -98,42 +117,64 @@ class License {
     const r = this.check(input);
     if (!r.ok) return r;
     const rec = { key: hashKey(r.body), hint: format(r.body).slice(-5), machine: machineId(), date: new Date().toISOString() };
-    if (ticket) rec.ticket = ticket;
+    if (ticket) { rec.ticket = ticket; rec.lastCheck = Date.now(); }
     if (pending) rec.pending = true;
     rec.seal = crypto.createHmac('sha256', PEPPER).update(rec.key + rec.machine).digest('hex');
-    fs.mkdirSync(path.dirname(this.file), { recursive: true });
-    fs.writeFileSync(this.file, JSON.stringify(rec, null, 2));
+    this._write(rec);
     return { ok: true, hint: rec.hint };
   }
   status() {
     try {
-      const rec = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+      const rec = this._read();
+      if (!rec) return { active: false };
       const sealOk = rec.seal === crypto.createHmac('sha256', PEPPER).update(rec.key + rec.machine).digest('hex');
       let ok = sealOk && rec.machine === machineId() && this.hashes.has(rec.key);
       // with online activation on, a ticket from the server is needed (activations made before it stay valid)
       if (ok && ACTIVATION_URL && rec.ticket) ok = verifyTicket(rec.ticket, rec.key, rec.machine);
-      return ok ? { active: true, hint: rec.hint, date: rec.date, online: !!rec.ticket } : { active: false };
+      if (!ok) return { active: false };
+      // Offline grace: if the last successful online re-check is older than the window, flag it as stale so the
+      // app can prompt a reconnect. Staleness never deactivates on its own - only a blocked key or the PC limit do.
+      const stale = !!(ACTIVATION_URL && rec.ticket && rec.lastCheck && Date.now() - rec.lastCheck > GRACE_MS);
+      return { active: true, hint: rec.hint, date: rec.date, online: !!rec.ticket, stale };
     } catch (_) { return { active: false }; }
   }
   deactivate() { try { fs.rmSync(this.file, { force: true }); } catch (_) {} return { active: false }; }
+  /** Periodic online re-check: enforces the blacklist and the PC limit on an already-activated PC.
+   *  -> 'ok' | 'offline' | 'none' | 'revoked' | 'limit' | 'gone'  (the last three deactivate this PC). */
+  async revalidate(appVersion) {
+    if (!ACTIVATION_URL) return 'none';
+    const rec = this._read();
+    if (!rec || !rec.ticket) return 'none';
+    let res; try { res = await post('validate', { key: rec.key, machine: rec.machine, name: os.hostname(), version: appVersion || '' }); } catch (_) { return 'offline'; }
+    if (!res || res.status >= 500) return 'offline';
+    if (res.error === 'revoked' || res.revoked) { this.deactivate(); return 'revoked'; }
+    if (res.error === 'limit') { this.deactivate(); return 'limit'; }       // re-added elsewhere, this PC lost its place
+    if (res.error === 'unknown' || res.error === 'gone') { this.deactivate(); return 'gone'; }
+    if (!res.ok) return 'offline';
+    rec.lastCheck = Date.now();
+    if (res.ticket && verifyTicket(res.ticket, rec.key, rec.machine)) rec.ticket = res.ticket;
+    this._write(rec);
+    return 'ok';
+  }
   /** A PC activated while the server was unreachable registers itself here (called at start-up).
    *  -> 'ok' | 'none' | 'offline' | 'limit' | 'revoked' (the last two deactivate this PC) */
   async syncPending(appVersion) {
     if (!ACTIVATION_URL) return 'none';
-    let rec; try { rec = JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch (_) { return 'none'; }
+    const rec = this._read();
+    if (!rec) return 'none';
     if (!rec.pending || rec.ticket) return 'none';
     let res; try { res = await post('activate', { key: rec.key, machine: rec.machine, name: os.hostname(), version: appVersion || '' }); } catch (_) { return 'offline'; }
     if (res.error === 'limit' || res.error === 'revoked') { this.deactivate(); return res.error; }
     if (!res.ticket || !verifyTicket(res.ticket, rec.key, rec.machine)) return 'offline';
-    rec.ticket = res.ticket; delete rec.pending;
-    fs.writeFileSync(this.file, JSON.stringify(rec, null, 2));
+    rec.ticket = res.ticket; delete rec.pending; rec.lastCheck = Date.now();
+    this._write(rec);
     return 'ok';
   }
   /** Frees this PC's place on the server too, so the key can be used on another PC. */
   async deactivateAsync() {
     try {
-      const rec = JSON.parse(fs.readFileSync(this.file, 'utf8'));
-      if (ACTIVATION_URL && rec.ticket) await post('release', { key: rec.key, machine: rec.machine, ticket: rec.ticket }).catch(() => {});
+      const rec = this._read();
+      if (rec && ACTIVATION_URL && rec.ticket) await post('release', { key: rec.key, machine: rec.machine, ticket: rec.ticket }).catch(() => {});
     } catch (_) {}
     return this.deactivate();
   }

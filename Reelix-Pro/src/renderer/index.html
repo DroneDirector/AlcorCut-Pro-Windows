@@ -1277,7 +1277,13 @@
     </div>
     <div class="act-msg" id="actMsg"></div>
     <button class="btn glow act-btn" id="actBtn">Activate</button>
-    <p class="hint">The key is checked on this PC, so no internet connection is needed.</p>
+    <p class="hint">The first activation needs an internet connection. After that, Reelix Pro works offline.</p>
+    <div class="act-blocked" id="actBlocked" hidden>
+      <h2>This serial key has been blocked</h2>
+      <p id="actBlockedMsg">Sorry, this serial key has been blacklisted. If you believe this is a mistake, please contact Pixel Norma by clicking the button below and stating the reason why.</p>
+      <button class="btn glow" id="actContact">Contact Pixel Norma</button>
+      <button class="btn ghost small" id="actBlockedBack">Enter a different key</button>
+    </div>
   </div>
 </div>
 <div class="modal" id="ocrModal" hidden>

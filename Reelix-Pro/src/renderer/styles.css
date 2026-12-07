@@ -1115,3 +1115,8 @@ html.light .layer-menu{background:#fff}
 .chip-list .chip{display:inline-flex;align-items:center;gap:8px}
 .chip-list .chip button{border:0;background:transparent;color:inherit;opacity:.7;cursor:pointer;font-size:12px;padding:0}
 .chip-list .chip button:hover{opacity:1}
+/* blocked-key screen */
+.act-blocked{margin-top:8px;text-align:center;animation:pop .4s var(--spring) both}
+.act-blocked h2{font-size:19px;margin:0 0 10px;color:var(--danger,#ff6b6b)}
+.act-blocked p{color:var(--muted);font-size:14px;line-height:1.5;margin:0 auto 18px;max-width:380px}
+.act-blocked .btn{margin:0 auto 10px;display:block}

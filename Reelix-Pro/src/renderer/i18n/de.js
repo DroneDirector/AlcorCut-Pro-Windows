@@ -1,5 +1,11 @@
 /* Reelix Pro - de interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['de'] = d; })({
+"This serial key has been blocked": "Dieser Seriennummer-Schlüssel wurde gesperrt",
+"Sorry, this serial key has been blacklisted. If you believe this is a mistake, please contact Pixel Norma by clicking the button below and stating the reason why.": "Leider wurde dieser Seriennummer-Schlüssel auf die Sperrliste gesetzt. Wenn du glaubst, dass dies ein Fehler ist, kontaktiere bitte Pixel Norma über die Schaltfläche unten und nenne den Grund.",
+"Contact Pixel Norma": "Pixel Norma kontaktieren",
+"Enter a different key": "Anderen Schlüssel eingeben",
+"The first activation needs an internet connection. After that, Reelix Pro works offline.": "Die erste Aktivierung benötigt eine Internetverbindung. Danach funktioniert Reelix Pro offline.",
+"This PC was signed out: the key is used on too many PCs": "Dieser PC wurde abgemeldet: Der Schlüssel wird auf zu vielen PCs verwendet",
 "Hide the pointer when it stops moving": "Mauszeiger ausblenden, wenn er sich nicht bewegt",
 "Hide the still pointer after": "Ruhenden Zeiger ausblenden nach",
 "Also make a vertical 9:16 copy": "Auch eine vertikale 9:16-Kopie erstellen",

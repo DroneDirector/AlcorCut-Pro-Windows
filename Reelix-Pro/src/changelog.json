@@ -1,6 +1,61 @@
 {
  "versions": [
   {
+   "version": "3.11.0",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Freeze the screen while selecting an area, and choose a fixed size (1920×1080, 1280×720) or shape (1:1, 16:9, 9:16, 4:3).",
+     "da": "Frys skærmen, mens du vælger et område, og vælg en fast størrelse (1920×1080, 1280×720) eller form (1:1, 16:9, 9:16, 4:3).",
+     "de": "Bildschirm beim Auswählen eines Bereichs einfrieren und eine feste Größe (1920×1080, 1280×720) oder ein Format (1:1, 16:9, 9:16, 4:3) wählen.",
+     "es": "Congela la pantalla al seleccionar un área y elige un tamaño fijo (1920×1080, 1280×720) o una proporción (1:1, 16:9, 9:16, 4:3).",
+     "fr": "Figez l'écran pendant la sélection d'une zone et choisissez une taille fixe (1920×1080, 1280×720) ou un format (1:1, 16:9, 9:16, 4:3)."
+    },
+    {
+     "en": "Device frames for screenshots (laptop, phone, tablet, browser), before/after pictures and combined screenshots (row, column or grid).",
+     "da": "Enhedsrammer til skærmbilleder (bærbar, telefon, tablet, browser), før/efter-billeder og samlede skærmbilleder (række, kolonne eller gitter).",
+     "de": "Geräterahmen für Screenshots (Laptop, Telefon, Tablet, Browser), Vorher-/Nachher-Bilder und kombinierte Screenshots (Reihe, Spalte oder Raster).",
+     "es": "Marcos de dispositivo para capturas (portátil, teléfono, tableta, navegador), imágenes antes/después y capturas combinadas (fila, columna o cuadrícula).",
+     "fr": "Cadres d'appareil pour les captures (ordinateur portable, téléphone, tablette, navigateur), images avant/après et captures combinées (ligne, colonne ou grille)."
+    },
+    {
+     "en": "Record a horizontal video and get a vertical 9:16 copy at the same time, and optionally save the webcam as its own file.",
+     "da": "Optag en vandret video og få en lodret 9:16-kopi samtidig, og gem eventuelt webkameraet som sin egen fil.",
+     "de": "Nimm ein horizontales Video auf und erhalte gleichzeitig eine vertikale 9:16-Kopie, und speichere optional die Webcam als eigene Datei.",
+     "es": "Graba un vídeo horizontal y obtén a la vez una copia vertical 9:16, y guarda opcionalmente la webcam como archivo propio.",
+     "fr": "Enregistrez une vidéo horizontale et obtenez en même temps une copie verticale 9:16, et enregistrez éventuellement la webcam dans son propre fichier."
+    },
+    {
+     "en": "A zoom hotkey while recording, hide the mouse pointer when it stops moving, and a setting to keep the pointer out of all screenshots and videos.",
+     "da": "En zoom-genvejstast under optagelse, skjul musemarkøren når den står stille, og en indstilling, der holder markøren ude af alle skærmbilleder og videoer.",
+     "de": "Ein Zoom-Hotkey während der Aufnahme, Mauszeiger ausblenden, wenn er sich nicht bewegt, und eine Einstellung, die den Zeiger aus allen Screenshots und Videos hält.",
+     "es": "Un atajo de zoom durante la grabación, ocultar el puntero cuando deja de moverse y un ajuste para mantener el puntero fuera de todas las capturas y vídeos.",
+     "fr": "Un raccourci de zoom pendant l'enregistrement, masquer le pointeur quand il ne bouge plus, et un réglage pour garder le pointeur hors de toutes les captures et vidéos."
+    },
+    {
+     "en": "Private apps: chosen apps (like your e-mail or bank) are blurred or covered automatically in screenshots and recordings.",
+     "da": "Private apps: valgte apps (som din mail eller bank) sløres eller dækkes automatisk i skærmbilleder og optagelser.",
+     "de": "Private Apps: ausgewählte Apps (wie E-Mail oder Bank) werden in Screenshots und Aufnahmen automatisch unscharf gemacht oder abgedeckt.",
+     "es": "Apps privadas: las apps elegidas (como el correo o el banco) se desenfocan o tapan automáticamente en capturas y grabaciones.",
+     "fr": "Applications privées : les applications choisies (messagerie, banque) sont automatiquement floutées ou masquées dans les captures et enregistrements."
+    },
+    {
+     "en": "A License Agreement and Terms of Service that you accept during installation, and can read any time in Settings → About.",
+     "da": "En licensaftale og servicevilkår, som du accepterer under installationen og kan læse når som helst under Indstillinger → Om.",
+     "de": "Eine Lizenzvereinbarung und Nutzungsbedingungen, die du bei der Installation akzeptierst und jederzeit unter Einstellungen → Über lesen kannst.",
+     "es": "Un acuerdo de licencia y condiciones del servicio que aceptas durante la instalación y puedes leer en cualquier momento en Ajustes → Acerca de.",
+     "fr": "Un contrat de licence et des conditions d'utilisation que vous acceptez lors de l'installation et pouvez lire à tout moment dans Paramètres → À propos."
+    },
+    {
+     "en": "Stronger licence protection: activation is locked to your PC, so copying the installed folder to another PC no longer bypasses it, and blocked keys stop working.",
+     "da": "Stærkere licensbeskyttelse: aktiveringen er låst til din pc, så kopiering af den installerede mappe til en anden pc ikke længere omgår den, og blokerede nøgler holder op med at virke.",
+     "de": "Stärkerer Lizenzschutz: Die Aktivierung ist an deinen PC gebunden, sodass das Kopieren des Installationsordners auf einen anderen PC sie nicht mehr umgeht, und gesperrte Schlüssel funktionieren nicht mehr.",
+     "es": "Protección de licencia más fuerte: la activación se bloquea a tu PC, así que copiar la carpeta instalada a otro PC ya no la evita, y las claves bloqueadas dejan de funcionar.",
+     "fr": "Protection de licence renforcée : l'activation est liée à votre PC, si bien que copier le dossier installé vers un autre PC ne la contourne plus, et les clés bloquées cessent de fonctionner."
+    }
+   ]
+  },
+  {
    "version": "3.10.0",
    "date": "2026-12-07",
    "notes": [

@@ -1,5 +1,11 @@
 /* Reelix Pro - da interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['da'] = d; })({
+"This serial key has been blocked": "Denne serienøgle er blevet blokeret",
+"Sorry, this serial key has been blacklisted. If you believe this is a mistake, please contact Pixel Norma by clicking the button below and stating the reason why.": "Beklager, denne serienøgle er sortlistet. Hvis du mener, det er en fejl, så kontakt Pixel Norma ved at klikke på knappen nedenfor og angive årsagen.",
+"Contact Pixel Norma": "Kontakt Pixel Norma",
+"Enter a different key": "Indtast en anden nøgle",
+"The first activation needs an internet connection. After that, Reelix Pro works offline.": "Den første aktivering kræver en internetforbindelse. Derefter virker Reelix Pro offline.",
+"This PC was signed out: the key is used on too many PCs": "Denne pc blev logget ud: nøglen bruges på for mange pc'er",
 "Hide the pointer when it stops moving": "Skjul markøren, når den står stille",
 "Hide the still pointer after": "Skjul den stillestående markør efter",
 "Also make a vertical 9:16 copy": "Lav også en lodret 9:16-kopi",

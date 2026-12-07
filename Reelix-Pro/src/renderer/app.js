@@ -968,14 +968,22 @@ api.on('update', (u) => {
 });
 
 // ---------- activation ----------
+function showBlocked(on) {
+  const b = $('#actBlocked');
+  b.hidden = !on;
+  $('#actField').hidden = !!on; $('#actBtn').hidden = !!on; $('#actMsg').hidden = !!on;
+}
 function showLicense(st) {
   const on = st && st.active;
   $('#activate').hidden = !!on;
+  if (!on) showBlocked(false);
   $('#licBadge').textContent = on ? 'Activated' : 'Not activated'; $('#licBadge').classList.toggle('off', !on);
-  $('#licInfo').textContent = on ? `Key ending in …${st.hint} · activated ${new Date(st.date).toLocaleDateString()}` : 'Enter an installation key to use Reelix Pro.';
+  $('#licInfo').textContent = on ? `Key ending in …${st.hint} · activated ${new Date(st.date).toLocaleDateString()}${st.stale ? ' · reconnect to the internet to confirm your licence' : ''}` : 'Enter an installation key to use Reelix Pro.';
   $('#deactBtn').hidden = !on;
   if (!on) setTimeout(() => $('#actKey').focus(), 200);
 }
+$('#actContact').onclick = async () => { const r = await api.licenseContact('revoked'); if (r && r.error) toast(r.error, 'error'); };
+$('#actBlockedBack').onclick = () => showBlocked(false);
 $('#actKey').addEventListener('input', (e) => {
   const el = e.target; let raw = el.value.toUpperCase().replace(/[^0-9A-Z]/g, '');
   if (raw.startsWith('RLX')) raw = raw.slice(3);
@@ -995,6 +1003,7 @@ $('#actBtn').onclick = async () => {
     setTimeout(() => { $('#activate').classList.remove('done'); showLicense(r.status); }, 800);
     return;
   }
+  if (r.reason === 'revoked') { showBlocked(true); return; }
   field.classList.remove('bad'); void field.offsetWidth; field.classList.add('bad'); msg.className = 'act-msg err';
   msg.textContent = r.reason === 'format' ? 'That doesn\'t look like a full key. It should be RLX- followed by 20 characters.'
     : r.reason === 'typo' ? 'One of the characters looks mistyped. Please check the key again.'
@@ -1015,7 +1024,11 @@ api.on('update', (u) => {
   if (u.state === 'error') { msg.className = 'act-msg err'; msg.textContent = 'Update failed: ' + u.message; actUpdating = false; }
 });
 $('#deactBtn').onclick = async () => { showLicense(await api.deactivate()); toast('Reelix Pro was deactivated on this PC'); };
-api.on('need-activation', () => { showLicense({ active: false }); toast('Activate Reelix Pro to start capturing', 'info'); });
+api.on('need-activation', (d) => {
+  showLicense({ active: false });
+  if (d && d.reason === 'revoked') { showBlocked(true); return; }
+  toast(d && d.reason === 'limit' ? 'This PC was signed out: the key is used on too many PCs' : 'Activate Reelix Pro to start capturing', 'info');
+});
 
 // ---------- performance display (video recording only, off by default) ----------
 const PERF = [['fps', 'FPS', (p) => p.fps != null ? Math.round(p.fps) : '–'], ['dropped', 'Dropped', (p) => p.dropped ?? 0], ['bitrate', 'Bitrate', (p) => p.bitrate || '–'],
