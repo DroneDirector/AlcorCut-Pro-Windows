@@ -1044,3 +1044,11 @@ body.boosted .nav[data-page="booster"] svg{stroke:#ff7a18;filter:drop-shadow(0 0
 @media (min-width:1960px){
   main > .page{max-width:1680px!important;margin-left:max(0px,calc((100vw - 1680px) / 2 - 236px));margin-right:auto}
 }
+
+/* ================= scrollbars: always easy to see, in every look and colour theme ================= */
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:rgba(128,128,128,.12);border-radius:10px}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--accent),var(--accent2,var(--accent)));border-radius:10px;border:2px solid rgba(0,0,0,.25);background-clip:padding-box;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);min-height:40px}
+::-webkit-scrollbar-thumb:hover{filter:brightness(1.2);border-color:rgba(255,255,255,.5)}
+::-webkit-scrollbar-thumb:active{filter:brightness(1.35)}
+::-webkit-scrollbar-corner{background:transparent}
