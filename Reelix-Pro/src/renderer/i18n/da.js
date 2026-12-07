@@ -1214,5 +1214,7 @@
 "Instant replay is off - turn it on under Capture → Video.": "Øjeblikkelig genafspilning er slået fra - slå den til under Optag → Video.",
 "Capture screenshot": "Tag skærmbillede",
 "Capturing…": "Tager billede…",
-"Full screen, region, window or whole scrolling pages. Press {0} anywhere to take a screenshot.": "Hele skærmen, et område, et vindue eller hele rullende sider. Tryk på {0} hvor som helst for at tage et skærmbillede."
+"Full screen, region, window or whole scrolling pages. Press {0} anywhere to take a screenshot.": "Hele skærmen, et område, et vindue eller hele rullende sider. Tryk på {0} hvor som helst for at tage et skærmbillede.",
+"Full screen, region, window or whole scrolling pages. Press": "Hele skærmen, et område, et vindue eller hele rullende sider. Tryk på",
+"anywhere to take a screenshot.": "hvor som helst for at tage et skærmbillede."
 });

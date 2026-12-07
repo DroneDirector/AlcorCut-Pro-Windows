@@ -1214,5 +1214,7 @@
 "Instant replay is off - turn it on under Capture → Video.": "Sofortwiederholung ist aus - schalte sie unter Aufnehmen → Video ein.",
 "Capture screenshot": "Screenshot aufnehmen",
 "Capturing…": "Wird aufgenommen…",
-"Full screen, region, window or whole scrolling pages. Press {0} anywhere to take a screenshot.": "Ganzer Bildschirm, Bereich, Fenster oder ganze scrollende Seiten. Drücke überall {0}, um einen Screenshot aufzunehmen."
+"Full screen, region, window or whole scrolling pages. Press {0} anywhere to take a screenshot.": "Ganzer Bildschirm, Bereich, Fenster oder ganze scrollende Seiten. Drücke überall {0}, um einen Screenshot aufzunehmen.",
+"Full screen, region, window or whole scrolling pages. Press": "Ganzer Bildschirm, Bereich, Fenster oder ganze scrollende Seiten. Drücke",
+"anywhere to take a screenshot.": "überall, um einen Screenshot aufzunehmen."
 });

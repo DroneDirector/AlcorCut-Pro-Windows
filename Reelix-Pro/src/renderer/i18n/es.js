@@ -1214,5 +1214,7 @@
 "Instant replay is off - turn it on under Capture → Video.": "La repetición instantánea está desactivada: actívala en Capturar → Vídeo.",
 "Capture screenshot": "Hacer captura",
 "Capturing…": "Capturando…",
-"Full screen, region, window or whole scrolling pages. Press {0} anywhere to take a screenshot.": "Pantalla completa, región, ventana o páginas enteras con desplazamiento. Pulsa {0} en cualquier lugar para hacer una captura."
+"Full screen, region, window or whole scrolling pages. Press {0} anywhere to take a screenshot.": "Pantalla completa, región, ventana o páginas enteras con desplazamiento. Pulsa {0} en cualquier lugar para hacer una captura.",
+"Full screen, region, window or whole scrolling pages. Press": "Pantalla completa, región, ventana o páginas enteras con desplazamiento. Pulsa",
+"anywhere to take a screenshot.": "en cualquier lugar para hacer una captura."
 });
