@@ -214,7 +214,7 @@ body.recording .rec-time{opacity:1}
 .swatches{display:flex;gap:10px}
 .swatches button{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer;transition:transform .25s var(--spring)}
 .swatches button:hover{transform:scale(1.15)} .swatches button.on{border-color:var(--tx)}
-.live{font-size:11px;color:var(--rec);margin-left:8px;animation:blink 1.2s infinite}
+span.live{font-size:11px;color:var(--rec);margin-left:8px;animation:blink 1.2s infinite}
 @keyframes blink{50%{opacity:.3}}
 
 /* update */
@@ -371,7 +371,7 @@ h1,h2{text-shadow:0 2px 18px hsl(calc(var(--h) - 6) calc(100% * var(--sf)) calc(
 .rec-btn{background:radial-gradient(circle at 35% 25%,hsl(calc(var(--h) - 1) calc(65% * var(--sf)) calc(47.5% * var(--lf))) 0%,hsl(calc(var(--h) + 0) calc(75% * var(--sf)) calc(48.0% * var(--lf))) 30%,hsl(calc(var(--h) + 0) calc(100% * var(--sf)) calc(55.9% * var(--lf))) 62%,hsl(calc(var(--h) + 4) calc(86% * var(--sf)) calc(29.0% * var(--lf))) 100%);box-shadow:0 0 0 10px hsl(calc(var(--h) + 0) calc(67% * var(--sf)) calc(44.7% * var(--lf)) / .12),0 0 0 11px hsl(calc(var(--h) + 0) calc(67% * var(--sf)) calc(44.7% * var(--lf)) / .25),0 20px 60px hsl(calc(var(--h) + 0) calc(100% * var(--sf)) calc(55.9% * var(--lf)) / .55)}
 body.recording .rec-orbit{background:conic-gradient(from 0deg,transparent,hsl(calc(var(--h) + 0) calc(75% * var(--sf)) calc(48.0% * var(--lf))),#ffffff,transparent 70%)}
 body.recording .aurora i:nth-child(1){background:hsl(calc(var(--h) + 0) calc(90% * var(--sf)) calc(43.1% * var(--lf)))}
-.live{color:hsl(calc(var(--h) + 0) calc(75% * var(--sf)) calc(48.0% * var(--lf)))}
+span.live{color:hsl(calc(var(--h) + 0) calc(75% * var(--sf)) calc(48.0% * var(--lf)))}
 .toast.error::before{background:hsl(calc(var(--h) + 0) calc(100% * var(--sf)) calc(55.9% * var(--lf)));box-shadow:0 0 8px hsl(calc(var(--h) + 0) calc(75% * var(--sf)) calc(48.0% * var(--lf)))}
 .toast.error{border-color:hsl(calc(var(--h) - 4) calc(100% * var(--sf)) calc(61.0% * var(--lf)) / .6)}
 .act-field.bad{background:linear-gradient(135deg,hsl(calc(var(--h) + 0) calc(90% * var(--sf)) calc(43.1% * var(--lf))),hsl(calc(var(--h) + 5) calc(64% * var(--sf)) calc(32.9% * var(--lf))))}
@@ -840,3 +840,6 @@ video:fullscreen{max-width:none!important;max-height:none!important;width:100vw!
 .pal-none{padding:16px;color:var(--tx3);font-size:13px}
 .pal-foot{display:flex;gap:6px;align-items:center;padding:9px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--tx3)}
 .pal-foot span{margin-right:8px}
+
+/* the on-air preview never blinks or fades while live */
+.pv-pane.live,.pv-pane.live canvas{animation:none!important;opacity:1!important}
