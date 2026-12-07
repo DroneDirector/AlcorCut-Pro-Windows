@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld('reelix', {
   desktopSources: invoke('desktop-sources'),
   studioGet: invoke('studio-get'),
   studioSave: invoke('studio-save'),
+  fullPreview: invoke('full-preview'),
   markersGet: invoke('markers-get'),
   probe: invoke('probe'),
   exportPresets: invoke('export-presets'),

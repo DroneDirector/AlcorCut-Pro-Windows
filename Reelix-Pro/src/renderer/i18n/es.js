@@ -898,5 +898,7 @@
 "Remove this schedule?": "¿Quitar esta programación?",
 "are you sure?": "¿seguro?",
 "Press keys… (Esc or click to cancel)": "Pulsa teclas… (Esc o clic para cancelar)",
-"Hold buttons on controller… (Esc or click to cancel)": "Mantén pulsados los botones del mando… (Esc o clic para cancelar)"
+"Hold buttons on controller… (Esc or click to cancel)": "Mantén pulsados los botones del mando… (Esc o clic para cancelar)",
+"Click to view at 100% (actual pixels)": "Haz clic para ver al 100 % (píxeles reales)",
+"Click to fit to the window": "Haz clic para ajustar a la ventana"
 });

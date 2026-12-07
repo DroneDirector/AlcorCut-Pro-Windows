@@ -898,5 +898,7 @@
 "Remove this schedule?": "Diesen Zeitplan entfernen?",
 "are you sure?": "bist du sicher?",
 "Press keys… (Esc or click to cancel)": "Tasten drücken… (Esc oder Klick zum Abbrechen)",
-"Hold buttons on controller… (Esc or click to cancel)": "Tasten am Controller halten… (Esc oder Klick zum Abbrechen)"
+"Hold buttons on controller… (Esc or click to cancel)": "Tasten am Controller halten… (Esc oder Klick zum Abbrechen)",
+"Click to view at 100% (actual pixels)": "Klicken für 100 % (tatsächliche Pixel)",
+"Click to fit to the window": "Klicken, um an das Fenster anzupassen"
 });

@@ -574,7 +574,7 @@ async function recent() {
     const previewable = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'].includes(f.ext);
     const h = features.historyFor(f.file); if (h) { f.app = h.app; f.process = h.process; f.text = h.text; }
     if (f.type === 'image' && previewable) { f.thumb = f.file; continue; }
-    const t = path.join(THUMBS(), Buffer.from(f.file + f.mtime).toString('base64url').slice(-60) + '.png');
+    const t = path.join(THUMBS(), 'hq_' + Buffer.from(f.file + f.mtime).toString('base64url').slice(-60) + '.png');
     f.thumb = fs.existsSync(t) ? t : await engine.thumbnail(f.file, t);
   }
   return list;
@@ -582,6 +582,13 @@ async function recent() {
 
 // ---------------- IPC ----------------
 function ipc() {
+  ipcMain.handle('full-preview', async (_e, file) => {
+    try {
+      const st = fs.statSync(file); fs.mkdirSync(THUMBS(), { recursive: true });
+      const t = path.join(THUMBS(), 'full_' + Buffer.from(file + st.mtimeMs).toString('base64url').slice(-60) + '.png');
+      return fs.existsSync(t) ? t : await engine.fullPreview(file, t);
+    } catch (_) { return null; }
+  });
   ipcMain.handle('init', async () => ({
     settings, displays: displays(), resolutions: engine.RESOLUTIONS, formats: engine.IMAGE_FORMATS,
     encoders: await engine.detectEncoders(), version: app.getVersion(), recording: !!recorder, license: license.status()

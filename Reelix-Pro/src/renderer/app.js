@@ -635,7 +635,19 @@ $$('.modal').forEach((m) => m.addEventListener('mousedown', (e) => { if (e.targe
 function openViewer(f) {
   $('#viewer').hidden = false; $('#vTitle').textContent = f.name; $('#trimBox').hidden = true;
   const media = $('#vMedia'), previewable = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'].includes(f.ext);
-  media.innerHTML = f.type === 'video' ? `<video src="${fileUrl(f.file)}" controls autoplay></video>` : `<img src="${fileUrl(previewable ? f.file : f.thumb || f.file)}">`;
+  media.innerHTML = f.type === 'video' ? `<video src="${fileUrl(f.file)}" controls autoplay></video>` : `<img src="${fileUrl(previewable ? f.file : f.thumb || f.file)}" decoding="sync" title="Click to view at 100% (actual pixels)">`;
+  media.classList.remove('actual');
+  if (f.type === 'image') {
+    const img = $('img', media);
+    // formats the viewer can't show itself get a full-resolution copy instead of the small gallery preview
+    if (!previewable) api.fullPreview(f.file).then((p) => { if (p && img.isConnected) img.src = fileUrl(p); });
+    // click: fit to window <-> 100% (one image pixel = one screen pixel), drag or scroll to move around
+    img.onclick = () => {
+      const on = media.classList.toggle('actual');
+      img.style.width = on ? img.naturalWidth / devicePixelRatio + 'px' : '';
+      img.title = on ? 'Click to fit to the window' : 'Click to view at 100% (actual pixels)';
+    };
+  }
   const acts = [
     [LIB.isFav(f.file) ? '★ Favourite' : '☆ Favourite', () => { LIB.toggleFav([f.file]); openViewer(f); renderGallery(); }],
     ['Add to album', () => pickAlbum([f.file], 'add')],

@@ -705,8 +705,14 @@ async function listWebcams() {
 }
 
 async function thumbnail(file, outPng) {
-  const r = await run(['-hide_banner', '-loglevel', 'error', '-y', '-ss', '0.5', '-i', file, '-frames:v', '1', '-vf', 'scale=480:-2', outPng]);
+  // sharp gallery tiles: up to 1280 px wide, high-quality scaling, lossless PNG
+  const r = await run(['-hide_banner', '-loglevel', 'error', '-y', '-ss', '0.5', '-i', file, '-frames:v', '1', '-vf', "scale='min(1280,iw)':-2:flags=lanczos", '-compression_level', '3', outPng]);
+  return r.code === 0 ? outPng : null;
+}
+/** Full-resolution PNG copy of an image Chromium can't show itself (TIFF, JPEG 2000, ...), for the viewer. */
+async function fullPreview(file, outPng) {
+  const r = await run(['-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-frames:v', '1', '-compression_level', '3', outPng]);
   return r.code === 0 ? outPng : null;
 }
 
-module.exports = { probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, trim, toGif, listWebcams, expandName, uniquePath, even };
+module.exports = { probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };

@@ -898,5 +898,7 @@
 "Remove this schedule?": "Fjern denne tidsplan?",
 "are you sure?": "er du sikker?",
 "Press keys… (Esc or click to cancel)": "Tryk på taster… (Esc eller klik for at annullere)",
-"Hold buttons on controller… (Esc or click to cancel)": "Hold knapper nede på controlleren… (Esc eller klik for at annullere)"
+"Hold buttons on controller… (Esc or click to cancel)": "Hold knapper nede på controlleren… (Esc eller klik for at annullere)",
+"Click to view at 100% (actual pixels)": "Klik for at se i 100 % (faktiske pixels)",
+"Click to fit to the window": "Klik for at tilpasse til vinduet"
 });

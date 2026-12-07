@@ -669,3 +669,9 @@ body[data-win="fullscreen"] .tb-btns [data-win="max"],body[data-win="borderless"
 .side-foot .ver{color:var(--tx3)}
 .upd-copy{margin:2px 0 6px}
 @media (max-width:980px){.side-foot{display:none}}
+
+/* viewer: larger, sharp previews and a 100% (actual pixels) mode */
+.modal-media img,.modal-media video{max-height:min(74vh,100%)}
+.modal-media img{cursor:zoom-in;image-rendering:auto}
+.modal-media.actual{display:block;overflow:auto;max-height:74vh}
+.modal-media.actual img{max-width:none;max-height:none;height:auto;cursor:zoom-out;display:block;margin:auto}
