@@ -1400,5 +1400,8 @@
 "Record full screen": "Enregistrer tout l'écran",
 "The whole screen, right away": "Tout l'écran, tout de suite",
 "Scroll left": "Défiler vers la gauche",
-"Scroll right": "Défiler vers la droite"
+"Scroll right": "Défiler vers la droite",
+"Shutter sound (screenshots)": "Son d'obturateur (captures)",
+"Record sound (start and stop)": "Son d'enregistrement (début et fin)",
+"Click a sound to hear it and choose it": "Cliquez sur un son pour l'écouter et le choisir"
 });

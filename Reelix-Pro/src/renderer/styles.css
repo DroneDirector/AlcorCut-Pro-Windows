@@ -963,3 +963,14 @@ body.video-fs .modal-media.video-fs-host video{width:100vw!important;height:100v
 .sn-arrow.show{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.5);animation:snGlow 1.6s ease-in-out infinite}
 @keyframes snNudgeL{50%{transform:translateX(-3px)}}@keyframes snNudgeR{50%{transform:translateX(3px)}}
 @keyframes snGlow{50%{box-shadow:0 0 0 5px rgba(var(--accent-rgb),0),0 0 14px rgba(var(--accent-rgb),.55)}}
+
+/* Sounds: on/off switch + 10 sound tiles each */
+.snd-sec{margin-top:10px}
+.snd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:6px;transition:opacity .2s}
+.snd-grid.off{opacity:.45}
+.snd{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--tx);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left;transition:border-color .2s,background .2s}
+.snd:hover{border-color:var(--accent)}
+.snd.on{background:color-mix(in srgb,var(--accent) 24%,var(--panel2));border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.snd-n{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:color-mix(in srgb,var(--accent) 30%,transparent)}
+.snd-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snd svg{flex:none;width:14px;height:14px;fill:currentColor;opacity:.6}

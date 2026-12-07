@@ -1400,5 +1400,8 @@
 "Record full screen": "Optag hele skærmen",
 "The whole screen, right away": "Hele skærmen, med det samme",
 "Scroll left": "Rul til venstre",
-"Scroll right": "Rul til højre"
+"Scroll right": "Rul til højre",
+"Shutter sound (screenshots)": "Lukkerlyd (skærmbilleder)",
+"Record sound (start and stop)": "Optagelyd (start og stop)",
+"Click a sound to hear it and choose it": "Klik på en lyd for at høre og vælge den"
 });

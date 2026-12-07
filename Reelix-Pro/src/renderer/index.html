@@ -802,13 +802,17 @@
     </div>
     <h4 class="sec-h">App</h4>
     <div class="card">
-      <h3>Sounds</h3>
-      <div class="row gap">
-        <label class="field">Screenshot sound<select data-bind="general.captureSound" data-num id="capSoundSel"></select></label>
-        <button class="btn ghost small" id="capSoundTry">▶ Play</button>
-        <label class="field">Record sound<select data-bind="general.recordSound" data-num id="recSoundSel"></select></label>
-        <button class="btn ghost small" id="recSoundTry">▶ Play</button>
+      <div class="card-h"><h3>Sounds</h3><span class="s">Click a sound to hear it and choose it</span></div>
+      <div class="snd-sec">
+        <div class="card-h"><span class="lbl">Shutter sound (screenshots)</span><label class="tg"><input type="checkbox" id="capSoundOn"><i></i><span id="capSoundState">On</span></label></div>
+        <div class="snd-grid" id="capSoundGrid"></div>
       </div>
+      <div class="snd-sec">
+        <div class="card-h"><span class="lbl">Record sound (start and stop)</span><label class="tg"><input type="checkbox" id="recSoundOn"><i></i><span id="recSoundState">On</span></label></div>
+        <div class="snd-grid" id="recSoundGrid"></div>
+      </div>
+      <label class="field wide mt">Volume<input type="range" class="slider" min="0" max="1" step="0.05" data-bind="general.soundVolume" data-num></label>
+    </div>
       <label class="field wide mt">Volume<input type="range" class="slider" min="0" max="1" step="0.05" data-bind="general.soundVolume" data-num></label>
     </div>
     <div class="card">

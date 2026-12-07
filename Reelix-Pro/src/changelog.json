@@ -24,6 +24,13 @@
      "de": "Einstellungen: Die Sprungknöpfe stehen in einer Zeile, die seitlich scrollt, mit animierten Pfeilen.",
      "es": "Ajustes: los botones de acceso están en una fila con desplazamiento lateral y flechas animadas.",
      "fr": "Réglages : les boutons d'accès tiennent sur une ligne qui défile sur le côté, avec des flèches animées."
+    },
+    {
+     "en": "Settings → Sounds: 10 shutter and 10 record sounds as tiles you can click to hear, each with its own on/off switch.",
+     "da": "Indstillinger → Lyde: 10 lukkerlyde og 10 optagelyde som felter, du kan klikke på for at høre, hver med sin egen til/fra-kontakt.",
+     "de": "Einstellungen → Töne: 10 Verschluss- und 10 Aufnahmetöne als Kacheln zum Anhören, jeweils mit eigenem Ein/Aus-Schalter.",
+     "es": "Ajustes → Sonidos: 10 sonidos de obturador y 10 de grabación en botones que puedes escuchar, cada grupo con su interruptor.",
+     "fr": "Réglages → Sons : 10 sons d'obturateur et 10 sons d'enregistrement en vignettes à écouter, chacun avec son interrupteur."
     }
    ]
   },

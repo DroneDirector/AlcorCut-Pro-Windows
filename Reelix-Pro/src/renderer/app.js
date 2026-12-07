@@ -1080,12 +1080,23 @@ $('#licBtn').onclick = async () => { const t = $('#licText'); if (t.hidden) t.te
 window.__reelixReplaceSettings = (n) => { S = n; bindAll(); }; window.__reelixBind = () => bindAll(); window.__reelixClose = () => closeModals(); window.__reelixFileUrl = fileUrl; window.__reelixPretty = (k) => pretty(k); window.__reelixSettings = () => S; window.__reelixSave = () => save(); window.__reelixAsk = (o) => ask(o); window.__reelixToast = (t, k, ms) => toast(t, k, ms);
 // ---------- boot ----------
 function buildSounds() {
-  const fill = (sel, names) => { sel.innerHTML = '<option value="-1">Off</option>' + names.map((n, i) => `<option value="${i}">${i + 1}. ${n}</option>`).join(''); };
-  fill($('#capSoundSel'), ReelixSounds.capture); fill($('#recSoundSel'), ReelixSounds.record);
-  $('#capSoundSel').value = S.general.captureSound; $('#recSoundSel').value = S.general.recordSound;
-  $('#capSoundTry').onclick = () => { const i = +$('#capSoundSel').value; if (i >= 0) ReelixSounds.playCapture(i, S.general.soundVolume); ReelixFx.screenshot(); };
-  $('#recSoundTry').onclick = () => { const i = +$('#recSoundSel').value; if (i >= 0) { ReelixSounds.playRecord(i, true, S.general.soundVolume); setTimeout(() => ReelixSounds.playRecord(i, false, S.general.soundVolume), 900); } };
-  ['#capSoundSel', '#recSoundSel'].forEach((id) => $(id).addEventListener('change', () => (id === '#capSoundSel' ? $('#capSoundTry') : $('#recSoundTry')).click()));
+  // 10 shutter + 10 record sounds as tiles; each has its own on/off switch (off keeps your last choice)
+  const G = S.general;
+  if (G.lastCaptureSound == null) G.lastCaptureSound = G.captureSound >= 0 ? G.captureSound : 0;
+  if (G.lastRecordSound == null) G.lastRecordSound = G.recordSound >= 0 ? G.recordSound : 0;
+  const playCap = (i) => { ReelixSounds.playCapture(i, G.soundVolume); ReelixFx.screenshot(); };
+  const playRec = (i) => { ReelixSounds.playRecord(i, true, G.soundVolume); setTimeout(() => ReelixSounds.playRecord(i, false, G.soundVolume), 900); };
+  function paint(kind) {
+    const cap = kind === 'cap', key = cap ? 'captureSound' : 'recordSound', last = cap ? 'lastCaptureSound' : 'lastRecordSound';
+    const on = G[key] >= 0, cur = on ? G[key] : G[last], names = cap ? ReelixSounds.capture : ReelixSounds.record;
+    $(cap ? '#capSoundOn' : '#recSoundOn').checked = on; $(cap ? '#capSoundState' : '#recSoundState').textContent = on ? 'On' : 'Off';
+    const grid = $(cap ? '#capSoundGrid' : '#recSoundGrid'); grid.classList.toggle('off', !on);
+    grid.innerHTML = names.map((n, i) => `<button class="snd ${i === cur ? 'on' : ''}" data-i="${i}"><span class="snd-n">${i + 1}</span><span class="snd-t">${n}</span><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>`).join('');
+    $$('.snd', grid).forEach((b) => (b.onclick = () => { const i = +b.dataset.i; G[last] = i; G[key] = i; save(); paint(kind); cap ? playCap(i) : playRec(i); }));
+  }
+  $('#capSoundOn').onchange = () => { G.captureSound = $('#capSoundOn').checked ? G.lastCaptureSound : -1; save(); paint('cap'); if (G.captureSound >= 0) playCap(G.captureSound); };
+  $('#recSoundOn').onchange = () => { G.recordSound = $('#recSoundOn').checked ? G.lastRecordSound : -1; save(); paint('rec'); if (G.recordSound >= 0) playRec(G.recordSound); };
+  paint('cap'); paint('rec');
 }
 function buildAll() {
   buildSounds();

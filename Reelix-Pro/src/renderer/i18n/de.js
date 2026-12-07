@@ -1400,5 +1400,8 @@
 "Record full screen": "Ganzen Bildschirm aufnehmen",
 "The whole screen, right away": "Der ganze Bildschirm, sofort",
 "Scroll left": "Nach links scrollen",
-"Scroll right": "Nach rechts scrollen"
+"Scroll right": "Nach rechts scrollen",
+"Shutter sound (screenshots)": "Verschlussgeräusch (Screenshots)",
+"Record sound (start and stop)": "Aufnahmeton (Start und Stopp)",
+"Click a sound to hear it and choose it": "Klicke auf ein Geräusch, um es zu hören und zu wählen"
 });
