@@ -595,23 +595,8 @@ main{overflow-x:hidden}
 
 /* ===== window modes + ultrawide / super-ultrawide ===== */
 body[data-win="fullscreen"] .tb-btns [data-win="max"],body[data-win="borderless"] .tb-btns [data-win="max"]{opacity:.5}
-@media (min-width:2200px){
-  .page{max-width:none}
-  .page[data-page="video"].active,.page[data-page="image"].active,.page[data-page="storage"].active,.page[data-page="general"].active{column-count:2;column-gap:16px;display:block}
-  .page[data-page="video"] > *,.page[data-page="image"] > *,.page[data-page="storage"] > *,.page[data-page="general"] > *{break-inside:avoid;display:inline-block;width:100%}
-  .page > h2,.page > .card-h{column-span:all}
-  .grid3{grid-template-columns:repeat(3,1fr)}
-  .gallery{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
-  .live-grid{grid-template-columns:280px minmax(0,1fr) 400px}
-  .wm-layout{grid-template-columns:2fr 1fr}
-}
-@media (min-width:3400px){
-  .page[data-page="video"].active,.page[data-page="image"].active,.page[data-page="general"].active{column-count:3}
-  .gallery{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
-  .live-grid{grid-template-columns:320px minmax(0,1fr) 460px}
-  .hero{max-width:2400px}
-}
-
+/* Ultrawide and super-ultrawide: nothing is rearranged side by side. The pages keep the same width and layout
+   as on a normal screen and sit in the middle of the screen; only the left menu stays at the left edge. */
 /* live projects */
 .proj-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
 .proj-bar select{min-width:150px;max-width:260px}
@@ -721,7 +706,6 @@ body[data-win="fullscreen"] .tb-btns [data-win="max"],body[data-win="borderless"
 .bc.on .bc-lbl{opacity:.6}
 @media (max-width:1250px){.bc-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:760px){.bc-tiles{grid-template-columns:1fr 1fr}}
-@media (min-width:2200px){.bc-tiles{grid-template-columns:1fr 1fr}}
 
 /* ---------- studio mode: NEXT UP + ON AIR ---------- */
 .pv-bar{display:flex;align-items:center;gap:10px;padding:2px 2px 10px}
@@ -1055,3 +1039,8 @@ body.boosted .nav[data-page="booster"] svg{stroke:#ff7a18;filter:drop-shadow(0 0
 .ch-dev{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:6px 0 8px}.ch-dev .field{flex:1;min-width:200px}.ch-dev select{width:100%}
 .ch-active{font-size:12px;opacity:.65;padding-bottom:9px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ch-active.on{opacity:1;color:#2ecc71}
 .ch-active.off{color:var(--tx);opacity:.55}
+
+/* ================= ultrawide / super-ultrawide (21:9, 32:9): same layout as a normal screen, centred ================= */
+@media (min-width:1960px){
+  main > .page{max-width:1680px!important;margin-left:max(0px,calc((100vw - 1680px) / 2 - 236px));margin-right:auto}
+}
