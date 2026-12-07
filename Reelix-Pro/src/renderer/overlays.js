@@ -188,7 +188,13 @@
   window.ReelixOverlays = {
     templates: T,
     list: () => Object.entries(T).map(([id, t]) => ({ id, name: t.name, group: t.group })),
-    create(id, W, H) { const t = T[id]; return { name: t.name, ...t.place(W, H), src: { overlay: id, ...JSON.parse(JSON.stringify(t.defaults)) } }; },
+    create(id, W, H) {
+      const t = T[id], src = { overlay: id, ...JSON.parse(JSON.stringify(t.defaults)) };
+      // new graphics start in your brand kit colours (Settings → Brand kit)
+      const b = window.__reelixBrand && window.__reelixBrand();
+      if (b) { if ('accent' in src && b.primary) src.accent = b.primary; if ('textColor' in src && b.text) src.textColor = b.text; if ('bg' in src && b.secondary) src.bg = b.secondary; if ('title' in src && b.name && /Your Name/.test(src.title)) src.title = b.name; }
+      return { name: t.name, ...t.place(W, H), src };
+    },
     draw(x, l, t) { const tp = T[l.src.overlay]; if (!tp) return; x.save(); tp.draw(x, l.w, l.h, { ...tp.defaults, ...l.src }, t); x.restore(); },
     fields: (l) => (T[l.src.overlay] ? T[l.src.overlay].fields : []),
   };

@@ -1,0 +1,31 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><script src="look.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:transparent;user-select:none;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif}
+  .t{position:absolute;inset:6px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;-webkit-app-region:drag;
+    background:linear-gradient(180deg,hsl(calc(var(--h) - 3) calc(62% * var(--sf)) calc(34% * var(--lf)) / .92),hsl(var(--h) calc(71% * var(--sf)) calc(12% * var(--lf)) / .94));
+    border:1px solid rgba(var(--accent-rgb),.65);box-shadow:0 10px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12)}
+  #v{font-size:min(15vw,46vh);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em;line-height:1}
+  #l{font-size:min(4.6vw,13vh);opacity:.75;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+  .done #v{animation:b 1s steps(2) infinite}@keyframes b{50%{opacity:.25}}
+  .warn #v{color:hsl(35 100% 70%)}
+</style></head>
+<body><div class="t" id="t"><div id="v">00:00</div><div id="l"></div></div>
+<script>
+  // On-screen timer: stopwatch, countdown or clock. Remote, palette and hotkeys can reset it.
+  let cfg = { mode: 'stopwatch', minutes: 10 }, t0 = Date.now();
+  const p2 = (n) => String(n).padStart(2, '0');
+  const fmt = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600); return (h ? h + ':' : '') + p2(Math.floor(s / 60) % 60) + ':' + p2(s % 60); };
+  reelix.on('timer-config', (d) => { cfg = { ...cfg, ...d }; if (d.cmd === 'start' || d.cmd === 'reset') t0 = Date.now(); document.getElementById('l').textContent = cfg.label || ''; });
+  setInterval(() => {
+    const el = (Date.now() - t0) / 1000, box = document.getElementById('t'); let txt;
+    if (cfg.mode === 'clock') { const d = new Date(); txt = p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()); box.className = 't'; }
+    else if (cfg.mode === 'countdown') { const left = (cfg.minutes || 10) * 60 - el; txt = fmt(Math.ceil(left)); box.className = 't' + (left <= 0 ? ' done' : left <= 60 ? ' warn' : ''); }
+    else { txt = fmt(el); box.className = 't'; }
+    document.getElementById('v').textContent = txt;
+  }, 200);
+  addEventListener('dblclick', () => reelix.timerClose());
+</script>
+<script src="i18n.js"></script>
+</body></html>

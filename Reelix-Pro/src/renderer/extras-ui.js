@@ -48,6 +48,8 @@
     $('#presetUpd').disabled = $('#presetDel').disabled = !sel.value;
   }
   const snapshot = () => { const o = {}; PRESET_KEYS.forEach((k) => (o[k] = JSON.parse(JSON.stringify(S()[k])))); delete o.video.blurAreas; return o; };
+  window.__reelixPresets = () => S().presets || [];
+  window.__reelixApplyPreset = (id) => { const p = (S().presets || []).find((x) => x.id === id); if (!p) return false; for (const k of PRESET_KEYS) if (p.data[k]) Object.assign(S()[k], JSON.parse(JSON.stringify(p.data[k]))); S()._presetId = id; window.__reelixBind(); save(); paintPresets(); return p.name; };
   $('#presetSel').onchange = (e) => {
     const p = (S().presets || []).find((x) => x.id === e.target.value); S()._presetId = e.target.value;
     if (p) { for (const k of PRESET_KEYS) if (p.data[k]) Object.assign(S()[k], JSON.parse(JSON.stringify(p.data[k]))); window.__reelixBind(); save(); toast(T('Preset loaded') + ': ' + p.name, 'ok', 2200); }
@@ -210,10 +212,45 @@
     if (!S().youtube.channel) { toast(T('Connect your YouTube channel first (Settings → YouTube).'), 'error'); return; }
     ytFile = f.file; window.__reelixClose(); $('#ytModal').hidden = false;
     $('#ytTitle').value = f.name.replace(/\.[^.]+$/, ''); $('#ytDesc').value = ''; $('#ytTags').value = ''; $('#ytPriv').value = S().youtube.privacy || 'unlisted';
+    $('#thOn').checked = false; $('#thBox').hidden = true; $('#thText').value = ''; thVid = null;
   }
+  // ---- thumbnail maker: a frame from the video + big text in the brand kit look ----
+  let thVid = null, thT = 0;
+  function thLoad() {
+    if (thVid) return thDraw();
+    thVid = document.createElement('video'); thVid.muted = true; thVid.preload = 'auto'; thVid.src = window.__reelixFileUrl(ytFile);
+    thVid.addEventListener('loadeddata', thSeek); thVid.addEventListener('seeked', thDraw);
+  }
+  function thSeek() { if (thVid && thVid.duration) thVid.currentTime = Math.min(thVid.duration - 0.1, thVid.duration * (+$('#thPos').value / 1000)); }
+  async function thDraw() {
+    const c = $('#thCanvas'), x = c.getContext('2d'), b = S().brand || {}, W = 1280, H = 720, style = $('#thStyle').value, txt = $('#thText').value.trim();
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+    if (thVid && thVid.videoWidth) { const k = Math.max(W / thVid.videoWidth, H / thVid.videoHeight), w = thVid.videoWidth * k, h = thVid.videoHeight * k; x.drawImage(thVid, (W - w) / 2, (H - h) / 2, w, h); }
+    const font = `"${b.font || 'Segoe UI'}",sans-serif`;
+    if (txt && style === 'band') {
+      const g = x.createLinearGradient(0, H * 0.58, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.35, (b.secondary || '#0b1a3a') + 'e6'); g.addColorStop(1, b.secondary || '#0b1a3a');
+      x.fillStyle = g; x.fillRect(0, H * 0.5, W, H * 0.5);
+      x.fillStyle = b.primary || '#1f5fd6'; x.fillRect(64, H - 196, 14, 132);
+      x.fillStyle = b.text || '#fff'; x.font = `800 96px ${font}`; x.textBaseline = 'alphabetic';
+      let fs = 96; while (x.measureText(txt).width > W - 200 && fs > 40) { fs -= 4; x.font = `800 ${fs}px ${font}`; }
+      x.fillText(txt, 100, H - 100);
+    } else if (txt && style === 'bold') {
+      let fs = 130; x.font = `900 ${fs}px ${font}`; while (x.measureText(txt.toUpperCase()).width > W - 120 && fs > 48) { fs -= 6; x.font = `900 ${fs}px ${font}`; }
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = fs / 7; x.strokeStyle = b.secondary || '#0b1a3a'; x.strokeText(txt.toUpperCase(), W / 2, H * 0.72);
+      x.fillStyle = b.text || '#fff'; x.fillText(txt.toUpperCase(), W / 2, H * 0.72); x.textAlign = 'left';
+      x.fillStyle = b.primary || '#1f5fd6'; x.fillRect(W / 2 - 120, H * 0.72 + fs * 0.62, 240, 12);
+    }
+    if ($('#thLogo').checked && b.logo) {
+      await new Promise((res) => { const im = new Image(); im.onload = () => { const h = 110, w = im.naturalWidth * h / im.naturalHeight; x.drawImage(im, W - w - 48, 44, w, h); res(); }; im.onerror = res; im.src = window.__reelixFileUrl(b.logo); });
+    }
+  }
+  $('#thOn').onchange = () => { $('#thBox').hidden = !$('#thOn').checked; if ($('#thOn').checked) { if (!$('#thText').value) $('#thText').value = $('#ytTitle').value; thLoad(); } };
+  $('#thPos').oninput = () => { clearTimeout(thT); thT = setTimeout(thSeek, 80); };
+  $('#thText').oninput = () => thDraw(); $('#thStyle').onchange = () => thDraw(); $('#thLogo').onchange = () => thDraw();
   $('#ytGo').onclick = async () => {
     $('#ytModal').hidden = true;
-    const r = await api.ytUpload(ytFile, { title: $('#ytTitle').value, description: $('#ytDesc').value, privacy: $('#ytPriv').value, tags: $('#ytTags').value.split(',').map((t) => t.trim()).filter(Boolean) });
+    let thumb = null; if ($('#thOn').checked) { await thDraw(); thumb = $('#thCanvas').toDataURL('image/jpeg', 0.92); }
+    const r = await api.ytUpload(ytFile, { title: $('#ytTitle').value, description: $('#ytDesc').value, privacy: $('#ytPriv').value, tags: $('#ytTags').value.split(',').map((t) => t.trim()).filter(Boolean), thumb });
     if (r.error) toast(r.error, 'error'); else toast(T('Uploaded. Link copied') + ': ' + r.link, 'ok', 9000);
   };
 
@@ -285,7 +322,7 @@
   $('#ceCutA').onclick = () => { CE.cutA = now(); renderTrack(); toast(T('Now go to where the cut should end and click "…to here".'), 'info', 3000); };
   $('#ceCutB').onclick = () => { if (CE.cutA == null) return toast(T('Click "Cut from here" first.'), 'info'); const a = CE.cutA, b = now(); if (Math.abs(b - a) < 0.1) return; ceItem().cuts.push([Math.min(a, b), Math.max(a, b)]); CE.cutA = null; renderCE(); };
   $('#ceAddClip').onclick = async () => { const fs = await api.pickVideos(); for (const f of fs) await addVideo(f); selectItem(CE.items.length - 1); };
-  $('#ceAddTitle').onclick = () => { CE.items.splice(CE.sel + 1, 0, { id: uid(), type: 'title', text: T('My video'), sub: '', seconds: 3, bg: '#0b1f40', color: '#ffffff' }); selectItem(CE.sel + 1); };
+  $('#ceAddTitle').onclick = () => { CE.items.splice(CE.sel + 1, 0, { id: uid(), type: 'title', text: T('My video'), sub: (S().brand && S().brand.name) || '', seconds: 3, bg: (S().brand && S().brand.secondary) || '#0b1f40', color: (S().brand && S().brand.text) || '#ffffff' }); selectItem(CE.sel + 1); };
   $('#ceExport').onclick = async () => {
     if (!CE.items.length) return;
     $('#clipEd').hidden = true; $('#ceVideo').pause();

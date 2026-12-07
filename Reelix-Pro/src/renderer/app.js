@@ -80,9 +80,9 @@ function applyTheme(mode) {
 // ---------- navigation ----------
 // Video and Screenshots live on the Capture page now; old links to them switch the Capture mode instead.
 function setCapMode(m) {
-  m = m === 'image' ? 'image' : 'video';
+  m = m === 'image' || m === 'audio' ? m : 'video';
   S.general.captureMode = m;
-  const home = $('section[data-page="home"]'); home.classList.toggle('cm-video', m === 'video'); home.classList.toggle('cm-image', m === 'image');
+  const home = $('section[data-page="home"]'); for (const k of ['video', 'image', 'audio']) home.classList.toggle('cm-' + k, m === k);
   $$('#capMode button').forEach((b) => b.classList.toggle('on', b.dataset.v === m));
   document.dispatchEvent(new CustomEvent('reelix-capmode', { detail: m }));
   if (m === 'video') { loadWindows(); loadCams(); }
@@ -408,7 +408,8 @@ api.on('pad-input', (d) => {
 // ---------- capture actions ----------
 // In Screenshots mode the big button takes a screenshot: Reelix steps aside for 1.5 s, captures, and comes back 1.5 s later.
 let SHOOTING = false;
-const capMode = () => (S.general.captureMode === 'image' && REC === 'idle' ? 'image' : 'video');
+const AUD = { on: false, saving: false };
+const capMode = () => (REC !== 'idle' ? 'video' : AUD.on || S.general.captureMode === 'audio' ? 'audio' : S.general.captureMode === 'image' ? 'image' : 'video');
 async function shotFromApp() {
   if (SHOOTING) return; SHOOTING = true; paintRecLabel();
   try { await api.shotFromApp(); } finally { SHOOTING = false; paintRecLabel(); }
@@ -416,11 +417,12 @@ async function shotFromApp() {
 function paintRecLabel() {
   const img = capMode() === 'image';
   $('section[data-page="home"]').classList.toggle('shot-btn', img);
+  if (capMode() === 'audio') { $('section[data-page="home"]').classList.remove('shot-btn'); $('#recLabel').textContent = AUD.on ? 'Stop audio recording' : AUD.saving ? 'Saving…' : 'Start audio recording'; return; }
   if (img) $('#recLabel').textContent = SHOOTING ? 'Capturing…' : 'Capture screenshot';
   else $('#recLabel').textContent = REC === 'idle' ? 'Start recording' : REC === 'finishing' ? 'Saving…' : 'Stop recording';
 }
 document.addEventListener('reelix-capmode', paintRecLabel);
-$('#recBtn').onclick = () => (capMode() === 'image' ? shotFromApp() : REC === 'idle' ? api.recStart() : api.recStop());
+$('#recBtn').onclick = () => (capMode() === 'audio' ? audioToggle() : capMode() === 'image' ? shotFromApp() : REC === 'idle' ? api.recStart() : api.recStop());
 $('#pauseBtn').onclick = () => api.recPause();
 $('#btnRegionRec').onclick = () => api.recStart(true);
 $('#btnShot').onclick = () => shotFromApp();
@@ -547,7 +549,7 @@ function renderGallery() {
 function thumbEl(f, i, named) {
   const d = document.createElement('div'); d.className = 'thumb' + (named && LIB.sel.has(f.file) ? ' sel' : ''); d.style.animationDelay = Math.min(i, 20) * 0.03 + 's';
   d.draggable = !!named;
-  d.innerHTML = `${f.thumb ? `<img loading="lazy" src="${fileUrl(f.thumb)}">` : ''}<span class="t">${f.type === 'video' ? '▶ ' : ''}${f.ext}</span>`
+  d.innerHTML = `${f.thumb ? `<img loading="lazy" src="${fileUrl(f.thumb)}">` : f.type === 'audio' ? '<div class="aud-thumb"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>' : ''}<span class="t">${f.type === 'video' ? '▶ ' : f.type === 'audio' ? '♪ ' : ''}${f.ext}</span>`
     + (named ? `<div class="n">${esc(f.name)} · ${fmtBytes(f.size)}</div><button class="star ${LIB.isFav(f.file) ? 'on' : ''}" title="Favourite">★</button><span class="check" title="Select"></span>` : '');
   if (named) {
     d.querySelector('.star').onclick = (e) => { e.stopPropagation(); LIB.toggleFav([f.file]); renderGallery(); };
@@ -683,7 +685,7 @@ $$('#editor [data-close]').forEach((b) => (b.onclick = edClose));
 function openViewer(f) {
   $('#viewer').hidden = false; $('#vTitle').textContent = f.name; $('#trimBox').hidden = true;
   const media = $('#vMedia'), previewable = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'].includes(f.ext);
-  media.innerHTML = f.type === 'video' ? `<video src="${fileUrl(f.file)}"${f.thumb ? ` poster="${fileUrl(f.thumb)}"` : ''} preload="auto" controls autoplay></video>` : `<img src="${fileUrl(previewable ? f.file : f.thumb || f.file)}" decoding="sync" title="Click to view at 100% (actual pixels)">`;
+  media.innerHTML = f.type === 'audio' ? `<div class="aud-view"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><b>${esc(f.name)}</b><audio src="${fileUrl(f.file)}" controls autoplay></audio></div>` : f.type === 'video' ? `<video src="${fileUrl(f.file)}"${f.thumb ? ` poster="${fileUrl(f.thumb)}"` : ''} preload="auto" controls autoplay></video>` : `<img src="${fileUrl(previewable ? f.file : f.thumb || f.file)}" decoding="sync" title="Click to view at 100% (actual pixels)">`;
   media.classList.remove('actual');
   if (f.type === 'video') {   // double-click the video = full screen (as in other players)
     const v = $('video', media);
@@ -726,6 +728,11 @@ function openViewer(f) {
     acts.push(['Remove pauses', async () => { const r = await api.silenceCut(f.file); if (r && r.error) return toast(r.error, 'error');
       toast(r && r.removed > 0 ? `Saved a tighter copy (${Math.round(r.removed)} s shorter)` : 'No long pauses found', 'ok'); }]);
   }
+  if (f.type === 'video' || f.type === 'audio') acts.push(['Add background music', async () => {
+    const m = await api.pickMedia('audio'); if (!m) return;
+    const r = await api.musicMix(f.file, m, (S.audio && S.audio.musicVolume) || 0.25); if (r && r.error) return toast(r.error, 'error');
+    toast('Saved a copy with music. It gets quieter whenever someone speaks.', 'ok', 5000);
+  }]);
   if (window.__reelixViewerActs) window.__reelixViewerActs(f, acts);
   acts.push(['Delete', async () => { closeModals(); await deleteFiles([f.file]); }]);
   $('#vActions').innerHTML = '';
@@ -937,6 +944,9 @@ $$('[data-act]').forEach((b) => (b.onclick = () => {
   else if (a === 'draw') api.drawToggle();
   else if (a === 'repeat') api.repeatToggle();
   else if (a === 'guide') api.guideToggle();
+  else if (a === 'prompter') api.prompterToggle();
+  else if (a === 'timer') api.timerToggle();
+  else if (a === 'qr') api.qrRead();
   else api.tool(a);
 }));
 async function chooseWindowShot() {
@@ -1224,4 +1234,212 @@ window.__reelixGo = (p) => go(p);
   })(performance.now());
   document.querySelector('.nav[data-page="watermark"]').addEventListener('click', () => { paintPresets(); paintCyc(); t0 = performance.now(); });
   setTimeout(() => { if (S) { paintPresets(); paintCyc(); } }, 0);
+})();
+
+// ---------- teleprompter, timer, QR reader ----------
+(function () {
+  let prT = 0;
+  const prPaint = () => { $('#prText').value = S.prompter.text || ''; };
+  $('#prText').addEventListener('input', () => { clearTimeout(prT); prT = setTimeout(() => { S.prompter.text = $('#prText').value; save(); api.prompterCmd('text'); }, 350); });
+  $$('[data-bind^="prompter."]').forEach((el) => el.addEventListener('input', () => setTimeout(() => api.prompterCmd('cfg'), 60)));
+  $('#prOpen').onclick = () => api.prompterToggle();
+  api.on('prompter-state', (d) => { $('#prOpen').textContent = d.on ? 'Close teleprompter' : 'Open teleprompter'; $('#prOpen').classList.toggle('glow', d.on); });
+  $('#tmOpen').onclick = () => api.timerToggle();
+  $('#tmReset').onclick = () => api.timerCmd('reset');
+  $$('[data-bind^="timer."]').forEach((el) => el.addEventListener('change', () => setTimeout(() => api.timerCmd('cfg'), 60)));
+  api.on('timer-state', (d) => { $('#tmOpen').textContent = d.on ? 'Hide timer' : 'Show timer'; $('#tmOpen').classList.toggle('glow', d.on); });
+  api.on('qr-result', async (r) => {
+    if (r.link) { if (await ask({ title: 'QR code read and copied', text: r.text, ok: 'Open link' })) api.openExternal(r.text); }
+    else toast('QR code copied: ' + r.text.slice(0, 80), 'ok', 5000);
+  });
+  window.__reelixPrPaint = prPaint; setTimeout(() => S && prPaint(), 0);
+})();
+
+// ---------- interface size ----------
+function applyUiScale() { api.uiScale(S.general.uiScale || 1); }
+$('#uiScale').addEventListener('change', () => setTimeout(applyUiScale, 30));
+setTimeout(() => S && applyUiScale(), 0);
+
+// ---------- shortcut cheat sheet: press ? ----------
+(function () {
+  const NAMES = { record: 'Start / stop recording', pause: 'Pause / resume', screenshot: 'Screenshot', region: 'Region screenshot', replay: 'Save instant replay', ocr: 'Copy text from the screen',
+    scrollShot: 'Scrolling screenshot', windowShot: 'Window screenshot', picker: 'Colour picker', ruler: 'Ruler', timelapse: 'Timelapse', live: 'Go live / end stream', micMute: 'Mute microphone (Live)',
+    marker: 'Add a marker', draw: 'Draw on screen', guide: 'Step-by-step guide', repeatShot: 'Repeat screenshots', prompter: 'Teleprompter', timer: 'On-screen timer', qr: 'Read a QR code', nextScene: 'Next scene', prevScene: 'Previous scene' };
+  const box = document.createElement('div'); box.className = 'palette'; box.hidden = true; box.id = 'keysSheet';
+  document.body.append(box);
+  function open() {
+    const h = S.hotkeys || {}, rows = Object.entries(NAMES).filter(([k]) => h[k]).map(([k, n]) => `<div class="ks-row"><span>${n}</span><kbd>${esc(pretty(h[k]))}</kbd></div>`).join('');
+    box.innerHTML = `<div class="pal-box ks"><div class="ks-h"><b>Your shortcuts</b><span class="s">Work everywhere, even when Reelix is in the background</span></div><div class="ks-list">${rows || '<div class="s">No shortcuts set yet.</div>'}
+      <div class="ks-row"><span>Command palette (inside Reelix)</span><kbd>Ctrl + K</kbd></div><div class="ks-row"><span>This list (inside Reelix)</span><kbd>?</kbd></div></div>
+      <div class="pal-foot"><span>Change them under Settings → Hotkeys</span><span style="margin-left:auto">Esc to close</span></div></div>`;
+    box.hidden = false;
+  }
+  box.addEventListener('mousedown', (e) => { if (e.target === box) box.hidden = true; });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !box.hidden) { box.hidden = true; return; }
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') || (document.activeElement && document.activeElement.isContentEditable);
+    if (e.key === '?' && !typing && !document.querySelector('.listening')) { e.preventDefault(); box.hidden ? open() : (box.hidden = true); }
+  });
+})();
+
+// ---------- brand kit ----------
+(function () {
+  function paint() {
+    const b = S.brand || {}; $('#brandLogoPath').textContent = b.logo || 'No logo selected';
+    const pv = $('#brandPrev'); pv.style.background = `linear-gradient(135deg,${b.primary},${b.secondary})`; pv.style.color = b.text; pv.style.fontFamily = `"${b.font}",sans-serif`;
+    $('b', pv).textContent = b.name || 'Your brand'; const im = $('img', pv); im.hidden = !b.logo; if (b.logo) im.src = fileUrl(b.logo);
+  }
+  $('#brandLogo').onclick = async () => { const f = await api.pickMedia('image'); if (!f) return; S.brand.logo = f; save(); paint(); };
+  $('#brandApply').onclick = () => {
+    const b = S.brand, w = S.watermark;
+    if (b.name) w.text = '© ' + b.name; w.color = b.text && b.text.toLowerCase() !== '#000000' ? b.text : w.color;
+    if (b.logo) { w.imagePath = b.logo; w.type = b.name ? 'both' : 'image'; } else w.type = 'text';
+    w.enabled = true; save(); bindAll(); if (window.wmPreview) wmPreview(); toast('Watermark set from your brand kit', 'ok');
+  };
+  $$('[data-bind^="brand."]').forEach((el) => el.addEventListener('input', () => setTimeout(paint, 30)));
+  document.querySelector('.nav[data-page="general"]').addEventListener('click', paint);
+  window.__reelixBrand = () => S.brand;
+})();
+
+// ---------- phone remote + control API ----------
+(function () {
+  async function paint() {
+    const r = S.remote || {}, on = r.enabled || r.api; $('#rmBox').hidden = !on; if (!on) return;
+    const info = await api.remoteInfo(); if (!info) return;
+    $('#rmUrl').textContent = r.enabled ? info.url : 'Turn on "Phone remote" to use it from your phone';
+    $('#rmApiUrl').textContent = info.api;
+    $('#rmActs').textContent = 'Actions: ' + info.actions.join(', ');
+    $('#rmQr').hidden = !r.enabled; if (r.enabled) $('#rmQr').src = await api.remoteQr(info.url);
+  }
+  const restart = async () => { await api.remoteStart(); paint(); };
+  for (const id of ['#rmLan', '#rmApi']) $(id).addEventListener('change', () => setTimeout(restart, 80));
+  $('[data-bind="remote.port"]').addEventListener('change', () => setTimeout(restart, 80));
+  $('#rmNewKey').onclick = async () => { const i = await api.remoteNewKey(); if (i) { toast('New secret key made. Old links no longer work.', 'ok'); paint(); } };
+  document.querySelector('.nav[data-page="general"]').addEventListener('click', paint);
+})();
+
+// ---------- MIDI controller ----------
+(function () {
+  const ACTS = [['record', 'Start / stop recording'], ['pause', 'Pause / resume'], ['marker', 'Add a marker'], ['screenshot', 'Screenshot'], ['replay', 'Save instant replay'], ['live', 'Go live / end stream'],
+    ['micMute', 'Mute microphone (Live)'], ['nextScene', 'Next scene'], ['prevScene', 'Previous scene'], ['prompter', 'Teleprompter'], ['prompterPause', 'Pause teleprompter'], ['timer', 'On-screen timer'], ['timerReset', 'Restart timer'], ['draw', 'Draw on screen']];
+  let access = null, learn = null;
+  const label = (m) => (m ? `${m.type === 'cc' ? 'Knob' : 'Pad'} ${m.num} · ch ${m.ch + 1}` : 'Not set');
+  function paint() {
+    const map = (S.midi && S.midi.map) || {};
+    $('#midiMap').innerHTML = ACTS.map(([k, n]) => `<div class="hk"><span>${n}</span><button class="hk-btn ${learn === k ? 'listening' : ''}" data-midi="${k}">${learn === k ? 'Press a pad or key… (click to cancel)' : label(map[k])}</button></div>`).join('');
+    $$('[data-midi]').forEach((b) => (b.onclick = () => { learn = learn === b.dataset.midi ? null : b.dataset.midi; paint(); }));
+    $$('[data-midi]').forEach((b) => b.addEventListener('contextmenu', (e) => { e.preventDefault(); delete S.midi.map[b.dataset.midi]; save(); paint(); }));
+    const n = access ? [...access.inputs.values()].length : 0;
+    $('#midiState').textContent = !S.midi.enabled ? '' : !access ? 'MIDI is not available on this PC.' : n ? `${n} MIDI device${n > 1 ? 's' : ''} connected · right-click a button to clear it` : 'No MIDI device found. Plug one in.';
+  }
+  function onMsg(e) {
+    const [st, num, val] = e.data, type = (st & 0xf0) === 0x90 ? 'note' : (st & 0xf0) === 0xb0 ? 'cc' : null, ch = st & 0x0f;
+    if (!type || !val) return;   // note-off / knob at zero do nothing
+    if (learn) { S.midi.map[learn] = { type, num, ch }; learn = null; save(); paint(); return; }
+    if (!S.midi.enabled) return;
+    for (const [k, m] of Object.entries(S.midi.map || {})) if (m && m.type === type && m.num === num && m.ch === ch) api.midiAction(k);
+  }
+  async function start() {
+    if (!S.midi.enabled || access || !navigator.requestMIDIAccess) return paint();
+    try { access = await navigator.requestMIDIAccess(); } catch (_) { access = null; }
+    if (access) { const hook = () => { for (const i of access.inputs.values()) i.onmidimessage = onMsg; paint(); }; hook(); access.onstatechange = hook; }
+    paint();
+  }
+  $('[data-bind="midi.enabled"]').addEventListener('change', () => setTimeout(start, 30));
+  document.querySelector('.nav[data-page="general"]').addEventListener('click', () => { S.midi = S.midi || { enabled: false, map: {} }; S.midi.map = S.midi.map || {}; start(); });
+  setTimeout(() => { if (S && S.midi && S.midi.enabled) start(); }, 1500);
+})();
+
+// ---------- audio-only recording (Capture → Audio) ----------
+// Mixes the microphone and/or computer sound in the window, records it, then Reelix cleans it up and saves it.
+async function audioToggle() {
+  if (AUD.saving) return;
+  if (AUD.on) return audioStop();
+  const A = S.audio || {}; if (!A.mic && !A.system) return toast('Turn on Microphone or Computer sound first', 'info');
+  try {
+    const ac = new AudioContext({ sampleRate: 48000 }), dest = ac.createMediaStreamDestination(), an = ac.createAnalyser(); an.fftSize = 1024;
+    const streams = [];
+    if (A.mic) { const st = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: A.micDevice ? { exact: A.micDevice } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2 } }); streams.push(st); ac.createMediaStreamSource(st).connect(dest); }
+    if (A.system) { const ds = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); ds.getVideoTracks().forEach((t) => t.stop()); if (ds.getAudioTracks().length) { const st = new MediaStream(ds.getAudioTracks()); streams.push(st); ac.createMediaStreamSource(st).connect(dest); } }
+    const src = ac.createMediaStreamSource(dest.stream); src.connect(an);
+    const rec = new MediaRecorder(dest.stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 256000 }), chunks = [];
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    rec.start(500);
+    Object.assign(AUD, { on: true, ac, rec, chunks, streams, an, t0: Date.now() });
+    const buf = new Float32Array(1024);
+    AUD.timer = setInterval(() => {
+      $('#recTime').textContent = fmtT(Date.now() - AUD.t0);
+      an.getFloatTimeDomainData(buf); let pk = 0; for (const v of buf) pk = Math.max(pk, Math.abs(v)); $('#audMeter').style.width = Math.min(100, pk * 140) + '%';
+    }, 100);
+    document.body.classList.add('recording'); paintRecLabel();
+  } catch (e) { toast('Could not start the audio recording: ' + e.message, 'error'); }
+}
+async function audioStop() {
+  const a = AUD; clearInterval(a.timer); a.on = false; a.saving = true; paintRecLabel();
+  await new Promise((res) => { a.rec.onstop = res; a.rec.stop(); });
+  a.streams.forEach((st) => st.getTracks().forEach((t) => t.stop())); a.ac.close().catch(() => {});
+  document.body.classList.remove('recording'); $('#audMeter').style.width = '0';
+  const blob = new Blob(a.chunks, { type: 'audio/webm' });
+  const A = S.audio || {};
+  const r = await api.audioSave(await blob.arrayBuffer(), { format: A.format, noise: A.noise, level: A.level, music: A.music, musicVolume: A.musicVolume });
+  a.saving = false; paintRecLabel(); $('#recTime').textContent = '00:00:00';
+  if (r && r.error) toast(r.error, 'error'); else { toast('Audio saved', 'ok'); loadRecent(); }
+}
+(function () {
+  async function fillMics() {
+    const ds = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === 'audioinput');
+    $('#audMic').innerHTML = '<option value="">Default microphone</option>' + ds.filter((d) => d.deviceId && d.deviceId !== 'default').map((d) => `<option value="${d.deviceId}">${esc(d.label || 'Microphone')}</option>`).join('');
+    $('#audMic').value = (S.audio && S.audio.micDevice) || '';
+  }
+  $('#audMic').onchange = () => { S.audio.micDevice = $('#audMic').value; save(); };
+  const paintMusic = () => { $('#audMusicPath').textContent = (S.audio && S.audio.music) || 'No music'; $('#audMusicClear').hidden = !(S.audio && S.audio.music); };
+  $('#audMusic').onclick = async () => { const m = await api.pickMedia('audio'); if (!m) return; S.audio.music = m; save(); paintMusic(); };
+  $('#audMusicClear').onclick = () => { S.audio.music = ''; save(); paintMusic(); };
+  document.addEventListener('reelix-capmode', (e) => { if (e.detail === 'audio') { fillMics(); paintMusic(); } });
+})();
+
+// ---------- game mode: instant replay + a game preset while a listed game is in front ----------
+(function () {
+  let active = null, before = null;
+  const G = () => { S.game = S.game || { enabled: false, list: [], replay: true, preset: '' }; S.game.list = S.game.list || []; return S.game; };
+  const norm = (n) => String(n || '').replace(/\.exe$/i, '').toLowerCase();
+  function paint() {
+    const g = G();
+    $('#gameList').innerHTML = g.list.length ? g.list.map((n, i) => `<span class="chip">${esc(n)} <button class="link" data-gi="${i}" title="Remove">✕</button></span>`).join('') : '<span class="s">No games added yet</span>';
+    $$('#gameList [data-gi]').forEach((b) => (b.onclick = () => { g.list.splice(+b.dataset.gi, 1); save(); paint(); }));
+    const ps = (window.__reelixPresets && window.__reelixPresets()) || [];
+    $('#gamePreset').innerHTML = '<option value="">Keep current settings</option>' + ps.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    $('#gamePreset').value = g.preset || '';
+    $('#gameState').textContent = active ? `Game mode is on for ${active}.` : 'When one of these games starts, Reelix switches on instant replay and your game preset by itself, and switches back when you stop playing.';
+  }
+  async function fillApps() {
+    const apps = await api.appsList().catch(() => []);
+    const names = [...new Set(apps.map((a) => a.name))].filter((n) => !/^(Reelix Pro|explorer|ApplicationFrameHost|TextInputHost|SystemSettings|msedge|chrome|firefox)$/i.test(n)).sort();
+    $('#gameAdd').innerHTML = '<option value="">Choose…</option>' + names.map((n) => `<option>${esc(n)}</option>`).join('');
+  }
+  $('#gameAdd').onchange = () => { const n = $('#gameAdd').value; if (!n) return; const g = G(); if (!g.list.some((x) => norm(x) === norm(n))) g.list.push(n); save(); $('#gameAdd').value = ''; paint(); };
+  $('#gameRefresh').onclick = fillApps;
+  $('#gamePreset').onchange = () => { G().preset = $('#gamePreset').value; save(); };
+  document.addEventListener('reelix-capmode', (e) => { if (e.detail === 'video') { paint(); fillApps(); } });
+  setInterval(async () => {
+    const g = S && G(); if (!g || !g.enabled || !g.list.length) { if (active) leave(); return; }
+    const fg = await api.foreground().catch(() => null); if (!fg) return;
+    const hit = g.list.find((n) => norm(n) === norm(fg.process));
+    if (hit && !active) {
+      active = hit; before = { replay: !!S.replay.enabled, preset: S._presetId || '' };
+      if (g.replay && !S.replay.enabled) { S.replay.enabled = true; save(); bindAll(); }
+      let pn = null; if (g.preset && window.__reelixApplyPreset) pn = window.__reelixApplyPreset(g.preset);
+      toast(`Game mode on for ${hit}${g.replay ? ' · instant replay ready' : ''}${pn ? ' · preset ' + pn : ''}`, 'ok', 5000); paint();
+    } else if (!hit && active && !/^(Reelix Pro)$/i.test(fg.process || '')) {
+      // a different app is in front: keep game mode for a moment in case you alt-tabbed out briefly
+      leaveSoon();
+    } else if (hit) clearTimeout(leaveSoon.t);
+  }, 5000);
+  function leaveSoon() { clearTimeout(leaveSoon.t); leaveSoon.t = setTimeout(leave, 60000); }
+  function leave() {
+    clearTimeout(leaveSoon.t); if (!active) return;
+    if (before && !before.replay && S.replay.enabled) { S.replay.enabled = false; save(); bindAll(); }
+    if (before && before.preset && window.__reelixApplyPreset && before.preset !== G().preset) window.__reelixApplyPreset(before.preset);
+    toast(`Game mode off`, 'info', 3000); active = null; before = null; paint();
+  }
 })();

@@ -850,7 +850,7 @@ video:fullscreen{max-width:none!important;max-height:none!important;width:100vw!
 .cap-switch button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cap-switch button:hover{color:var(--tx)}
 .cap-switch button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 85%,#fff 15%),var(--accent));color:var(--on-accent,#fff);box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 40%,transparent)}
-section[data-page="home"].cm-video [data-cmode="image"],section[data-page="home"].cm-image [data-cmode="video"]{display:none!important}
+section[data-page="home"].cm-video [data-cmode="image"],section[data-page="home"].cm-video [data-cmode="audio"],section[data-page="home"].cm-image [data-cmode="video"],section[data-page="home"].cm-image [data-cmode="audio"],section[data-page="home"].cm-audio [data-cmode="video"],section[data-page="home"].cm-audio [data-cmode="image"]{display:none!important}
 section[data-page="home"] .cap-grid{grid-template-columns:1fr}
 /* Screenshots mode: the big button takes a screenshot, no recording timer */
 section[data-page="home"].shot-btn .rec-time{display:none}
@@ -891,3 +891,24 @@ section[data-page="home"].shot-btn .rec-time{display:none}
 @keyframes wmpFade{50%{opacity:.2}}@keyframes wmpSlide{50%{transform:translateX(6px)}}@keyframes wmpPop{50%{transform:scale(.6)}}
 @keyframes wmpBounce{40%{transform:translateY(-6px)}60%{transform:translateY(0)}75%{transform:translateY(-2px)}}@keyframes wmpSpin{to{transform:rotate(360deg)}}
 @keyframes wmpPeek{0%,20%{opacity:0;transform:translateY(5px)}35%,75%{opacity:1;transform:none}90%,100%{opacity:0;transform:translateY(5px)}}
+/* creator tools, remote, brand kit, shortcut sheet */
+section[data-page="home"] .cap-tools{grid-template-columns:1fr 1fr;margin-bottom:16px}
+section[data-page="home"] .cap-tools>.card{margin:0}
+@media (max-width:1100px){section[data-page="home"] .cap-tools{grid-template-columns:1fr}}
+#prText{min-height:120px}
+.remote-box{display:flex;gap:16px;align-items:flex-start;margin:10px 0;flex-wrap:wrap}
+.remote-box img{border-radius:12px;background:#fff;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.remote-info{flex:1;min-width:240px}.remote-info .path{word-break:break-all;user-select:text}
+.brand-prev{display:flex;align-items:center;gap:12px;margin:12px 0 4px;padding:14px 18px;border-radius:14px;min-height:40px}
+.brand-prev b{font-size:18px}.brand-prev img{height:36px;margin-left:auto;object-fit:contain}
+.bp-chip{width:14px;height:14px;border-radius:50%;background:currentColor;opacity:.9}
+.ks{width:min(640px,92vw)}.ks-h{display:flex;flex-direction:column;gap:2px;padding:18px 20px 10px}.ks-h b{font-size:17px}
+.ks-list{max-height:60vh;overflow:auto;padding:4px 14px 10px}
+.ks-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 6px;border-bottom:1px solid var(--line);font-size:13.5px}
+.ks-row kbd{white-space:nowrap}
+.th-canvas{width:100%;aspect-ratio:16/9;border-radius:12px;background:#000;display:block;margin:6px 0 10px}
+.aud-thumb{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 45%,#061230),#061230)}
+.aud-thumb svg,.aud-view svg{width:40%;max-width:64px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.aud-view{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:320px;padding:30px;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 40%,#061230),#061230);color:#fff}
+.aud-view svg{width:90px;max-width:90px}.aud-view audio{width:min(520px,90%)}
+.aud-meter{height:8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin-top:12px}.aud-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 50%,#fff));transition:width .08s}

@@ -29,3 +29,10 @@ YouTube, Twitch, Facebook, Discord, WhatsApp, TikTok, StreamElements and Streaml
 MediaPipe Selfie Segmentation (@mediapipe/selfie_segmentation 0.1.1675465747)
 Copyright Google LLC. Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
 Used on-device for camera background blur and removal in the Live studio.
+
+
+node-qrcode (qrcode 1.5.4) - Copyright (c) 2012 Ryan Day. MIT License.
+Used to show the phone remote link as a QR code.
+
+jsQR 1.4.0 - Copyright 2018 Cosmo Wolfe. Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+Used to read QR codes from the screen.

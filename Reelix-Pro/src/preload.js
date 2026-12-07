@@ -129,6 +129,12 @@ contextBridge.exposeInMainWorld('reelix', {
   changelog: invoke('changelog'),
   ytEndLive: invoke('yt-end-live'),
   hudSize: (h) => ipcRenderer.send('hud-size', h),
+  prompterToggle: invoke('prompter-toggle'), prompterCmd: (c) => ipcRenderer.send('prompter-cmd', c), prompterClose: () => ipcRenderer.send('prompter-close'), prompterSave: (o) => ipcRenderer.send('prompter-save', o),
+  timerToggle: invoke('timer-toggle'), timerCmd: (c) => ipcRenderer.send('timer-cmd', c), timerClose: () => ipcRenderer.send('timer-close'),
+  qrRead: invoke('qr-read'),
+  uiScale: (z) => ipcRenderer.send('ui-scale', z),
+  remoteStart: invoke('remote-start'), remoteInfo: invoke('remote-info'), remoteQr: invoke('remote-qr'), remoteNewKey: invoke('remote-newkey'),
+  audioSave: invoke('audio-save'), musicMix: invoke('music-mix'),
   settingsExport: invoke('settings-export'),
   settingsImport: invoke('settings-import'),
   chatStop: () => ipcRenderer.send('chat-stop'),
@@ -137,10 +143,12 @@ contextBridge.exposeInMainWorld('reelix', {
   monitorFrame: (buf) => ipcRenderer.send('monitor-frame', buf),
   hotkeysSuspend: (on) => ipcRenderer.send('hotkeys-suspend', on),
   padAction: (a) => ipcRenderer.send('pad-action', a),
+  midiAction: (a) => ipcRenderer.send('midi-action', a),
+  foreground: invoke('foreground'),
   padInput: (d) => ipcRenderer.send('pad-input', d),
   on: (ch, fn) => {
     const allowed = ['captured', 'toast', 'rec-state', 'rec-tick', 'update', 'encoders', 'log', 'win-state', 'audio-stop',
-      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation', 'ocr-result', 'window-shot', 'timelapse', 'fb-progress', 'audio-rotate', 'audio-start', 'stream-stats', 'stream-ended', 'studio-action', 'window-mode', 'widget-frame', 'widget-error', 'hud-marker', 'draw-config', 'guide-state', 'repeat-state', 'task-progress', 'i18n', 'onair', 'onair-state', 'monitor-frame', 'monitor-state', 'chat-msg', 'chat-state', 'cleanup-done'];
+      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation', 'ocr-result', 'window-shot', 'timelapse', 'fb-progress', 'audio-rotate', 'audio-start', 'stream-stats', 'stream-ended', 'studio-action', 'window-mode', 'widget-frame', 'widget-error', 'hud-marker', 'draw-config', 'guide-state', 'repeat-state', 'task-progress', 'i18n', 'onair', 'onair-state', 'monitor-frame', 'monitor-state', 'chat-msg', 'chat-state', 'cleanup-done', 'prompter-config', 'prompter-state', 'timer-config', 'timer-state', 'qr-result'];
     if (allowed.includes(ch)) ipcRenderer.on(ch, (_e, d) => fn(d));
   }
 });

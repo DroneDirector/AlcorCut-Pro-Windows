@@ -39,6 +39,7 @@
       <div class="hero-left">
         <h1>Capture <span class="grad">everything.</span></h1>
         <p class="sub" data-cmode="video">Up to 5.1K recording, custom bitrate, auto-watermarks. Press <kbd id="hkRec">F9</kbd> anywhere to start.</p>
+        <p class="sub" data-cmode="audio">Podcasts, voice-overs and meetings: microphone and computer sound, cleaned up and saved as MP3, WAV, M4A or FLAC.</p>
         <p class="sub" data-cmode="image">Full screen, region, window or whole scrolling pages. Press <kbd id="hkShot2">F8</kbd> anywhere to take a screenshot.</p>
       </div>
       <div class="rec-wrap">
@@ -51,7 +52,7 @@
       </div>
     </div>
     <div class="perf-bar" id="perfBar" hidden></div>
-    <div class="cap-switch" id="capMode"><button data-v="video"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Video</button><button data-v="image"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg>Screenshots</button></div>
+    <div class="cap-switch" id="capMode"><button data-v="video"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Video</button><button data-v="image"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg>Screenshots</button><button data-v="audio"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M9 21h6"/></svg>Audio</button></div>
     <div class="grid2 cap-grid">
     <div class="card" data-cmode="video">
       <div class="card-h"><h3>Record</h3><span class="s">Video of your screen, a window or a region</span></div>
@@ -80,7 +81,38 @@
         <button class="qa" data-act="ocr"><svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M8 9h8M12 9v7"/></svg><span class="qa-t">Copy text</span><span class="qa-s">Read text from the screen</span></button>
         <button class="qa" data-act="picker"><svg viewBox="0 0 24 24"><path d="M14 4l6 6-9 9H5v-6z"/><path d="M12 6l6 6"/></svg><span class="qa-t">Colour picker</span><span class="qa-s">Copy any colour code</span></button>
         <button class="qa" data-act="ruler"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg><span class="qa-t">Ruler</span><span class="qa-s">Measure in pixels</span></button>
+        <button class="qa" data-act="prompter"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 8h10M7 11h10M7 14h6M9 21h6M12 17v4"/></svg><span class="qa-t">Teleprompter</span><span class="qa-s">Read your script while recording</span></button>
+        <button class="qa" data-act="timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4M19 6l1.5-1.5"/></svg><span class="qa-t">On-screen timer</span><span class="qa-s">Stopwatch, countdown or clock</span></button>
+        <button class="qa" data-act="qr"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3M14 21h1"/></svg><span class="qa-t">Read QR code</span><span class="qa-s">Copies the link or text</span></button>
       </div>
+    </div>
+    <h4 class="sec-h">Creator tools</h4>
+    <div class="grid2 cap-tools">
+    <div class="card">
+      <div class="card-h"><h3>Teleprompter</h3><button class="btn ghost small" id="prOpen">Open teleprompter</button></div>
+      <label class="field wide">Your script<textarea id="prText" class="big-text" placeholder="Paste or write what you want to say. It scrolls in a window near your camera."></textarea></label>
+      <div class="row gap">
+        <label class="field">Speed<input type="range" class="slider" min="10" max="200" step="5" data-bind="prompter.speed" data-num></label>
+        <label class="field">Text size<input type="range" class="slider" min="20" max="100" step="2" data-bind="prompter.size" data-num></label>
+        <label class="field">Background<input type="range" class="slider" min="0.3" max="1" step="0.05" data-bind="prompter.opacity" data-num></label>
+      </div>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="prompter.mirror"><i></i>Mirror (for a glass teleprompter)</label></div>
+      <p class="hint">Space pauses, ↑ and ↓ change the speed, the mouse wheel scrolls by hand. The teleprompter never shows in recordings or streams. Drag it under your camera; it remembers where.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>On-screen timer</h3><div class="row gap"><button class="btn ghost small" id="tmOpen">Show timer</button><button class="btn ghost small" id="tmReset">Restart</button></div></div>
+      <div class="row gap">
+        <label class="field">Type<select data-bind="timer.mode"><option value="stopwatch">Stopwatch</option><option value="countdown">Countdown</option><option value="clock">Clock</option></select></label>
+        <label class="field">Countdown from<select data-bind="timer.minutes" data-num><option value="1">1 min</option><option value="3">3 min</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></label>
+        <label class="field">Label<input data-bind="timer.label" placeholder="Starting in…"></label>
+      </div>
+      <div class="row gap">
+        <label class="field">Placement<select data-bind="timer.place"><option value="tl">Top left</option><option value="tc">Top centre</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="bc">Bottom centre</option><option value="br">Bottom right</option></select></label>
+        <label class="field">Size<select data-bind="timer.size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></label>
+      </div>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="timer.capture"><i></i>Show the timer in recordings and streams</label></div>
+      <p class="hint">In your colour look. Drag it anywhere; double-click hides it. The countdown turns orange in the last minute.</p>
+    </div>
     </div>
     <div class="grid3" data-cmode="video">
       <div class="card stat"><div class="k">Output</div><div class="v" id="stRes">Native</div><div class="s" id="stRes2"></div></div>
@@ -263,11 +295,42 @@
       <div class="sched-list" id="schedList"></div>
       <p class="hint">Reelix Pro starts and stops recording by itself at these times (it has to be running, for example in the tray).</p>
     </div>
+    <div data-cmode="video" class="card">
+      <div class="card-h"><h3>Game mode</h3><label class="tg"><input type="checkbox" data-bind="game.enabled"><i></i>On</label></div>
+      <div class="chips" id="gameList"></div>
+      <div class="row gap"><label class="field wide">Add a game that is running now<select id="gameAdd"><option value="">Choose…</option></select></label><button class="btn ghost small" id="gameRefresh">Refresh list</button></div>
+      <div class="row gap">
+        <div class="toggles"><label class="tg"><input type="checkbox" data-bind="game.replay"><i></i>Turn on instant replay while I play</label></div>
+        <label class="field">Switch to preset<select id="gamePreset"></select></label>
+      </div>
+      <p class="hint" id="gameState">When one of these games starts, Reelix switches on instant replay and your game preset by itself, and switches back when you stop playing.</p>
+    </div>
     <div data-cmode="video" class="card replay-card">
       <div class="card-h"><h3>Instant replay <span class="live" id="replayLive" hidden>● BUFFERING</span></h3><label class="tg"><input type="checkbox" data-bind="replay.enabled"><i></i>Enabled</label></div>
       <p class="hint">Keeps the last moments in a rolling buffer — press <kbd id="hkReplay">Alt+F10</kbd> to save them after something cool happens. Video only.</p>
       <div class="row gap"><label class="field">Length<select data-bind="replay.seconds" data-num><option value="15">15 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option></select></label>
         <button class="btn" id="saveReplayBtn">Save replay now</button></div>
+    </div>
+    <h4 data-cmode="audio" class="sec-h">Audio recording</h4>
+    <div data-cmode="audio" class="card">
+      <div class="card-h"><h3>Sound</h3><span class="s">Press the big button above to start and stop</span></div>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" data-bind="audio.mic"><i></i>Microphone</label>
+        <label class="tg"><input type="checkbox" data-bind="audio.system"><i></i>Computer sound</label>
+        <label class="tg"><input type="checkbox" data-bind="audio.noise"><i></i>Remove background noise</label>
+        <label class="tg"><input type="checkbox" data-bind="audio.level"><i></i>Even out the volume</label>
+      </div>
+      <div class="row gap">
+        <label class="field wide">Microphone<select id="audMic"></select></label>
+        <label class="field">Save as<select data-bind="audio.format"><option value="mp3">MP3</option><option value="m4a">M4A (AAC)</option><option value="wav">WAV (lossless)</option><option value="flac">FLAC (lossless, smaller)</option></select></label>
+      </div>
+      <div class="aud-meter"><i id="audMeter"></i></div>
+    </div>
+    <div data-cmode="audio" class="card">
+      <div class="card-h"><h3>Background music</h3><button class="btn ghost small" id="audMusic">Choose music…</button></div>
+      <div class="row gap"><span class="path" id="audMusicPath">No music</span><button class="btn ghost small" id="audMusicClear">Remove</button></div>
+      <label class="field wide">Music volume<input type="range" class="slider" min="0.05" max="0.8" step="0.05" data-bind="audio.musicVolume" data-num></label>
+      <p class="hint">The music plays under your recording and gets quieter automatically whenever someone speaks (auto-ducking). You can also add music to any video or audio later: open it in the Gallery and choose "Add background music".</p>
     </div>
     <h4 data-cmode="image" class="sec-h">Format &amp; behaviour</h4>
     <div data-cmode="image" class="card">
@@ -530,7 +593,7 @@
   <!-- GALLERY -->
   <section class="page" data-page="gallery">
     <div class="card-h"><h2>Gallery</h2>
-      <div class="seg" id="galFilter"><button data-v="all" class="on">All</button><button data-v="video">Videos</button><button data-v="image">Images</button></div>
+      <div class="seg" id="galFilter"><button data-v="all" class="on">All</button><button data-v="video">Videos</button><button data-v="image">Images</button><button data-v="audio">Audio</button></div>
     </div>
     <div class="gal-layout">
       <aside class="card gal-side">
@@ -598,6 +661,11 @@
         <div class="hk"><span>Draw on screen</span><button class="hk-btn" data-hk="draw"></button></div>
         <div class="hk"><span>Start / finish step-by-step guide</span><button class="hk-btn" data-hk="guide"></button></div>
         <div class="hk"><span>Start / stop repeat screenshots</span><button class="hk-btn" data-hk="repeatShot"></button></div>
+        <div class="hk"><span>Teleprompter on / off</span><button class="hk-btn" data-hk="prompter"></button></div>
+        <div class="hk"><span>On-screen timer on / off</span><button class="hk-btn" data-hk="timer"></button></div>
+        <div class="hk"><span>Read a QR code</span><button class="hk-btn" data-hk="qr"></button></div>
+        <div class="hk"><span>Next scene (Live)</span><button class="hk-btn" data-hk="nextScene"></button></div>
+        <div class="hk"><span>Previous scene (Live)</span><button class="hk-btn" data-hk="prevScene"></button></div>
       </div>
       <p class="hint">Click a hotkey, then press the new key or combination (e.g. Ctrl+Shift+R, Alt+F9). Esc cancels, Backspace clears.</p>
     </div>
@@ -616,6 +684,41 @@
       </div>
       <p class="hint">Click a slot, then hold the controller buttons you want (1–4 buttons) and release. Works with Xbox, PlayStation and most PC controllers, even while a game is focused.</p>
     </div>
+    <div class="card">
+      <div class="card-h"><h3>MIDI controller</h3><label class="tg"><input type="checkbox" data-bind="midi.enabled"><i></i>Enabled</label></div>
+      <div id="midiState" class="s"></div>
+      <div class="hk-grid" id="midiMap"></div>
+      <p class="hint">Click an action, then press a pad, key or knob on your MIDI controller to link them. Works with Launchpad, nanoKONTROL, MIDI keyboards and most other USB MIDI devices.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Phone remote &amp; Stream Deck</h3></div>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" data-bind="remote.enabled" id="rmLan"><i></i>Phone remote (on the same Wi-Fi)</label>
+        <label class="tg"><input type="checkbox" data-bind="remote.api" id="rmApi"><i></i>Control from this PC (Stream Deck and other tools)</label>
+      </div>
+      <div class="remote-box" id="rmBox" hidden>
+        <img id="rmQr" alt="" width="160" height="160">
+        <div class="remote-info"><div class="lbl">Scan with your phone, or open:</div><div class="path" id="rmUrl"></div>
+          <div class="lbl mt">Stream Deck (Website or API Request action):</div><div class="path" id="rmApiUrl"></div>
+          <div class="s" id="rmActs"></div>
+          <div class="row gap mt"><label class="field sm">Port<input type="number" data-bind="remote.port" data-num min="1024" max="65535"></label><button class="btn ghost small" id="rmNewKey">New secret key</button></div></div>
+      </div>
+      <p class="hint">The page has big buttons for record, pause, marker, screenshot, scenes, the teleprompter and the timer. Only devices with the secret key in the link can use it; make a new key to lock everyone else out. Windows may ask once to allow Reelix on your network.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Brand kit</h3><button class="btn ghost small" id="brandApply">Use for the watermark</button></div>
+      <div class="row gap">
+        <label class="field">Brand name<input data-bind="brand.name" placeholder="Pixel Norma"></label>
+        <label class="field sm">Main colour<input type="color" data-bind="brand.primary"></label>
+        <label class="field sm">Second colour<input type="color" data-bind="brand.secondary"></label>
+        <label class="field sm">Text colour<input type="color" data-bind="brand.text"></label>
+        <label class="field">Font<select data-bind="brand.font"><option>Segoe UI</option><option>Arial</option><option>Bahnschrift</option><option>Calibri</option><option>Georgia</option><option>Impact</option><option>Trebuchet MS</option><option>Verdana</option></select></label>
+      </div>
+      <div class="row gap"><button class="btn ghost small" id="brandLogo">Choose logo…</button><span class="path" id="brandLogoPath">No logo selected</span></div>
+      <div class="brand-prev" id="brandPrev"><span class="bp-chip"></span><b></b><img alt=""></div>
+      <p class="hint">Saved once, used everywhere: new lower thirds and graphics in Live, title cards in the video editor, YouTube thumbnails and, with the button above, your watermark.</p>
+    </div>
+
     <h4 class="sec-h">Live &amp; sharing</h4>
     <div class="card live-settings" id="liveSettingsCard">
       <h3>Live stream</h3>
@@ -709,6 +812,8 @@
       <p class="hint">Borderless fills your whole monitor without a frame, and Full screen covers everything. Ultrawide (21:9) and super-ultrawide (32:9) screens get wider layouts automatically. F11 switches full screen on and off.</p>
       <div class="lbl mt">Colours</div>
       <div class="seg" id="themeSeg"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="system">System</button></div>
+      <div class="row gap mt"><label class="field">Interface size<select data-bind="general.uiScale" data-num id="uiScale"><option value="0.9">90%</option><option value="1">100%</option><option value="1.1">110%</option><option value="1.25">125%</option><option value="1.4">140%</option><option value="1.5">150%</option></select></label></div>
+      <p class="hint">Press <kbd>?</kbd> anywhere in Reelix to see all your shortcuts.</p>
     </div>
     <div class="card">
       <h3>Look</h3>
@@ -736,7 +841,11 @@
         <label class="field sm">New uploads are<select data-bind="youtube.privacy"><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label></div>
       <div class="row gap"><button class="btn ghost small" id="ytConnect">Connect channel</button><button class="btn ghost small" id="ytDisconnect">Disconnect</button></div>
       <div class="toggles"><label class="tg"><input type="checkbox" data-bind="youtube.endLive"><i></i>When I end a live stream in Reelix, end it on YouTube too</label></div>
-      <p class="hint">Connected your channel before version 3.6.1? Connect it again once, so Reelix is allowed to end your live streams on YouTube.</p>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="autoUpload.youtube"><i></i>Upload every new recording to YouTube automatically</label>
+        <label class="tg"><input type="checkbox" data-bind="autoUpload.copyLink"><i></i>Copy the YouTube link when the upload is done</label></div>
+      <div class="row gap"><label class="field sm">Automatic uploads are<select data-bind="autoUpload.privacy"><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label>
+        <label class="field sm">Only videos longer than<select data-bind="autoUpload.minSeconds" data-num><option value="0">Any length</option><option value="10">10 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="300">5 min</option></select></label></div>
+      <p class="hint">Connected your channel before version 3.7.0? Connect it again once, so Reelix is allowed to end your live streams on YouTube.</p>
       <p class="hint">One-time setup: in Google Cloud Console, turn on "YouTube Data API v3" and create an OAuth client of type "Desktop app", then paste its ID and secret here. After connecting, open any video and choose "Upload to YouTube". The link is copied when the upload is done.</p>
     </div>
     <div class="card">
@@ -865,6 +974,17 @@
     <label class="field wide">Description<textarea id="ytDesc" class="big-text small"></textarea></label>
     <div class="row gap"><label class="field">Visibility<select id="ytPriv"><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label>
       <label class="field wide">Tags (comma separated)<input id="ytTags"></label></div>
+    <div class="card-h mt"><h3>Thumbnail</h3><label class="tg"><input type="checkbox" id="thOn"><i></i>Make a custom thumbnail</label></div>
+    <div id="thBox" hidden>
+      <canvas id="thCanvas" width="1280" height="720" class="th-canvas"></canvas>
+      <div class="row gap">
+        <label class="field wide">Picture from the video<input type="range" class="slider" id="thPos" min="0" max="1000" value="200"></label>
+        <label class="field wide">Big text<input id="thText" maxlength="60" placeholder="What the video is about"></label>
+      </div>
+      <div class="row gap"><label class="field">Style<select id="thStyle"><option value="band">Colour band</option><option value="bold">Bold outline</option><option value="clean">Picture only</option></select></label>
+        <div class="toggles"><label class="tg"><input type="checkbox" id="thLogo" checked><i></i>Brand logo</label></div></div>
+      <p class="hint">Uses the colours, font and logo from your brand kit. YouTube only accepts custom thumbnails on verified channels.</p>
+    </div>
     <div class="row gap modal-actions"><button class="btn ghost" data-close>Cancel</button><button class="btn glow" id="ytGo">Upload</button></div>
   </div>
 </div>

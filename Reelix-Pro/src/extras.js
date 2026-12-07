@@ -379,6 +379,13 @@ async function ytUpload(file, meta) {
         progress(id, 'Uploading to YouTube', sent / size);
       }
     } finally { fs.closeSync(fd); }
+    if (meta.thumb && /^data:image\/(jpeg|png);base64,/.test(meta.thumb)) {   // custom thumbnail (verified channels only)
+      try {
+        const buf = Buffer.from(meta.thumb.split(',')[1], 'base64');
+        const t = await fetch(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(result.id)}&uploadType=media`, { method: 'POST', headers: { Authorization: 'Bearer ' + (await ytAccess()), 'Content-Type': 'image/jpeg' }, body: buf });
+        if (!t.ok) { const j = await t.json().catch(() => ({})); toast('Video uploaded, but YouTube refused the thumbnail: ' + ((j.error && j.error.message) || t.status), 'info'); }
+      } catch (e) { toast('Video uploaded, but the thumbnail could not be set: ' + e.message, 'info'); }
+    }
     const link = `https://youtu.be/${result.id}`;
     clipboard.writeText(link);
     progress(id, 'Uploaded to YouTube - link copied', 1, true, { link });
@@ -434,4 +441,4 @@ async function afterScreenshot(file) {
   if (!S().redact.auto) return;
   try { const r = await redact(file, true); if (r.count) toast(`Hid ${r.count} private item${r.count > 1 ? 's' : ''} in the screenshot`, 'ok'); } catch (_) {}
 }
-module.exports = { ytApi, init, saveMarkers, drawToggle, guideToggle, repeatToggle, afterScreenshot, redact };
+module.exports = { ytApi, ytUpload, init, saveMarkers, drawToggle, guideToggle, repeatToggle, afterScreenshot, redact };

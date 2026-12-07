@@ -1,9 +1,65 @@
 {
  "versions": [
   {
-   "version": "3.6.1",
+   "version": "3.7.0",
    "date": "2026-12-07",
    "notes": [
+    {
+     "en": "Animated watermarks: choose how your text or own PNG logo comes in, moves while shown and goes out, or pick a ready-made style.",
+     "da": "Animerede vandmærker: vælg hvordan din tekst eller dit eget PNG-logo kommer ind, bevæger sig og går ud, eller vælg en færdig stil.",
+     "de": "Animierte Wasserzeichen: Wähle, wie dein Text oder eigenes PNG-Logo erscheint, sich bewegt und verschwindet, oder nimm einen fertigen Stil.",
+     "es": "Marcas de agua animadas: elige cómo entra, se mueve y sale tu texto o tu propio logo PNG, o usa un estilo listo.",
+     "fr": "Filigranes animés : choisissez comment votre texte ou votre logo PNG entre, bouge et sort, ou prenez un style prêt à l'emploi."
+    },
+    {
+     "en": "Teleprompter that scrolls your script near the camera and never shows in recordings.",
+     "da": "Teleprompter, der ruller dit manuskript tæt på kameraet og aldrig vises i optagelser.",
+     "de": "Teleprompter, der dein Skript nahe der Kamera abspielt und nie in Aufnahmen erscheint.",
+     "es": "Teleprompter que desplaza tu guion cerca de la cámara y nunca sale en las grabaciones.",
+     "fr": "Prompteur qui fait défiler votre texte près de la caméra sans jamais apparaître dans les enregistrements."
+    },
+    {
+     "en": "On-screen timer: stopwatch, countdown or clock in your colour look.",
+     "da": "Timer på skærmen: stopur, nedtælling eller ur i dit farvetema.",
+     "de": "Bildschirm-Timer: Stoppuhr, Countdown oder Uhr in deinem Farbschema.",
+     "es": "Temporizador en pantalla: cronómetro, cuenta atrás o reloj con tu tema de color.",
+     "fr": "Minuteur à l'écran : chronomètre, compte à rebours ou horloge à vos couleurs."
+    },
+    {
+     "en": "Phone remote and Stream Deck control, plus MIDI controller support.",
+     "da": "Telefonfjernbetjening og styring fra Stream Deck samt understøttelse af MIDI-controllere.",
+     "de": "Handy-Fernbedienung und Steuerung per Stream Deck, dazu Unterstützung für MIDI-Controller.",
+     "es": "Mando desde el móvil y control con Stream Deck, además de controladores MIDI.",
+     "fr": "Télécommande mobile et contrôle par Stream Deck, plus la prise en charge des contrôleurs MIDI."
+    },
+    {
+     "en": "Audio-only recording (podcast mode) with noise removal and background music that ducks under your voice.",
+     "da": "Optagelse af kun lyd (podcast-tilstand) med støjfjernelse og baggrundsmusik, der dæmpes under din stemme.",
+     "de": "Reine Audioaufnahme (Podcast-Modus) mit Rauschentfernung und Hintergrundmusik, die unter deiner Stimme leiser wird.",
+     "es": "Grabación solo de audio (modo pódcast) con eliminación de ruido y música de fondo que baja bajo tu voz.",
+     "fr": "Enregistrement audio seul (mode podcast) avec suppression du bruit et musique de fond qui s'efface sous votre voix."
+    },
+    {
+     "en": "Game mode: instant replay and your game preset switch on by themselves while you play.",
+     "da": "Spiltilstand: øjeblikkelig genafspilning og din spil-forudindstilling slår selv til, mens du spiller.",
+     "de": "Spielmodus: Sofortwiederholung und deine Spielvorlage schalten sich beim Spielen selbst ein.",
+     "es": "Modo juego: la repetición instantánea y tu preajuste se activan solos mientras juegas.",
+     "fr": "Mode jeu : la relecture instantanée et votre préréglage de jeu s'activent seuls pendant que vous jouez."
+    },
+    {
+     "en": "YouTube: automatic uploads and a thumbnail maker in your brand kit look.",
+     "da": "YouTube: automatiske uploads og en miniaturemager i dit brandkits look.",
+     "de": "YouTube: automatische Uploads und ein Vorschaubild-Generator im Look deines Markenkits.",
+     "es": "YouTube: subidas automáticas y un creador de miniaturas con el estilo de tu kit de marca.",
+     "fr": "YouTube : envois automatiques et créateur de miniatures aux couleurs de votre kit de marque."
+    },
+    {
+     "en": "Brand kit, QR code reader, interface size setting and a shortcut list (press ?).",
+     "da": "Brandkit, QR-kodelæser, indstilling af brugerfladens størrelse og en liste over genveje (tryk på ?).",
+     "de": "Markenkit, QR-Code-Leser, einstellbare Oberflächengröße und eine Liste der Tastenkürzel (drücke ?).",
+     "es": "Kit de marca, lector de códigos QR, tamaño de la interfaz ajustable y lista de atajos (pulsa ?).",
+     "fr": "Kit de marque, lecteur de QR codes, taille de l'interface réglable et liste des raccourcis (appuyez sur ?)."
+    },
     {
      "en": "Ending a live stream in Reelix now ends it on YouTube too (connect your channel again once in Settings → YouTube).",
      "da": "Når du afslutter en livestream i Reelix, afsluttes den nu også på YouTube (forbind din kanal igen én gang under Indstillinger → YouTube).",

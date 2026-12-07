@@ -1,0 +1,63 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><script src="look.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:transparent;user-select:none;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif}
+  .box{position:absolute;inset:0;border-radius:16px;overflow:hidden;-webkit-app-region:drag;border:1px solid rgba(var(--accent-rgb),.6);
+    background:linear-gradient(180deg,hsl(var(--h) calc(62% * var(--sf)) calc(14% * var(--lf)) / var(--op,.85)),hsl(var(--h) calc(71% * var(--sf)) calc(7% * var(--lf)) / var(--op,.85)));box-shadow:0 16px 40px rgba(0,0,0,.45)}
+  #scroll{position:absolute;left:0;right:0;top:0;padding:40% 7% 70%;color:#fff;font-weight:600;line-height:1.35;white-space:pre-wrap;word-wrap:break-word;will-change:transform}
+  body.mirror #scroll{transform-origin:center}
+  .fade{position:absolute;left:0;right:0;height:26%;pointer-events:none}
+  .fade.t{top:0;background:linear-gradient(hsl(var(--h) calc(62% * var(--sf)) calc(12% * var(--lf)) / var(--op,.85)),transparent)}
+  .fade.b{bottom:0;background:linear-gradient(transparent,hsl(var(--h) calc(71% * var(--sf)) calc(7% * var(--lf)) / var(--op,.85)))}
+  .line{position:absolute;left:0;right:0;top:34%;height:0;border-top:2px solid rgba(var(--accent-rgb),.75);box-shadow:0 0 12px rgba(var(--accent-rgb),.8);pointer-events:none}
+  .bar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:6px;padding:5px;border-radius:999px;background:rgba(0,0,0,.45);opacity:0;transition:opacity .2s;-webkit-app-region:no-drag}
+  body:hover .bar{opacity:1}
+  button{border:0;min-width:34px;height:32px;padding:0 10px;border-radius:999px;cursor:pointer;color:#fff;font:600 12px "Segoe UI";background:rgba(255,255,255,.12)}
+  button:hover{background:rgba(var(--accent-rgb),.85)} button.on{background:rgba(var(--accent-rgb),.95)}
+  .empty{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.7);font-size:15px;text-align:center;padding:20px}
+</style></head>
+<body><div class="box"><div id="scroll"></div><div class="fade t"></div><div class="fade b"></div><div class="line"></div>
+<div class="empty" id="empty" hidden>Write your script under Capture → Teleprompter</div>
+<div class="bar"><button id="pp" title="Play / pause (Space)">❚❚</button><button id="slow" title="Slower (↓)">−</button><button id="fast" title="Faster (↑)">+</button>
+<button id="sm" title="Smaller text">A−</button><button id="bg" title="Bigger text">A+</button><button id="mi" title="Mirror for a glass teleprompter">⇋</button><button id="top" title="Back to the start (Home)">⤒</button><button id="x" title="Close (Esc)">✕</button></div></div>
+<script>
+  // Teleprompter: scrolls your script at a steady speed. Space pauses, arrows change speed, the wheel scrolls by hand.
+  const sc = document.getElementById('scroll'); let cfg = {}, y = 0, playing = true, last = performance.now();
+  const save = (o) => reelix.prompterSave(o);
+  function apply() {
+    sc.textContent = cfg.text || ''; document.getElementById('empty').hidden = !!(cfg.text || '').trim();
+    sc.style.fontSize = (cfg.size || 42) + 'px'; sc.style.textAlign = cfg.align || 'center';
+    document.documentElement.style.setProperty('--op', String(cfg.opacity ?? 0.85));
+    document.body.classList.toggle('mirror', !!cfg.mirror); document.getElementById('mi').classList.toggle('on', !!cfg.mirror);
+    document.getElementById('pp').textContent = playing ? '❚❚' : '▶';
+  }
+  reelix.on('prompter-config', (d) => {
+    const cmd = d.cmd; cfg = { ...cfg, ...d }; delete cfg.cmd;
+    if (cmd === 'toggle') playing = !playing; if (cmd === 'top') y = 0;
+    apply();
+  });
+  (function loop(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (playing) y += (cfg.speed || 40) * dt;
+    const max = Math.max(0, sc.scrollHeight - innerHeight * 0.4); if (y > max) { y = max; }
+    sc.style.transform = `translateY(${-y}px)${cfg.mirror ? ' scaleX(-1)' : ''}`;
+    requestAnimationFrame(loop);
+  })(last);
+  const speed = (k) => { cfg.speed = Math.max(5, Math.min(300, Math.round((cfg.speed || 40) * k))); save({ speed: cfg.speed }); };
+  const size = (k) => { cfg.size = Math.max(18, Math.min(120, Math.round((cfg.size || 42) + k))); save({ size: cfg.size }); apply(); };
+  document.getElementById('pp').onclick = () => { playing = !playing; apply(); };
+  document.getElementById('slow').onclick = () => speed(0.8); document.getElementById('fast').onclick = () => speed(1.25);
+  document.getElementById('sm').onclick = () => size(-4); document.getElementById('bg').onclick = () => size(4);
+  document.getElementById('mi').onclick = () => { cfg.mirror = !cfg.mirror; save({ mirror: cfg.mirror }); apply(); };
+  document.getElementById('top').onclick = () => { y = 0; };
+  document.getElementById('x').onclick = () => reelix.prompterClose();
+  addEventListener('wheel', (e) => { y = Math.max(0, y + e.deltaY * 0.6); });
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); playing = !playing; apply(); }
+    else if (e.key === 'ArrowUp') speed(1.25); else if (e.key === 'ArrowDown') speed(0.8);
+    else if (e.key === 'Home') y = 0; else if (e.key === 'Escape') reelix.prompterClose();
+  });
+</script>
+<script src="i18n.js"></script>
+</body></html>

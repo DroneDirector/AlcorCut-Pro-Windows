@@ -608,6 +608,30 @@ async function autoZoom(file, clicks, settings, size) {
   return file;
 }
 
+// ---------- background music with auto-ducking: the music drops whenever someone speaks ----------
+async function musicMix(file, music, opts = {}, onProgress) {
+  const info = await probe(file); if (!info) throw new Error('Could not read the video.');
+  const vol = Math.max(0.05, Math.min(1, +opts.volume || 0.25)), ext = path.extname(file), isAudio = /\.(mp3|wav|m4a|aac|flac|ogg|opus)$/i.test(file);
+  const out = uniquePath(path.dirname(file), path.basename(file, ext) + '_music', ext.slice(1));
+  const voice = info.audio ? '[0:a]asplit=2[v1][v2];' : '';
+  const fc = info.audio
+    ? `${voice}[1:a]aloop=loop=-1:size=2e9,volume=${vol},afade=t=in:d=1.5[m0];[m0][v1]sidechaincompress=threshold=0.02:ratio=9:attack=25:release=450:makeup=1[md];[v2][md]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[a]`
+    : `[1:a]aloop=loop=-1:size=2e9,volume=${vol},afade=t=in:d=1.5,atrim=0:${info.duration.toFixed(2)},afade=t=out:st=${Math.max(0, info.duration - 2).toFixed(2)}:d=2[a]`;
+  const args = ['-hide_banner', '-y', '-i', file, '-i', music, '-filter_complex', fc, ...(isAudio ? [] : ['-map', '0:v', '-c:v', 'copy']), '-map', '[a]',
+    ...(/\.mp3$/i.test(out) ? ['-c:a', 'libmp3lame', '-b:a', '256k'] : /\.wav$/i.test(out) ? ['-c:a', 'pcm_s16le'] : ['-c:a', 'aac', '-b:a', '256k']), '-shortest', ...(/\.(mp4|mov|m4a)$/i.test(out) ? ['-movflags', '+faststart'] : []), out];
+  const r = await runProgress(args, info.duration, onProgress);
+  if (!r || r.code !== 0 || !fs.existsSync(out)) { fs.rm(out, { force: true }, () => {}); throw new Error('Adding the music failed.'); }
+  return out;
+}
+// ---------- audio-only recording: tidy and convert what the app recorded ----------
+async function audioFinish(webm, outFile, opts = {}) {
+  const af = [opts.noise ? 'afftdn=nr=14:nf=-38' : null, opts.level ? 'dynaudnorm=f=200:g=11' : null, 'alimiter=limit=0.97'].filter(Boolean).join(',');
+  const codec = /\.mp3$/i.test(outFile) ? ['-c:a', 'libmp3lame', '-b:a', '256k'] : /\.wav$/i.test(outFile) ? ['-c:a', 'pcm_s16le'] : /\.flac$/i.test(outFile) ? ['-c:a', 'flac'] : ['-c:a', 'aac', '-b:a', '256k'];
+  const r = await run(['-hide_banner', '-loglevel', 'error', '-y', '-i', webm, '-vn', '-af', af, '-ar', '48000', ...codec, outFile]);
+  if (r.code !== 0 || !fs.existsSync(outFile)) throw new Error('Saving the audio failed: ' + String(r.err || '').slice(-200));
+  return outFile;
+}
+
 // ---------- silence auto-cut: drops pauses longer than `minGap` seconds ----------
 async function silenceCut(file, settings, opts = {}, onProgress) {
   const minGap = Math.max(0.5, +opts.minGap || 1.2), pad = 0.18, noise = opts.noise || '-38dB';
@@ -804,4 +828,4 @@ async function fullPreview(file, outPng) {
   return r.code === 0 ? outPng : null;
 }
 
-module.exports = { silenceCut, probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };
+module.exports = { musicMix, audioFinish, silenceCut, probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };

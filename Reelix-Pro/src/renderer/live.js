@@ -386,6 +386,12 @@
   };
   window.reelix.on('studio-action', (a) => {
     if (a === 'live') $('#goLive').click();
+    if (a === 'nextScene' || a === 'prevScene') {   // remote, MIDI and hotkeys: step through the scenes
+      const sc = (ST.doc && ST.doc.scenes) || []; if (!sc.length) return;
+      const i = sc.findIndex((x) => x.id === ST.doc.current), j = (i + (a === 'nextScene' ? 1 : -1) + sc.length) % sc.length;
+      if (ST.studioMode) { ST.previewScene(sc[j].id); ST.transitionNow(); } else ST.switchScene(sc[j].id);
+      renderAll(); window.__reelixPaintStudio && window.__reelixPaintStudio();
+    }
     if (a === 'micMute') { const m = ST.doc && ST.doc.audio.find((x) => x.kind === 'mic'); if (m) { m.muted = !m.muted; ST.updateAudio(m); renderMixer(); } }
   });
 

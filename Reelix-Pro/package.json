@@ -15,6 +15,8 @@
   "dependencies": {
     "electron-updater": "^6.3.9",
     "ffmpeg-static": "^5.2.0",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4",
     "uiohook-napi": "^1.5.5"
   },
   "devDependencies": {
