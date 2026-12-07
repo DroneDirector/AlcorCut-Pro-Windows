@@ -392,7 +392,12 @@
     facebook: '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><circle cx="16.5" cy="10" r="2.4"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14 15.2c.8-.6 1.6-.9 2.5-.9 2.1 0 3.6 1.5 4 4.7"/></svg>',
     custom: '<svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="2"/><path d="M8.5 6.5a5 5 0 000 7M15.5 6.5a5 5 0 010 7M5.6 3.6a9 9 0 000 12.8M18.4 3.6a9 9 0 010 12.8M12 12v9M9 21h6"/></svg>',
   };
-  const logo = (k) => `<span class="bc-mono"><img class="bc-logo" src="platform-icons/${k}.svg" alt="" onerror="if(!this.dataset.p){this.dataset.p=1;this.src='platform-icons/${k}.png'}else{this.remove()}" onload="this.parentElement.classList.add('has-logo')">${ICONS[k]}</span>`;
+  // official logo files found in platform-icons/ (checked by the app, no inline scripts needed)
+  let LOGOS = {};
+  api.platformLogos().then((l) => { LOGOS = l || {}; paintDest(); }).catch(() => {});
+  const logo = (k) => LOGOS[k]
+    ? `<span class="bc-mono has-logo"><img class="bc-logo" src="platform-icons/${LOGOS[k]}" alt=""></span>`
+    : `<span class="bc-mono">${ICONS[k].replace('<svg ', '<svg fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="22" height="22" ')}</span>`;
   function paintDest() {
     const L = getS().live, box = $('#liveDest');
     box.innerHTML = Object.keys(PLAT).map((k) => {

@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld('reelix', {
   studioGet: invoke('studio-get'),
   studioSave: invoke('studio-save'),
   fullPreview: invoke('full-preview'),
+  platformLogos: invoke('platform-logos'),
   onAirToggle: () => ipcRenderer.send('onair-toggle'),
   onAirRefresh: () => ipcRenderer.send('onair-refresh'),
   markersGet: invoke('markers-get'),

@@ -786,3 +786,5 @@ video:fullscreen{max-width:none!important;max-height:none!important;width:100vw!
 .bc-mono.has-logo svg{display:none}
 .bc-info b{font-size:14px}
 .bc-info .s{font-size:12px}
+
+.bc-mono svg{display:block;flex:none;width:22px!important;height:22px!important;stroke:#fff!important;fill:none!important;overflow:visible}

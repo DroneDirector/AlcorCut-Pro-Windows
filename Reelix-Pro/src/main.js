@@ -661,6 +661,11 @@ async function recent() {
 
 // ---------------- IPC ----------------
 function ipc() {
+  ipcMain.handle('platform-logos', () => {
+    const dir = R('platform-icons'), out = {};
+    for (const k of ['youtube', 'twitch', 'facebook', 'custom']) for (const ext of ['svg', 'png']) if (!out[k] && fs.existsSync(path.join(dir, `${k}.${ext}`))) out[k] = `${k}.${ext}`;
+    return out;
+  });
   ipcMain.handle('full-preview', async (_e, file) => {
     try {
       const st = fs.statSync(file); fs.mkdirSync(THUMBS(), { recursive: true });

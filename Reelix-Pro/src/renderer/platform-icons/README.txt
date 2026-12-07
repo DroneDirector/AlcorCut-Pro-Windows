@@ -1,6 +1,6 @@
 Official platform logos (optional)
 
-Put a platform's official logo file here and Reelix Pro shows it in the Broadcast panel
+Put a platform's official logo file in this folder before building, and Reelix Pro shows it in the Broadcast panel
 instead of the built-in icon. Use exactly these file names (SVG or PNG, square works best):
 
   youtube.svg   or youtube.png
