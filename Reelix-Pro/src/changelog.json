@@ -1,6 +1,40 @@
 {
  "versions": [
   {
+   "version": "3.9.0",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "New in-game overlay (Alt+G): performance, Game Booster, Live, Capture, Gallery and quick settings over your game, see-through and light on the game. Other Reelix shortcuts pause while it is open.",
+     "da": "Nyt spil-overlay (Alt+G): ydeevne, Game Booster, Live, Optag, Galleri og hurtige indstillinger oven på dit spil, gennemsigtigt og let for spillet. Andre Reelix-genveje holder pause, mens det er åbent.",
+     "de": "Neues Spiel-Overlay (Alt+G): Leistung, Game Booster, Live, Aufnehmen, Galerie und Schnelleinstellungen über deinem Spiel, durchsichtig und schonend für das Spiel. Andere Reelix-Tastenkürzel pausieren, solange es offen ist.",
+     "es": "Nueva superposición en el juego (Alt+G): rendimiento, Game Booster, En directo, Capturar, Galería y ajustes rápidos sobre tu juego, transparente y ligera. Los demás atajos de Reelix se pausan mientras está abierta.",
+     "fr": "Nouvel overlay en jeu (Alt+G) : performances, Game Booster, Direct, Capture, Galerie et réglages rapides par-dessus votre jeu, transparent et léger. Les autres raccourcis Reelix sont en pause tant qu'il est ouvert."
+    },
+    {
+     "en": "Reelix warns when another game overlay (NVIDIA, AMD, Xbox Game Bar, Steam, Discord and more) is running, and can shut it down for you.",
+     "da": "Reelix advarer, når et andet spil-overlay (NVIDIA, AMD, Xbox Game Bar, Steam, Discord m.fl.) kører, og kan lukke det for dig.",
+     "de": "Reelix warnt, wenn ein anderes Spiel-Overlay (NVIDIA, AMD, Xbox Game Bar, Steam, Discord u. a.) läuft, und kann es für dich beenden.",
+     "es": "Reelix avisa cuando hay otra superposición de juego (NVIDIA, AMD, Xbox Game Bar, Steam, Discord y más) y puede cerrarla por ti.",
+     "fr": "Reelix prévient quand un autre overlay de jeu (NVIDIA, AMD, Xbox Game Bar, Steam, Discord, etc.) est actif et peut le fermer pour vous."
+    },
+    {
+     "en": "Game Booster: add up to 12 games and start the active one together with the boost. The Booster title shimmers with heat and sparks while boosted.",
+     "da": "Game Booster: tilføj op til 12 spil, og start det aktive sammen med boostet. Booster-titlen dirrer af varme og gnister under boost.",
+     "de": "Game Booster: bis zu 12 Spiele hinzufügen und das aktive mit dem Boost starten. Der Booster-Titel flimmert vor Hitze und sprüht Funken, solange geboostet wird.",
+     "es": "Game Booster: añade hasta 12 juegos e inicia el activo junto con el potenciado. El título Booster vibra de calor y chispas mientras está activo.",
+     "fr": "Game Booster : ajoutez jusqu'à 12 jeux et lancez le jeu actif avec le boost. Le titre Booster ondule de chaleur et d'étincelles pendant le boost."
+    },
+    {
+     "en": "20 animated backgrounds to choose from under Settings → Appearance, with speed and strength.",
+     "da": "20 animerede baggrunde at vælge imellem under Indstillinger → Udseende, med hastighed og styrke.",
+     "de": "20 animierte Hintergründe zur Auswahl unter Einstellungen → Darstellung, mit Geschwindigkeit und Stärke.",
+     "es": "20 fondos animados para elegir en Ajustes → Apariencia, con velocidad e intensidad.",
+     "fr": "20 fonds animés au choix dans Réglages → Apparence, avec vitesse et intensité."
+    }
+   ]
+  },
+  {
    "version": "3.8.4",
    "date": "2026-12-07",
    "notes": [
