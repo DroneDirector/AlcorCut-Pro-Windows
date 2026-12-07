@@ -630,7 +630,11 @@
   <!-- GENERAL -->
   <section class="page" data-page="general">
     <h2>Settings</h2>
-    <nav class="set-nav" id="setNav" aria-label="Settings sections"></nav>
+    <nav class="set-nav" aria-label="Settings sections">
+      <button class="sn-arrow l" id="snLeft" title="Scroll left" aria-label="Scroll left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="sn-track" id="setNav"></div>
+      <button class="sn-arrow r" id="snRight" title="Scroll right" aria-label="Scroll right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </nav>
     <h4 class="sec-h">General</h4>
     <div class="card">
       <h3>Overlays in recordings</h3>

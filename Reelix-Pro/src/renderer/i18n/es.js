@@ -1398,5 +1398,7 @@
 "TV channel bug": "Logo de canal de TV",
 "Peek now and then": "Asomarse de vez en cuando",
 "Record full screen": "Grabar pantalla completa",
-"The whole screen, right away": "Toda la pantalla, al momento"
+"The whole screen, right away": "Toda la pantalla, al momento",
+"Scroll left": "Desplazar a la izquierda",
+"Scroll right": "Desplazar a la derecha"
 });

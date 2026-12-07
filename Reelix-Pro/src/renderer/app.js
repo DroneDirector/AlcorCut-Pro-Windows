@@ -1467,12 +1467,25 @@ async function audioStop() {
       b.onclick = () => { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.remove('set-flash'); void c.offsetWidth; c.classList.add('set-flash'); };
       nav.append(b);
     });
-    page.style.setProperty('--setnav-h', nav.offsetHeight + 16 + 'px');
+    page.style.setProperty('--setnav-h', nav.parentElement.offsetHeight + 16 + 'px'); setTimeout(arrows, 50);
   }
   // highlight the button of the card you are looking at
   const io = new IntersectionObserver((ents) => {
-    for (const e of ents) if (e.isIntersecting) $$('.set-nav-b', nav).forEach((b) => b.classList.toggle('on', b.dataset.t === e.target.id));
+    for (const e of ents) if (e.isIntersecting) $$('.set-nav-b', nav).forEach((b) => {
+      const on = b.dataset.t === e.target.id; b.classList.toggle('on', on);
+      if (on) { const l = b.offsetLeft - nav.offsetLeft, r = l + b.offsetWidth; if (l < nav.scrollLeft || r > nav.scrollLeft + nav.clientWidth) nav.scrollTo({ left: l - nav.clientWidth / 3, behavior: 'smooth' }); }
+    });
   }, { rootMargin: '-30% 0px -60% 0px' });
+  // one row that scrolls sideways: arrows appear only when there is more to see in that direction
+  const arrows = () => {
+    const max = nav.scrollWidth - nav.clientWidth - 2;
+    $('#snLeft').classList.toggle('show', nav.scrollLeft > 2); $('#snRight').classList.toggle('show', nav.scrollLeft < max);
+  };
+  const step = (d) => nav.scrollBy({ left: d * Math.max(200, nav.clientWidth * 0.6), behavior: 'smooth' });
+  $('#snLeft').onclick = () => step(-1); $('#snRight').onclick = () => step(1);
+  nav.addEventListener('scroll', arrows, { passive: true });
+  nav.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); nav.scrollBy({ left: e.deltaY }); } }, { passive: false });
+  new ResizeObserver(arrows).observe(nav);
   function watch() { io.disconnect(); cards.forEach((c) => io.observe(c)); }
   document.querySelector('.nav[data-page="general"]').addEventListener('click', () => setTimeout(() => { build(); watch(); }, 30));
   setTimeout(() => { build(); watch(); }, 500);

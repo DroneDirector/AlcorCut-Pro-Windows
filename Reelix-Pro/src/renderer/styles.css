@@ -947,3 +947,19 @@ section[data-page="general"] > .card{scroll-margin-top:var(--setnav-h,140px)}
 /* backup video full screen: the video fills the (full-screen) window */
 body.video-fs .modal-media.video-fs-host{position:fixed!important;inset:0!important;z-index:9999;border-radius:0;background:#000;max-height:none!important}
 body.video-fs .modal-media.video-fs-host video{width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;object-fit:contain}
+
+/* Settings jump bar: one row that scrolls sideways, with animated arrows */
+.set-nav{flex-wrap:nowrap;gap:0;padding:6px;overflow:hidden}
+.sn-track{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;padding:4px 6px;
+  -webkit-mask:linear-gradient(90deg,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%);mask:linear-gradient(90deg,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%)}
+.sn-track::-webkit-scrollbar{display:none}
+.sn-track .set-nav-b,.sn-track .set-nav-g{flex:none}
+.sn-arrow{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--tx);cursor:pointer;display:grid;place-items:center;
+  opacity:0;pointer-events:none;transition:opacity .25s,background .2s,border-color .2s}
+.sn-arrow svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.sn-arrow.show{opacity:1;pointer-events:auto}
+.sn-arrow:hover{background:var(--accent);border-color:transparent;color:var(--on-accent,#fff)}
+.sn-arrow.l.show svg{animation:snNudgeL 1.6s ease-in-out infinite}.sn-arrow.r.show svg{animation:snNudgeR 1.6s ease-in-out infinite}
+.sn-arrow.show{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.5);animation:snGlow 1.6s ease-in-out infinite}
+@keyframes snNudgeL{50%{transform:translateX(-3px)}}@keyframes snNudgeR{50%{transform:translateX(3px)}}
+@keyframes snGlow{50%{box-shadow:0 0 0 5px rgba(var(--accent-rgb),0),0 0 14px rgba(var(--accent-rgb),.55)}}
