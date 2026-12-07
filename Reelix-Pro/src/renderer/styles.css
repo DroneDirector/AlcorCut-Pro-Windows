@@ -745,3 +745,21 @@ body[data-win="fullscreen"] .tb-btns [data-win="max"],body[data-win="borderless"
 /* video full screen from the player's button: fill the whole screen */
 video:fullscreen{max-width:none!important;max-height:none!important;width:100vw!important;height:100vh!important;object-fit:contain;background:#000;border-radius:0}
 .modal-media video{cursor:pointer}
+
+/* ================= every page fills the whole app window ================= */
+.page{max-width:none!important;width:100%}
+/* Live studio: columns run to the bottom of the window, the preview takes all the space left */
+@media (min-width:1251px) and (min-height:620px){
+  .page[data-page="live"].active{display:flex;flex-direction:column;height:100%;min-height:0}
+  .page[data-page="live"].active > .live-top{flex:none}
+  .live-grid{flex:1;min-height:0;align-items:stretch;grid-template-columns:clamp(200px,15vw,320px) minmax(0,1fr) clamp(300px,22vw,480px)}
+  .live-col{max-height:none;min-height:0;overflow:auto}
+  .live-center{min-height:0;height:100%}
+  .preview-wrap{flex:1;min-height:240px;display:flex;flex-direction:column}
+  .pv-pair{flex:1;min-height:0;align-items:stretch}
+  .pv-pane{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+  .pv-pane .pv-lbl{align-self:stretch}
+  .preview-wrap canvas,.preview-wrap.studio .pv-pane canvas{width:auto;aspect-ratio:auto;flex:none}
+  .pv-mid{align-self:center}
+  .mixer{flex:none;max-height:34%;overflow:auto}
+}

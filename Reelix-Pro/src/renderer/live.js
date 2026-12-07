@@ -31,7 +31,7 @@
     renderAll(); paintDest();
     meterTimer = setInterval(meters, 60);
   }
-  document.querySelector('.nav[data-page="live"]').addEventListener('click', ensure);
+  document.querySelector('.nav[data-page="live"]').addEventListener('click', () => { ensure(); setTimeout(() => window.__reelixPaintStudio && window.__reelixPaintStudio(), 60); });
 
   // ---------- projects: each remembers its own layout, graphics, mixer, devices, destinations and quality ----------
   let P = { active: null, list: [] };
@@ -102,6 +102,22 @@
     e.preventDefault(); ST.transitionNow(); renderAll(); paintStudio();
   });
   window.__reelixPaintStudio = paintStudio;
+
+  // ---------- previews always fill the space they have (any window size), keeping the canvas shape ----------
+  function fitPreviews() {
+    const big = matchMedia('(min-width:1251px) and (min-height:620px)').matches;
+    for (const cv of [$('#studioCanvas'), $('#studioNext')]) {
+      const pane = cv.parentElement; if (!pane || pane.hidden || !cv.width) continue;
+      if (!big) { cv.style.width = '100%'; cv.style.height = 'auto'; continue; }
+      const lbl = pane.querySelector('.pv-lbl'), lh = lbl && !lbl.hidden ? lbl.offsetHeight + 6 : 0;
+      const aw = pane.clientWidth, ah = pane.clientHeight - lh, r = cv.width / cv.height || 16 / 9;
+      let w = aw, h = w / r; if (h > ah) { h = Math.max(60, ah); w = h * r; }
+      cv.style.width = Math.floor(w) + 'px'; cv.style.height = Math.floor(h) + 'px';
+    }
+  }
+  new ResizeObserver(() => requestAnimationFrame(fitPreviews)).observe($('#pvWrap'));
+  addEventListener('resize', () => requestAnimationFrame(fitPreviews));
+  const _ps = paintStudio; window.__reelixPaintStudio = () => { _ps(); requestAnimationFrame(fitPreviews); };
   // project "More" menu closes after a choice or a click elsewhere
   $$('.proj-pop .btn').forEach((b) => b.addEventListener('click', () => (b.closest('details').open = false)));
   document.addEventListener('mousedown', (e) => { const d = document.querySelector('.proj-menu'); if (d && d.open && !d.contains(e.target)) d.open = false; });
