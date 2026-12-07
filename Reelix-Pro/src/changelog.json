@@ -1,6 +1,19 @@
 {
  "versions": [
   {
+   "version": "3.7.1",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "What's new: the version list now opens in the page instead of being cut off inside the card.",
+     "da": "Nyheder: versionslisten åbner nu i siden i stedet for at blive skåret af inde i kortet.",
+     "de": "Neuigkeiten: Die Versionsliste öffnet sich jetzt in der Seite, statt in der Karte abgeschnitten zu werden.",
+     "es": "Novedades: la lista de versiones ahora se abre en la página en lugar de quedar cortada dentro de la tarjeta.",
+     "fr": "Nouveautés : la liste des versions s'ouvre maintenant dans la page au lieu d'être coupée dans la carte."
+    }
+   ]
+  },
+  {
    "version": "3.7.0",
    "date": "2026-12-07",
    "notes": [

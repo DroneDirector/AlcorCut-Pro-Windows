@@ -912,3 +912,7 @@ section[data-page="home"] .cap-tools>.card{margin:0}
 .aud-view{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:320px;padding:30px;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 40%,#061230),#061230);color:#fff}
 .aud-view svg{width:90px;max-width:90px}.aud-view audio{width:min(520px,90%)}
 .aud-meter{height:8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin-top:12px}.aud-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 50%,#fff));transition:width .08s}
+/* What's new: the list unfolds in the page (the page grows and scrolls) instead of floating inside the card */
+.wn-menu{position:static;margin-top:8px;animation:wnOpen .18s ease-out;box-shadow:none;background:var(--panel2)}
+@keyframes wnOpen{from{opacity:0;transform:translateY(-4px)}}
+section[data-page="update"] .card{overflow:visible}
