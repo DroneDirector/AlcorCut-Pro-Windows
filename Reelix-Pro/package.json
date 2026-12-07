@@ -8,7 +8,7 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis --x64 --publish never",
+    "dist": "electron-builder --win nsis --x64 --arm64 --publish never",
     "postinstall": "node scripts/patch-builder.js",
     "keys": "node scripts/keys.js"
   },
@@ -47,7 +47,8 @@
         {
           "target": "nsis",
           "arch": [
-            "x64"
+            "x64",
+            "arm64"
           ]
         }
       ],
@@ -57,7 +58,8 @@
     },
     "nsis": {
       "oneClick": false,
-      "perMachine": true,
+      "perMachine": false,
+      "selectPerMachineByDefault": true,
       "allowElevation": true,
       "allowToChangeInstallationDirectory": true,
       "differentialPackage": true,
