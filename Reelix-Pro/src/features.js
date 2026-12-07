@@ -31,12 +31,12 @@ async function record(file, type, fg) {
 function historyFor(file) { loadHistory(); return history[file] || null; }
 
 // ============ overlay: clicks, keys, spotlight (visible IN recordings) ============
-let overlay = null, unsub = null, clickLog = [], captureRect = null;
-function overlayNeeded() { const v = S().video; return v.showClicks || v.showKeys || v.spotlight || v.cursorHalo || v.autoZoom; }
+let overlay = null, unsub = null, clickLog = [], captureRect = null, cursorLog = [], lastCur = 0;
+function overlayNeeded() { const v = S().video; return v.showClicks || v.showKeys || v.spotlight || v.cursorHalo || v.autoZoom || v.cursorTrack !== false; }
 function startOverlay(displayIndex, rectDip) {
   stopOverlay();
   const v = S().video;
-  captureRect = rectDip; clickLog = [];
+  captureRect = rectDip; clickLog = []; cursorLog = []; lastCur = 0;
   if (!overlayNeeded() || !input.available()) return;
   const d = screen.getAllDisplays()[Math.min(displayIndex || 0, screen.getAllDisplays().length - 1)];
   if (v.showClicks || v.showKeys || v.spotlight || v.cursorHalo) {
@@ -52,6 +52,12 @@ function startOverlay(displayIndex, rectDip) {
   const ob = d.bounds;
   unsub = input.subscribe((e) => {
     if (overlay && !overlay.isDestroyed()) overlay.webContents.send('overlay', e.x !== undefined ? { ...e, x: e.x - ob.x, y: e.y - ob.y } : e);
+    if ((e.type === 'move' || e.type === 'click') && v.cursorTrack !== false && captureRect && ctx.recording()) {
+      const now = Date.now();
+      if (now - lastCur >= 200 && cursorLog.length < 40000) { lastCur = now;
+        const fx = (e.x - captureRect.x) / captureRect.width, fy = (e.y - captureRect.y) / captureRect.height;
+        if (fx >= -0.05 && fx <= 1.05 && fy >= -0.05 && fy <= 1.05) cursorLog.push({ t: +(ctx.partElapsed() / 1000).toFixed(2), x: +Math.min(1, Math.max(0, fx)).toFixed(4), y: +Math.min(1, Math.max(0, fy)).toFixed(4) }); }
+    }
     if (e.type === 'click' && v.autoZoom && captureRect && ctx.recording()) {
       const fx = (e.x - captureRect.x) / captureRect.width, fy = (e.y - captureRect.y) / captureRect.height;
       if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) clickLog.push({ t: ctx.partElapsed() / 1000, x: fx, y: fy });
@@ -60,6 +66,7 @@ function startOverlay(displayIndex, rectDip) {
 }
 function stopOverlay() { if (unsub) { unsub(); unsub = null; } input.stop(); if (overlay && !overlay.isDestroyed()) overlay.close(); overlay = null; }
 function takeClicks() { const c = clickLog; clickLog = []; return c; }
+function takeCursor() { const c = cursorLog; cursorLog = []; return c; }
 
 // ============ scrolling capture ============
 async function scrollingCapture() {
@@ -351,4 +358,4 @@ function init(c) {
   ipcMain.on('pin-opacity', (e, o) => { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.setOpacity(Math.max(0.2, Math.min(1, o))); });
 }
 
-module.exports = { init, record, historyFor, startOverlay, stopOverlay, takeClicks, scrollingCapture, ocrCapture, tool, pin, windowShot, timelapseToggle, foreground: () => winh.foreground(), stopHelper: () => winh.stop() };
+module.exports = { init, record, historyFor, startOverlay, stopOverlay, takeClicks, takeCursor, scrollingCapture, ocrCapture, tool, pin, windowShot, timelapseToggle, foreground: () => winh.foreground(), stopHelper: () => winh.stop() };

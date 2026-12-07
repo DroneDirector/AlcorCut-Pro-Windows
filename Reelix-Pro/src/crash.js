@@ -156,6 +156,11 @@ function init({ userData, settings }) {
     if (r.canceled || !r.filePath) return null; fs.copyFileSync(zip, r.filePath); shell.showItemInFolder(r.filePath); return { file: r.filePath };
   });
   ipcMain.handle('support-folder', () => { fs.mkdirSync(path.dirname(LOGFILE()), { recursive: true }); return shell.openPath(path.dirname(LOGFILE())); });
+  ipcMain.handle('support-feedback', (_e, o) => {
+    const subj = `[${(o && o.type) || 'Feedback'}] Reelix Pro ${app.getVersion()}`;
+    const body = `${(o && o.text) || ''}\n\n---\nReelix Pro ${app.getVersion()} · Windows ${require('os').release()} ${process.arch}`;
+    return shell.openExternal(`mailto:${REPORT_EMAIL}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`).then(() => ({ ok: true }), (e) => ({ error: 'Could not open your mail program: ' + e.message }));
+  });
   ipcMain.handle('support-address', () => REPORT_EMAIL);
   ipcMain.on('crash-restart', () => { cleanExit(); app.relaunch(); app.exit(0); });
 }

@@ -1,9 +1,30 @@
 {
  "versions": [
   {
-   "version": "3.7.7",
+   "version": "3.8.0",
    "date": "2026-12-07",
    "notes": [
+    {
+     "en": "New Game Booster: one click frees memory, closes the apps you choose, switches to full power, turns on Game Mode and silences notifications, with an explosive boost animation. Everything goes back when you stop, and it can boost by itself when a game starts.",
+     "da": "Ny Game Booster: ét klik frigør hukommelse, lukker de apps, du vælger, skifter til fuld kraft, slår Spiltilstand til og dæmper notifikationer, med en eksplosiv boost-animation. Alt sættes tilbage, når du stopper, og den kan booste af sig selv, når et spil starter.",
+     "de": "Neuer Game Booster: Ein Klick gibt Speicher frei, schließt die gewählten Apps, schaltet auf volle Leistung, aktiviert den Spielmodus und stellt Benachrichtigungen stumm, mit explosiver Boost-Animation. Beim Beenden wird alles zurückgesetzt, und er kann beim Spielstart von selbst boosten.",
+     "es": "Nuevo Game Booster: un clic libera memoria, cierra las apps que elijas, pone la máxima potencia, activa el Modo de juego y silencia las notificaciones, con una animación explosiva. Todo vuelve a su estado al parar, y puede potenciar solo cuando empieza un juego.",
+     "fr": "Nouveau Game Booster : un clic libère la mémoire, ferme les applis choisies, passe en pleine puissance, active le mode Jeu et coupe les notifications, avec une animation de boost explosive. Tout revient à la normale à l'arrêt, et il peut booster tout seul au lancement d'un jeu."
+    },
+    {
+     "en": "Vertical 9:16 export that follows the cursor, so the action stays in frame.",
+     "da": "Lodret 9:16-eksport, der følger markøren, så handlingen bliver i billedet.",
+     "de": "Hochkant-Export 9:16, der dem Mauszeiger folgt, damit das Geschehen im Bild bleibt.",
+     "es": "Exportación vertical 9:16 que sigue al cursor para que la acción quede en el encuadre.",
+     "fr": "Export vertical 9:16 qui suit le curseur pour garder l'action dans le cadre."
+    },
+    {
+     "en": "Trim the quiet start and end of a video, automatically or from the gallery.",
+     "da": "Klip den stille start og slutning af en video, automatisk eller fra galleriet.",
+     "de": "Leisen Anfang und leises Ende eines Videos kürzen, automatisch oder aus der Galerie.",
+     "es": "Recorta el inicio y el final en silencio de un vídeo, automáticamente o desde la galería.",
+     "fr": "Coupez le début et la fin silencieux d'une vidéo, automatiquement ou depuis la galerie."
+    },
     {
      "en": "Help & support in Settings: send your logs and crash reports to Pixel Norma support by e-mail in one click, or save them as a file.",
      "da": "Hjælp og support i Indstillinger: send dine logs og nedbrudsrapporter til Pixel Norma support via e-mail med ét klik, eller gem dem som fil.",
@@ -17,6 +38,20 @@
      "de": "Reelix führt jetzt eine Protokolldatei über Fehler, Aufnahmen, Streams und Updates, damit Probleme schneller gelöst werden.",
      "es": "Reelix guarda ahora un archivo de registro de errores, grabaciones, emisiones y actualizaciones para resolver problemas más rápido.",
      "fr": "Reelix tient désormais un journal des erreurs, enregistrements, diffusions et mises à jour pour résoudre les problèmes plus vite."
+    },
+    {
+     "en": "Ideas & feedback: send Pixel Norma a wish or a problem straight from Settings.",
+     "da": "Idéer og feedback: send Pixel Norma et ønske eller et problem direkte fra Indstillinger.",
+     "de": "Ideen & Feedback: Wünsche oder Probleme direkt aus den Einstellungen an Pixel Norma senden.",
+     "es": "Ideas y comentarios: envía a Pixel Norma un deseo o un problema desde Ajustes.",
+     "fr": "Idées et avis : envoyez un souhait ou un problème à Pixel Norma depuis les Réglages."
+    },
+    {
+     "en": "Optional anonymous usage statistics (off unless you turn them on) help decide what to improve next.",
+     "da": "Valgfrie anonyme brugsstatistikker (slået fra, medmindre du slår dem til) hjælper med at vælge, hvad der skal forbedres.",
+     "de": "Optionale anonyme Nutzungsstatistiken (aus, solange du sie nicht einschaltest) helfen zu entscheiden, was als Nächstes verbessert wird.",
+     "es": "Estadísticas de uso anónimas opcionales (desactivadas salvo que las actives) ayudan a decidir qué mejorar.",
+     "fr": "Des statistiques d'utilisation anonymes facultatives (désactivées par défaut) aident à choisir les prochaines améliorations."
     }
    ]
   },

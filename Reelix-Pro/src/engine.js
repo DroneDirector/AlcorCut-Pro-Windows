@@ -643,6 +643,10 @@ async function silenceCut(file, settings, opts = {}, onProgress) {
     const b = line.match(/silence_end: ([\d.]+)/); if (b && st != null) { sil.push([st, +b[1]]); st = null; }
   }
   if (st != null) sil.push([st, info.duration]);
+  if (opts.edges) {   // only the quiet part at the very start and the very end
+    const head = sil.find(([a]) => a <= 0.05), tail = sil.find(([, b]) => b >= info.duration - 0.05);
+    sil.length = 0; if (head) sil.push(head); if (tail && tail !== head) sil.push(tail);
+  }
   const keep = []; let cur = 0;
   for (const [a, b] of sil) { const e = a + pad; if (e > cur + 0.05) keep.push([cur, e]); cur = Math.max(cur, b - pad); }
   if (info.duration > cur + 0.05) keep.push([cur, info.duration]);
@@ -702,6 +706,7 @@ const EXPORT_PRESETS = {
   whatsapp: { label: 'WhatsApp (under 16 MB)', limitMB: 15, suffix: 'whatsapp' },
   email: { label: 'E-mail (under 20 MB)', limitMB: 19, suffix: 'email' },
   vertical: { label: 'Vertical 9:16 - crop (TikTok, Reels, Shorts)', vertical: 'crop', suffix: 'vertical' },
+  verticalFollow: { label: 'Vertical 9:16 - follows the cursor (TikTok, Reels, Shorts)', vertical: 'follow', suffix: 'vertical' },
   verticalBlur: { label: 'Vertical 9:16 - full picture on blurred background', vertical: 'blur', suffix: 'vertical' },
   youtube: { label: 'YouTube (high quality H.264)', youtube: true, suffix: 'youtube' },
 };
@@ -724,7 +729,24 @@ async function exportPreset(file, id, onProgress) {
     aud = ['-c:a', 'aac', '-b:a', `${aK}k`, '-ac', '2'];
   } else if (P.vertical) {
     const W = 1080, H = 1920;
-    if (P.vertical === 'crop') vf.push(`scale=-2:${H}:flags=lanczos,crop=${W}:${H}`);
+    const sw = Math.round(((info.w || 1920) * H) / (info.h || 1080) / 2) * 2;
+    const path_ = P.vertical === 'follow' ? cursorLookup(file) : null;
+    if (P.vertical === 'follow' && path_ && path_.length > 3 && sw > W) {
+      // smooth camera: follows the cursor with a calm dead zone, never jumps
+      const maxX = sw - W, dur = Math.max(info.duration, path_[path_.length - 1].t), step = 0.1;
+      let j = 0, cam = Math.min(maxX, Math.max(0, path_[0].x * sw - W / 2)), lines = [];
+      for (let t = 0; t <= dur; t += step) {
+        while (j < path_.length - 1 && path_[j + 1].t <= t) j++;
+        const a = path_[j], b = path_[Math.min(j + 1, path_.length - 1)], k = b.t > a.t ? Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))) : 0;
+        const cx = (a.x + (b.x - a.x) * k) * sw, left = cam + W * 0.3, right = cam + W * 0.7;
+        const want = cx < left ? cx - W * 0.3 : cx > right ? cx - W * 0.7 : cam;
+        cam += (Math.min(maxX, Math.max(0, want)) - cam) * 0.12;
+        lines.push(`${t.toFixed(2)} crop@follow x ${Math.round(cam)};`);
+      }
+      const cmd = path.join(os.tmpdir(), `reelix_follow_${Date.now()}.txt`); fs.writeFileSync(cmd, lines.join('\n'));
+      vf.push(`scale=${sw}:${H}:flags=lanczos,sendcmd=f='${escPath(cmd)}',crop@follow=${W}:${H}:${Math.round(Math.min(maxX, Math.max(0, path_[0].x * sw - W / 2)))}:0`);
+      setTimeout(() => fs.rm(cmd, { force: true }, () => {}), 30 * 60 * 1000);
+    } else if (P.vertical === 'crop' || P.vertical === 'follow') vf.push(`scale=-2:${H}:flags=lanczos,crop=${W}:${H}`);
     else { args.push('-filter_complex', `[0:v]split=2[a][b];[a]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=40:4,eq=brightness=-0.08[bg];[b]scale=${W}:-2:flags=lanczos[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,format=yuv420p[v]`, '-map', '[v]', '-map', '0:a?'); }
     enc = exportEncoder(12000);
   } else if (P.youtube) {
@@ -828,4 +850,6 @@ async function fullPreview(file, outPng) {
   return r.code === 0 ? outPng : null;
 }
 
-module.exports = { musicMix, audioFinish, silenceCut, probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };
+let cursorLookup = () => null;
+function setCursorLookup(fn) { cursorLookup = fn; }
+module.exports = { setCursorLookup, musicMix, audioFinish, silenceCut, probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };

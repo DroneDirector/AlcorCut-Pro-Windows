@@ -6,8 +6,21 @@ const { app, BrowserWindow, ipcMain, dialog, shell, screen, globalShortcut, Tray
 protocol.registerSchemesAsPrivileged([{ scheme: 'reelix-asset', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 const path = require('path');
 const fs = require('fs');
+const stats = require('./stats');
+// cursor paths of recordings (for the follow-the-cursor vertical export), kept in the app's data folder
+const cursorStore = (() => {
+  const dir = () => path.join(app.getPath('userData'), 'cursor');
+  const name = (f) => path.join(dir(), require('crypto').createHash('sha1').update(String(f).toLowerCase()).digest('hex') + '.json');
+  return {
+    save(f, list) { try { fs.mkdirSync(dir(), { recursive: true }); fs.writeFileSync(name(f), JSON.stringify(list)); } catch (_) {} },
+    load(f) { try { return JSON.parse(fs.readFileSync(name(f), 'utf8')); } catch (_) { return null; } },
+  };
+})();
+let settings;
+stats.init({ userData: app.getPath('userData'), settings: () => settings || {}, appVersion: app.getVersion(), ipcMain });
 const { autoUpdater } = require('electron-updater');
 const engine = require('./engine');
+engine.setCursorLookup((f) => cursorStore.load(f));
 const { License } = require('./license');
 const features = require('./features');
 const stream = require('./stream');
@@ -20,6 +33,9 @@ const i18n = require('./renderer/i18n');
 const tr = (t) => i18n.translator(settings.general.language, app.getLocale())(t);
 const winHelper = require('./win/helper');
 crash.init({ userData: app.getPath('userData'), settings: () => settings });
+const booster = require('./booster');
+booster.init({ userData: app.getPath('userData'), settings: () => settings, send: (ch, d) => send(ch, d), log: (l) => crash.log(l),
+  foreground: () => winHelper.foreground(), apps: () => winHelper.apps() });
 // the log file keeps what happened (errors, recordings, streams, updates) so it can be sent to support
 crash.log(`start Reelix Pro ${app.getVersion()} · ${process.platform} ${require('os').release()} ${process.arch}`);
 { const ce = console.error.bind(console); console.error = (...a) => { try { crash.log('error: ' + a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 800)); } catch (_) {} ce(...a); }; }
@@ -42,7 +58,7 @@ function defaults() {
     video: { resolution: 'native', fps: 60, bitrate: 60, rateControl: 'vbr', codec: 'hevc', accel: 'auto', container: 'mp4',
       engine: 'ddagrab', scaleMode: 'fit', cursor: true, quality: 'balanced', display: 0, systemAudio: true, mic: false,
       micDevice: '', audioBitrate: 192, countdownEnabled: false, countdown: 3, showHud: false, target: 'display', windowTitle: '', maxMinutes: 0,
-      showClicks: false, showKeys: false, spotlight: false, cursorHalo: false, haloSize: 26, haloColor: '', silenceCut: false, silenceMin: 1.2, micGate: false, spotSize: 170, autoZoom: false, zoomLevel: 1.8, idlePause: false,
+      showClicks: false, showKeys: false, spotlight: false, cursorHalo: false, haloSize: 26, haloColor: '', silenceCut: false, silenceMin: 1.2, trimEdges: false, cursorTrack: true, micGate: false, spotSize: 170, autoZoom: false, zoomLevel: 1.8, idlePause: false,
       splitMinutes: 0, splitGB: 0, separateTracks: false, micNoise: true, micLevel: true, blurAreas: [], extraMics: [],
       hdr: false, appAudio: { mode: 'all', app: '' } },
     presets: [],
@@ -60,6 +76,8 @@ function defaults() {
     facebook: { appId: '', token: '', userName: '', pages: [], groups: [] },
     webcam: { enabled: false, device: '', size: 22, position: 'bl', shape: 'rounded', mirror: true, extra: [] },
     replay: { enabled: false, seconds: 60 },
+    privacy: { stats: false },
+    booster: { plan: 'high', closeApps: [], force: false, memory: true, gameMode: true, quiet: true, dns: false, temp: false, priority: true, auto: false, games: [], sound: true },
     live: {
       canvas: { w: 1920, h: 1080, fps: 60 },
       camera: '', cameraRes: '1920x1080', mic: '', monitorDevice: '', desktopAudio: true,
@@ -104,7 +122,7 @@ function defaults() {
   };
 }
 function merge(a, b) { for (const k of Object.keys(b || {})) a[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) ? merge(a[k] || {}, b[k]) : b[k]; return a; }
-let settings = defaults();
+settings = defaults();
 let downloadedInstaller = '';   // the update installer electron-updater downloaded
 protect.init(() => settings);
 try { settings = merge(defaults(), JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8'))); } catch (_) {}
@@ -251,6 +269,8 @@ function applyWindowMode(mode) {
 function applyContentProtection() { if (win) win.setContentProtection(!!settings.general.hideFromCapture); protect.refresh(); }
 function send(ch, data) {
   try {
+    if (ch === 'captured' && data) stats.bump(data.type === 'image' ? 'screenshots' : data.type === 'audio' ? 'audio' : 'videos');
+    else if (ch === 'stream-stats' && data && data.frame && data.frame < 120) stats.bump('streams');
     if (ch === 'toast' && data && data.kind === 'error') crash.log('error shown: ' + String(data.text).slice(0, 400));
     else if (ch === 'rec-state' && data && data.state !== undefined) crash.log('recording: ' + data.state + (data.info ? ` (${data.info.res || ''} ${data.info.encoder || ''})` : ''));
     else if (ch === 'stream-ended') crash.log('stream ended' + (data && data.error ? ': ' + String(data.error).slice(0, 300) : ''));
@@ -406,7 +426,7 @@ async function stopRecording() {
   if (hud) hud.close();
   if (recordingSelf) { recordingSelf = false; applyContentProtection(); }
   clearInterval(splitTimer); stopPerf();
-  const clicks = features.takeClicks();
+  const clicks = features.takeClicks(), cursorPath = features.takeCursor();
   features.stopOverlay();
   if (Object.keys(audioOut).length) { endAppAudio(audioGen); send('audio-stop'); await waitAudioClosed(audioGen); }
   try {
@@ -423,6 +443,18 @@ async function stopRecording() {
         if (res.removed > 0) send('toast', { kind: 'info', text: `Removed ${Math.round(res.removed)} s of silence` });
       } catch (e) { send('task-progress', { id, label: lbl, p: 1, done: true }); send('toast', { kind: 'error', text: e.message }); }
     }
+    let edited = !!(settings.video.autoZoom && clicks.length);
+    if (settings.video.silenceCut) edited = true;
+    if (settings.video.trimEdges && !settings.video.silenceCut) {
+      const id = 'edge' + Date.now(), lbl = 'Trimming quiet start and end';
+      try {
+        const res = await engine.silenceCut(file, settings, { minGap: 1, inPlace: true, edges: true }, (p) => send('task-progress', { id, label: lbl, p }));
+        send('task-progress', { id, label: lbl, p: 1, done: true });
+        if (res.removed > 0) { edited = true; send('toast', { kind: 'info', text: `Trimmed ${Math.round(res.removed)} s of quiet start and end` }); }
+      } catch (e) { send('task-progress', { id, label: lbl, p: 1, done: true }); }
+    }
+    // the cursor path lets "Vertical 9:16 - follow the cursor" keep the action in frame later
+    if (!edited && cursorPath.length > 3) cursorStore.save(file, cursorPath);
     captured('video', file, await recFg);
   } catch (e) { send('toast', { kind: 'error', text: e.message }); r.cleanup(); }
   recorder = null;
@@ -953,12 +985,14 @@ function ipc() {
     if (win) { win.show(); win.focus(); }
     return r ? { x: r.x / d.bounds.width, y: r.y / d.bounds.height, w: r.w / d.bounds.width, h: r.h / d.bounds.height } : null;
   });
-  ipcMain.handle('silence-cut', async (_e, file, minGap) => {
-    const id = 'cut' + Date.now(), lbl = 'Removing pauses';
-    try { const r = await engine.silenceCut(file, settings, { minGap: minGap || settings.video.silenceMin }, (p) => send('task-progress', { id, label: lbl, p }));
+  ipcMain.handle('silence-cut', async (_e, file, minGap, edges) => {
+    const id = 'cut' + Date.now(), lbl = edges ? 'Trimming quiet start and end' : 'Removing pauses';
+    try { const r = await engine.silenceCut(file, settings, { minGap: edges ? 1 : (minGap || settings.video.silenceMin), edges: !!edges }, (p) => send('task-progress', { id, label: lbl, p }));
       send('task-progress', { id, label: lbl, p: 1, done: true }); if (r.file !== file) captured('video', r.file); return r; }
     catch (e) { send('task-progress', { id, label: lbl, p: 1, done: true }); return { error: e.message }; }
   });
+  ipcMain.handle('stats-forget', () => { stats.forget(); return true; });
+  ipcMain.handle('stats-send', () => stats.sendPending());
   ipcMain.handle('list-windows', async () => (await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } }))
     .map((s) => s.name).filter((n) => n && n !== 'Reelix Pro'));
   ipcMain.handle('list-webcams', () => engine.listWebcams());
@@ -968,10 +1002,11 @@ function ipc() {
   // ---- live program monitor: a small view of the stream output in a chosen corner of the screen ----
   ipcMain.handle('chat-start', () => { chat.stop(); const c = settings.live.chat || {}; if (c.enabled) chat.start(c, extras.ytApi); return true; });
   ipcMain.on('chat-stop', () => chat.stop());
-  ipcMain.handle('sys-load', async () => {
-    const os = require('os'), a = cpuNow(); await sleep(300); const b = cpuNow();
+  ipcMain.handle('sys-load', async (_e, o) => {
+    const os = require('os'), a = cpuNow(); const gp = o && o.gpu ? winHelper.gpu() : null; await sleep(300); const b = cpuNow();
     const cpu = Math.max(0, Math.min(100, Math.round(100 * (1 - (b.idle - a.idle) / Math.max(1, b.tot - a.tot)))));
-    return { cpu, ram: Math.round(100 * (1 - os.freemem() / os.totalmem())) };
+    const g = gp ? await gp : null;
+    return { cpu, ram: Math.round(100 * (1 - os.freemem() / os.totalmem())), gpu: g ? g.gpu : null };
   });
   ipcMain.handle('monitor-open', () => {
     const m = settings.live.monitor || {}; if (!m.show) return false;
@@ -1148,6 +1183,9 @@ app.whenReady().then(async () => {
   if (settings.general.autoUpdate && app.isPackaged) setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 4000);
 });
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
-app.on('before-quit', () => { quitting = true; if (replay) replay.stop(); features.stopOverlay(); features.stopHelper(); });
+let boostRestored = false;
+app.on('before-quit', (e) => {
+  if (booster.active() && !boostRestored) { e.preventDefault(); boostRestored = true; booster.restore().finally(() => app.quit()); return; }
+  quitting = true; if (replay) replay.stop(); features.stopOverlay(); features.stopHelper(); });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('window-all-closed', (e) => e.preventDefault());

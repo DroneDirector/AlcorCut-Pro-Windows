@@ -24,6 +24,7 @@
   <div class="nav-ind" id="navInd"></div>
   <button class="nav active" data-page="home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" class="f"/></svg><span>Capture</span></button>
   <button class="nav" data-page="live"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5" class="f"/><path d="M7.8 7.8a6 6 0 000 8.4M16.2 7.8a6 6 0 010 8.4M4.9 4.9a10 10 0 000 14.2M19.1 4.9a10 10 0 010 14.2"/></svg><span>Live</span></button>
+  <button class="nav" data-page="booster"><svg viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L10 22l9.5-12H13z"/></svg><span>Booster</span></button>
   <button class="nav" data-page="watermark"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/></svg><span>Watermark</span></button>
   <button class="nav" data-page="storage"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span>Storage</span></button>
   <button class="nav" data-page="gallery"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Gallery</span></button>
@@ -259,6 +260,8 @@
         <label class="tg"><input type="checkbox" data-bind="video.micLevel"><i></i>Even out microphone volume</label>
         <label class="tg"><input type="checkbox" data-bind="video.micGate"><i></i>Noise gate (mutes the mic between words)</label>
         <label class="tg"><input type="checkbox" data-bind="video.silenceCut"><i></i>Remove pauses automatically after recording</label>
+        <label class="tg"><input type="checkbox" data-bind="video.trimEdges"><i></i>Trim quiet start and end automatically</label>
+        <label class="tg"><input type="checkbox" data-bind="video.cursorTrack"><i></i>Remember the cursor path (for vertical videos that follow the cursor)</label>
       </div>
       <div class="row gap"><label class="field">Pauses longer than<select data-bind="video.silenceMin" data-num><option value="0.8">0.8 s</option><option value="1.2">1.2 s</option><option value="2">2 s</option><option value="3">3 s</option></select></label></div>
       <p class="hint">With separate tracks the video gets 3 audio tracks: both mixed, system only, microphone only. Video editors let you adjust each one.</p>
@@ -490,6 +493,60 @@
   </section>
 
   <!-- WATERMARK -->
+  <section class="page" data-page="booster">
+    <div class="hero">
+      <div class="hero-left">
+        <h1>Game <span class="grad bst-grad">Booster</span></h1>
+        <p class="sub">Frees memory, closes what slows your games down and switches Windows to full power with one click. Everything goes back to how it was when you stop.</p>
+        <div class="bst-stats">
+          <div class="bst-st"><span>Processor</span><b id="bCpu">–</b><i><em id="bCpuBar"></em></i></div>
+          <div class="bst-st"><span>Memory in use</span><b id="bRam">–</b><i><em id="bRamBar"></em></i></div>
+          <div class="bst-st"><span>Graphics card</span><b id="bGpu">–</b><i><em id="bGpuBar"></em></i></div>
+          <div class="bst-st"><span>Free memory</span><b id="bFree">–</b><i><em id="bFreeBar"></em></i></div>
+        </div>
+      </div>
+      <div class="rec-wrap bst-wrap">
+        <div class="bst-orbit"></div><div class="bst-orbit o2"></div><div class="bst-orbit o3"></div>
+        <div class="bst-waves"><i></i><i></i><i></i></div>
+        <button class="bst-btn" id="bstBtn"><span class="bst-caustic"></span><span class="bst-core"><svg viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L10 22l9.5-12H13z"/></svg></span><canvas class="bst-fx" id="bstFx"></canvas></button>
+        <div class="rec-label" id="bstLabel">Boost now</div>
+        <div class="rec-time bst-time" id="bstTime">Ready</div>
+      </div>
+    </div>
+    <div class="bst-result" id="bstResult" hidden></div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-h"><h3>What boosting does</h3><span class="s">Undone when you stop</span></div>
+        <div class="row gap"><label class="field">Power plan<select data-bind="booster.plan"><option value="high">High performance</option><option value="ultimate">Ultimate performance</option><option value="keep">Keep my power plan</option></select></label></div>
+        <div class="toggles col">
+          <label class="tg"><input type="checkbox" data-bind="booster.memory"><i></i>Free up memory (trims what background apps hold on to)</label>
+          <label class="tg"><input type="checkbox" data-bind="booster.gameMode"><i></i>Turn on Windows Game Mode</label>
+          <label class="tg"><input type="checkbox" data-bind="booster.quiet"><i></i>Silence notifications while playing</label>
+          <label class="tg"><input type="checkbox" data-bind="booster.priority"><i></i>Give the game high priority (auto-boost)</label>
+          <label class="tg"><input type="checkbox" data-bind="booster.dns"><i></i>Refresh the network cache (can lower lag after network changes)</label>
+          <label class="tg"><input type="checkbox" data-bind="booster.temp"><i></i>Clean temporary files older than a day</label>
+          <label class="tg"><input type="checkbox" data-bind="booster.sound"><i></i>Play a sound when boosting</label>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>Close while gaming</h3><button class="btn ghost small" id="bstRefresh">Refresh</button></div>
+        <div class="bst-apps" id="bstApps"><div class="s">Loading open apps…</div></div>
+        <div class="toggles"><label class="tg"><input type="checkbox" data-bind="booster.force"><i></i>Force-close apps that don't close by themselves</label></div>
+        <p class="hint">Ticked apps are asked to close when you boost; save your work in them first. Windows itself, Reelix and system apps are never touched. Apps are not reopened afterwards.</p>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>Auto-boost</h3><label class="tg"><input type="checkbox" data-bind="booster.auto"><i></i>Boost when a game starts</label></div>
+        <div class="row gap"><label class="field">Add a game<select id="bstGameAdd"><option value="">Choose a running app…</option></select></label></div>
+        <div class="chips" id="bstGames"></div>
+        <p class="hint">When one of these games comes to the front, Reelix boosts by itself and puts everything back 15 seconds after the game closes. The games from Game mode in Capture are included too.</p>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>Good to know</h3></div>
+        <p class="s">The Game Booster only changes settings of your own Windows account and the apps you choose. Nothing is installed and nothing runs when you are not boosted. If the PC restarts while boosted, Reelix puts your settings back the next time it opens.</p>
+        <p class="s" id="bstPlanNow"></p>
+      </div>
+    </div>
+  </section>
   <section class="page" data-page="watermark">
     <div class="card-h"><h2>Automatic watermark</h2><label class="tg big"><input type="checkbox" data-bind="watermark.enabled"><i></i>Enabled</label></div>
     <div class="wm-layout">
@@ -880,6 +937,18 @@
       <p class="hint">Collects the log, recent crash reports and your PC details into one file and opens a new e-mail to Pixel Norma support with it attached; you just press Send. If your PC has no mail program, a mail opens in your browser or mail app and the file is shown so you can attach it.</p>
     </div>
     <div class="card">
+      <div class="card-h"><h3>Ideas &amp; feedback</h3></div>
+      <div class="row gap"><label class="field">Type<select id="fbType"><option value="Idea">Idea or wish</option><option value="Problem">Something does not work</option><option value="Praise">Something I like</option><option value="Other">Other</option></select></label></div>
+      <label class="field wide">Your message<textarea id="fbText" class="big-text small" placeholder="What would make Reelix Pro better for you?"></textarea></label>
+      <div class="row gap"><button class="btn" id="fbSend">Send feedback</button></div>
+      <p class="hint">Opens a new e-mail to Pixel Norma with your message, so you can read it before it is sent.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Help improve Reelix Pro</h3><label class="tg"><input type="checkbox" data-bind="privacy.stats"><i></i>Share anonymous usage statistics</label></div>
+      <div class="row gap"><button class="btn ghost small" id="statsForget">Reset my statistics ID</button></div>
+      <p class="hint">Off unless you turn it on. When on, Reelix sends Pixel Norma a daily count of which features were used (for example: 3 recordings, 1 export) plus the app version and Windows version. Never file names, text, screen content, your licence or anything personal. The ID is random and can be reset at any time.</p>
+    </div>
+    <div class="card">
       <div class="card-h"><h3>License</h3><span class="lic-badge" id="licBadge">Activated</span></div>
       <p class="s" id="licInfo"></p>
       <div class="row gap mt"><button class="btn ghost danger" id="deactBtn">Deactivate this PC</button></div>
@@ -1055,5 +1124,5 @@
 </div>
 <div class="toasts" id="toasts"></div>
 <div class="flash" id="flash"></div>
-<script src="i18n.js"></script><script src="sounds.js"></script><script src="library.js"></script><script src="overlays.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="app.js"></script><script src="live.js"></script><script src="extras-ui.js"></script><script src="palette.js"></script>
+<script src="i18n.js"></script><script src="sounds.js"></script><script src="library.js"></script><script src="overlays.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="app.js"></script><script src="live.js"></script><script src="extras-ui.js"></script><script src="booster-ui.js"></script><script src="palette.js"></script>
 </body></html>

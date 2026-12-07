@@ -34,7 +34,7 @@
     ['Clean up old captures now', 'cleanup delete old space', click('#cleanNow')],
     ['Open Capture', 'home capture', page('home')], ['Open Video settings', 'video quality bitrate recording', () => window.__reelixGo('recSettings')],
     ['Open Screenshots settings', 'image screenshot format', () => window.__reelixGo('image')], ['Open Live', 'live stream studio scenes', page('live')],
-    ['Open Watermark', 'watermark logo', page('watermark')], ['Open Storage', 'folder storage save', page('storage')],
+    ['Open Game Booster', 'boost game booster performance fps speed', page('booster')], ['Boost now', 'boost game booster performance', () => { page('booster')(); setTimeout(() => document.getElementById('bstBtn').click(), 300); }], ['Open Watermark', 'watermark logo', page('watermark')], ['Open Storage', 'folder storage save', page('storage')],
     ['Open Gallery', 'gallery captures files', page('gallery')], ['Open Settings', 'settings options hotkeys', page('general')],
     ['Open Updates', 'updates', page('update')],
   ];

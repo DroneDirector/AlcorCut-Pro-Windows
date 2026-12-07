@@ -733,6 +733,8 @@ function openViewer(f) {
     acts.push(['Remove pauses', async () => { const r = await api.silenceCut(f.file); if (r && r.error) return toast(r.error, 'error');
       toast(r && r.removed > 0 ? `Saved a tighter copy (${Math.round(r.removed)} s shorter)` : 'No long pauses found', 'ok'); }]);
   }
+  if (f.type === 'video') acts.push(['Trim quiet start and end', async () => { const r = await api.silenceCut(f.file, 0, true); if (r && r.error) return toast(r.error, 'error');
+      toast(r && r.removed > 0 ? `Saved a trimmed copy (${Math.round(r.removed)} s shorter)` : 'The start and end are not quiet, nothing to trim', 'ok'); }]);
   if (f.type === 'video' || f.type === 'audio') acts.push(['Add background music', async () => {
     const m = await api.pickMedia('audio'); if (!m) return;
     const r = await api.musicMix(f.file, m, (S.audio && S.audio.musicVolume) || 0.25); if (r && r.error) return toast(r.error, 'error');
@@ -1518,4 +1520,12 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.cla
   };
   $('#supSave').onclick = async () => { const r = await api.supportSave(opts()); if (r && r.error) toast(r.error, 'error'); else if (r) toast('Logs saved', 'ok'); };
   $('#supFolder').onclick = () => api.supportFolder();
+})();
+
+// ---------- ideas & feedback, anonymous statistics ----------
+(function () {
+  $('#fbSend').onclick = async () => { const t = $('#fbText').value.trim(); if (!t) return toast('Write a message first', 'error');
+    const r = await api.supportFeedback({ type: $('#fbType').value, text: t }); if (r && r.error) return toast(r.error, 'error');
+    toast('A new mail is open with your message. Press Send to send it.', 'ok', 8000); };
+  $('#statsForget').onclick = async () => { await api.statsForget(); toast('Your statistics ID was reset', 'ok'); };
 })();
