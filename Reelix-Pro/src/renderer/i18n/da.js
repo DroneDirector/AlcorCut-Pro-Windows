@@ -1,5 +1,10 @@
 /* Reelix Pro - da interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['da'] = d; })({
+"Not plugged in": "Ikke tilsluttet",
+"○ Not plugged in": "○ Ikke tilsluttet",
+"○ Not connected": "○ Ikke forbundet",
+"○ No recording device plugged in": "○ Ingen optageenhed tilsluttet",
+"The chosen device is not connected": "Den valgte enhed er ikke tilsluttet",
 "Desktop audio device": "Enhed til skrivebordslyd",
 "All PC sound (what you hear)": "Al lyd fra pc'en (det du hører)",
 "Windows default ({0})": "Windows-standard ({0})",

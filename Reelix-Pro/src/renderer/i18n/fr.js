@@ -1,5 +1,10 @@
 /* Reelix Pro - fr interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['fr'] = d; })({
+"Not plugged in": "Non branché",
+"○ Not plugged in": "○ Non branché",
+"○ Not connected": "○ Non connecté",
+"○ No recording device plugged in": "○ Aucun périphérique d'enregistrement branché",
+"The chosen device is not connected": "Le périphérique choisi n'est pas branché",
 "Desktop audio device": "Périphérique du son du bureau",
 "All PC sound (what you hear)": "Tout le son du PC (ce que vous entendez)",
 "Windows default ({0})": "Par défaut de Windows ({0})",

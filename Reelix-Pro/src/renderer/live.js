@@ -360,18 +360,46 @@
     const ae = document.activeElement;
     if (ST.doc && !($('#mixer').contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) renderMixer();
   }
-  navigator.mediaDevices.addEventListener('devicechange', loadAudioIns);
+  navigator.mediaDevices.addEventListener('devicechange', async () => {
+    await loadAudioIns();
+    if (!ST.doc) return;
+    for (const a of ST.doc.audio) {
+      if (a.kind !== 'mic' && !(a.kind === 'desktop' && a.deviceId)) continue;
+      const want = a.deviceId && a.deviceId !== 'default' ? a.deviceId : null;
+      const there = want ? audioIns.some((d) => d.deviceId === want) : audioIns.some((d) => d.deviceId !== 'default');
+      if (there && !liveDevice(a)) ST.updateAudio(a, true);   // plugged (back) in: start using it
+    }
+    setTimeout(loadAudioIns, 1200);
+  });
+  let devT = 0; document.addEventListener('reelix-audio-dev', () => { clearTimeout(devT); devT = setTimeout(() => { const ae = document.activeElement; if (ST.doc && !($('#mixer').contains(ae) && ae.tagName === 'SELECT')) renderMixer(); }, 150); });
   setTimeout(loadAudioIns, 500);
+  // which device a channel really has open right now (null when nothing is connected and running)
+  function liveDevice(a) {
+    const c = ST.channelState ? ST.channelState(a.id) : { live: false };
+    if (!c.live) return null;
+    if (a.kind === 'desktop' && !a.deviceId) return { loopback: true, label: 'All PC sound (what you hear)' };
+    const plugged = audioIns.filter((d) => d.deviceId !== 'default');
+    const dev = plugged.find((d) => d.deviceId === c.deviceId) || (c.groupId && plugged.find((d) => d.groupId === c.groupId));
+    return dev ? { deviceId: dev.deviceId, label: dev.label || c.label } : null;   // not in the plugged-in list = not connected
+  }
   function devOptions(a) {
     const cur = a.deviceId || '', lab = (d, i) => (d.label || `Recording device ${i + 1}`).replace(/^Default - /, '');
     const def = audioIns.find((d) => d.deviceId === 'default'), list = audioIns.filter((d) => d.deviceId !== 'default');
+    const act = liveDevice(a), isAct = (id) => !!(act && !act.loopback && act.deviceId === id);
     const mark = (on) => (on ? '● ' : '');
     let o = '';
-    if (a.kind === 'desktop') o += `<option value="" ${!cur ? 'selected' : ''}>${mark(!cur)}All PC sound (what you hear)</option>`;
-    else o += `<option value="" ${!cur || cur === 'default' ? 'selected' : ''}>${mark(!cur || cur === 'default')}Windows default${def ? ' (' + esc(lab(def, 0)) + ')' : ''}</option>`;
-    o += list.map((d, i) => `<option value="${esc(d.deviceId)}" ${d.deviceId === cur ? 'selected' : ''}>${mark(d.deviceId === cur)}${esc(lab(d, i))}</option>`).join('');
-    if (cur && cur !== 'default' && !list.some((d) => d.deviceId === cur)) o += `<option value="${esc(cur)}" selected>Unplugged device</option>`;
+    if (a.kind === 'desktop') o += `<option value="" ${!cur ? 'selected' : ''}>${mark(!!(act && act.loopback))}All PC sound (what you hear)</option>`;
+    else o += `<option value="" ${!cur || cur === 'default' ? 'selected' : ''}>${mark((!cur || cur === 'default') && !!act)}Windows default${def ? ' (' + esc(lab(def, 0)) + ')' : ''}</option>`;
+    o += list.map((d, i) => `<option value="${esc(d.deviceId)}" ${d.deviceId === cur ? 'selected' : ''}>${mark(isAct(d.deviceId))}${esc(lab(d, i))}</option>`).join('');
+    if (cur && cur !== 'default' && !list.some((d) => d.deviceId === cur)) o += `<option value="${esc(cur)}" selected>Not plugged in</option>`;
     return o;
+  }
+  function devStatus(a) {
+    const act = liveDevice(a), cur = a.deviceId || '';
+    if (act) return `<span class="ch-active on" title="The device this channel is using right now">● Active: ${esc(act.label.replace(/^Default - /, ''))}</span>`;
+    if (cur && cur !== 'default' && !audioIns.some((d) => d.deviceId === cur)) return '<span class="ch-active off" title="The chosen device is not connected">○ Not plugged in</span>';
+    if (!audioIns.filter((d) => d.deviceId !== 'default').length && !(a.kind === 'desktop' && !cur)) return '<span class="ch-active off">○ No recording device plugged in</span>';
+    return `<span class="ch-active off">○ ${a.error ? 'Not working' : 'Not connected'}</span>`;
   }
   function renderMixer() {
     const box = $('#mixer'); box.innerHTML = '';
@@ -379,7 +407,7 @@
       const f = a.filters, r = document.createElement('div'); r.className = 'ch';
       r.innerHTML = `<div class="ch-top"><b>${esc(a.name)}</b>${a.error ? `<span class="s"> · ${esc(a.error)}</span>` : ''}
         <span class="ops"><button class="tbtn ${a.muted ? 'on' : ''}" data-a="mute" title="Mute">${a.muted ? 'Muted' : 'Mute'}</button><button class="tbtn ${a.monitor ? 'on' : ''}" data-a="mon" title="Hear this source in your headphones">Monitor</button><button class="tbtn" data-a="fx">Filters</button>${a.kind !== 'desktop' ? '<button class="tbtn" data-a="del" title="Remove">✕</button>' : ''}</span></div>
-        ${a.kind === 'desktop' || a.kind === 'mic' ? `<div class="ch-dev"><label class="field sm">${a.kind === 'desktop' ? 'Desktop audio device' : 'Microphone'}<select data-a="dev">${devOptions(a)}</select></label><span class="ch-active ${a.activeLabel ? 'on' : ''}" title="The device this channel is using right now">${a.activeLabel ? '● Active: ' + esc(a.activeLabel) : a.error ? '○ Not working' : '○ Starting…'}</span></div>` : ''}
+        ${a.kind === 'desktop' || a.kind === 'mic' ? `<div class="ch-dev"><label class="field sm">${a.kind === 'desktop' ? 'Desktop audio device' : 'Microphone'}<select data-a="dev">${devOptions(a)}</select></label>${devStatus(a)}</div>` : ''}
         <div class="meter-l"><i data-m="${a.id}"></i></div>
         <input type="range" class="slider" min="0" max="2" step="0.01" value="${a.vol}" data-a="vol">
         <div class="ch-fx" hidden>

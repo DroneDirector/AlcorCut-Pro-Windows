@@ -1,5 +1,10 @@
 /* Reelix Pro - es interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['es'] = d; })({
+"Not plugged in": "No conectado",
+"○ Not plugged in": "○ No conectado",
+"○ Not connected": "○ Sin conexión",
+"○ No recording device plugged in": "○ No hay ningún dispositivo de grabación conectado",
+"The chosen device is not connected": "El dispositivo elegido no está conectado",
 "Desktop audio device": "Dispositivo de audio del escritorio",
 "All PC sound (what you hear)": "Todo el sonido del PC (lo que oyes)",
 "Windows default ({0})": "Predeterminado de Windows ({0})",

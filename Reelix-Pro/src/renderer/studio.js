@@ -384,7 +384,10 @@ window.ReelixStudio = (function () {
       else if (a.kind === 'desktop') { const ds = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); ds.getVideoTracks().forEach((t) => t.stop()); st = new MediaStream(ds.getAudioTracks()); }
       else st = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: a.deviceId ? { exact: a.deviceId } : undefined, noiseSuppression: !!a.filters.noise, echoCancellation: !!a.filters.echo, autoGainControl: false, channelCount: 2 } });
     } catch (e) { a.error = e.message; a.activeLabel = ''; return; }
-    a.error = ''; { const t = st.getAudioTracks()[0]; a.activeLabel = a.kind === 'desktop' && !a.deviceId ? 'All PC sound (what you hear)' : (t && t.label) || ''; }
+    a.error = ''; { const t = st.getAudioTracks()[0]; a.activeLabel = a.kind === 'desktop' && !a.deviceId ? 'All PC sound (what you hear)' : (t && t.label) || '';
+      // tell the mixer when the device is unplugged or stops sending sound
+      if (t) ['ended', 'mute', 'unmute'].forEach((ev) => t.addEventListener(ev, () => document.dispatchEvent(new CustomEvent('reelix-audio-dev', { detail: a.id }))));
+      document.dispatchEvent(new CustomEvent('reelix-audio-dev', { detail: a.id })); }
     const n = { st, src: AC.createMediaStreamSource(st) };
     n.gainIn = AC.createGain(); n.low = AC.createBiquadFilter(); n.mid = AC.createBiquadFilter(); n.high = AC.createBiquadFilter();
     n.low.type = 'lowshelf'; n.low.frequency.value = 200; n.mid.type = 'peaking'; n.mid.frequency.value = 1500; n.mid.Q.value = 0.8; n.high.type = 'highshelf'; n.high.frequency.value = 5000;
@@ -405,6 +408,13 @@ window.ReelixStudio = (function () {
     n.delay.delayTime.value = (f.delay || 0) / 1000;
     n.vol.gain.value = a.muted ? 0 : a.vol;
     n.mon.gain.value = a.monitor ? 1 : 0;
+  }
+  // what a channel is really using right now: only "live" when the track is running and the device is connected
+  function channelState(id) {
+    const n = chans.get(id), t = n && n.st.getAudioTracks()[0];
+    if (!t) return { live: false };
+    const set = t.getSettings ? t.getSettings() : {};
+    return { live: t.readyState === 'live' && !t.muted, label: t.label, deviceId: set.deviceId || '', groupId: set.groupId || '' };
   }
   function closeChannel(id) { const n = chans.get(id); if (!n) return; n.st.getTracks().forEach((t) => t.stop()); try { n.src.disconnect(); n.vol.disconnect(); } catch (_) {} chans.delete(id); }
   // noise gate + meters (cheap, 30x per second)
@@ -555,7 +565,7 @@ window.ReelixStudio = (function () {
     addAudio(kind, deviceId, name) { const a = { id: uid(), kind, deviceId, name, vol: 1, muted: false, monitor: false, filters: { gain: 0, noise: kind === 'mic', echo: false, gate: false, gateDb: -45, comp: kind === 'mic', eq: { low: 0, mid: 0, high: 0 }, delay: 0 } }; D.audio.push(a); save(); openChannel(a); return a; },
     removeAudio(id) { closeChannel(id); D.audio = D.audio.filter((a) => a.id !== id); save(); },
     updateAudio(a, reopen) { if (reopen) openChannel(a); else applyChannel(a); save(); },
-    levels, setMonitorDevice,
+    levels, setMonitorDevice, channelState,
     // live
     goLive, endLive, live,
   };
