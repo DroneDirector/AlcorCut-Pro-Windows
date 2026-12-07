@@ -1,6 +1,19 @@
 {
  "versions": [
   {
+   "version": "3.8.1",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "More installation keys are now accepted.",
+     "da": "Flere installationsnøgler accepteres nu.",
+     "de": "Es werden jetzt mehr Installationsschlüssel akzeptiert.",
+     "es": "Ahora se aceptan más claves de instalación.",
+     "fr": "Davantage de clés d'installation sont désormais acceptées."
+    }
+   ]
+  },
+  {
    "version": "3.8.0",
    "date": "2026-12-07",
    "notes": [
