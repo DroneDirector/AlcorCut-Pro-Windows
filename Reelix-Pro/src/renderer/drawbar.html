@@ -11,19 +11,40 @@
   .sw.on{border-color:#fff;box-shadow:0 0 0 2px hsl(var(--h) 90% 60%)}
   input[type=color]{-webkit-app-region:no-drag;width:24px;height:24px;border:0;padding:0;background:none;cursor:pointer}
   .sep{width:1px;height:22px;background:rgba(255,255,255,.2);margin:0 3px}
+  button.main{background:hsl(var(--h) 90% 55%);color:#fff;padding:0 14px}
+  button.close{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.35);padding:0 12px}
+  button.close:hover{background:rgba(229,83,75,.85);border-color:transparent}
+  .msg{font:600 12.5px "Segoe UI";padding:0 8px;white-space:nowrap}
+  .grow{flex:1}
 </style></head>
 <body><div class="bar" id="bar"></div>
 <script>
   const TOOLS = [['pen', 'Pen'], ['marker', 'Highlight'], ['arrow', 'Arrow'], ['rect', 'Box'], ['ellipse', 'Circle']];
   const COLORS = ['#3d8bff', '#00c8ff', '#7fb2ff', '#1f4fd6', '#ffffff', '#111111'];
-  let cfg = { tool: 'pen', color: '#3d8bff', size: 6, fade: false };
+  let cfg = { tool: 'pen', color: '#3d8bff', size: 6, fade: false }, mode = 'draw', count = 0, asking = false;
   const send = (c) => reelix.drawCmd(c);
   function render() {
     const b = document.getElementById('bar');
+    if (asking) {   // closing removes the drawings, so offer to keep them as a screenshot first
+      b.innerHTML = '<span class="msg">Close and remove the drawings from the screen?</span><div class="grow"></div><button class="main" data-a="save">Save screenshot and close</button><button data-a="discard">Close without saving</button><button data-a="cancel">Cancel</button>';
+      b.querySelector('[data-a="save"]').onclick = () => { asking = false; send({ type: 'save', then: 'close' }); };
+      b.querySelector('[data-a="discard"]').onclick = () => send({ type: 'close' });
+      b.querySelector('[data-a="cancel"]').onclick = () => { asking = false; render(); };
+      return;
+    }
+    const closeBtn = '<div class="sep"></div><button data-k="1" class="close" title="Close drawing (removes the drawings)">✕ Close</button>';
+    if (mode === 'view') {   // drawings stay visible, the mouse works normally
+      b.innerHTML = '<span class="msg">Drawings stay on screen</span><div class="grow"></div><button data-r="1" class="main" title="Draw again">✎ Draw</button><button data-v="1" title="Save a screenshot with the drawings">Save</button><button data-x="1" title="Remove all drawings">Clear</button>' + closeBtn;
+      b.querySelector('[data-r]').onclick = () => send({ type: 'resume' });
+      b.querySelector('[data-v]').onclick = () => send({ type: 'save' });
+      b.querySelector('[data-x]').onclick = () => send({ type: 'clear' });
+      b.querySelector('[data-k]').onclick = askClose;
+      return;
+    }
     b.innerHTML = TOOLS.map(([t, l]) => `<button data-t="${t}" class="${cfg.tool === t ? 'on' : ''}">${l}</button>`).join('') + '<div class="sep"></div>' +
       COLORS.map((c) => `<div class="sw ${cfg.color === c ? 'on' : ''}" data-c="${c}" style="background:${c}"></div>`).join('') + `<input type="color" value="${cfg.color}">` + '<div class="sep"></div>' +
       `<button data-s="1">${cfg.size <= 4 ? 'Thin' : cfg.size <= 8 ? 'Medium' : 'Thick'}</button><button data-f="1" class="${cfg.fade ? 'on' : ''}" title="Drawings fade out after 3 seconds">Fade</button>` +
-      '<button data-u="1" title="Undo (Ctrl+Z)">Undo</button><button data-x="1" title="Clear (C)">Clear</button><button data-q="1" title="Stop drawing (Esc)">Done</button>';
+      '<button data-u="1" title="Undo (Ctrl+Z)">Undo</button><button data-x="1" title="Clear (C)">Clear</button><button data-v="1" title="Save a screenshot with the drawings">Save</button><button data-q="1" class="main" title="Stop drawing and use the mouse again. The drawings stay on screen (Esc)">Done</button>' + closeBtn;
     b.querySelectorAll('[data-t]').forEach((e) => (e.onclick = () => send({ type: 'config', cfg: { tool: e.dataset.t } })));
     b.querySelectorAll('[data-c]').forEach((e) => (e.onclick = () => send({ type: 'config', cfg: { color: e.dataset.c } })));
     b.querySelector('input[type=color]').oninput = (e) => send({ type: 'config', cfg: { color: e.target.value } });
@@ -31,9 +52,16 @@
     b.querySelector('[data-f]').onclick = () => send({ type: 'config', cfg: { fade: !cfg.fade } });
     b.querySelector('[data-u]').onclick = () => send({ type: 'undo' });
     b.querySelector('[data-x]').onclick = () => send({ type: 'clear' });
-    b.querySelector('[data-q]').onclick = () => send({ type: 'close' });
+    b.querySelector('[data-q]').onclick = () => send({ type: 'done' });
+    b.querySelector('[data-v]').onclick = () => send({ type: 'save' });
+    b.querySelector('[data-k]').onclick = askClose;
   }
-  reelix.on('draw-config', (d) => { cfg = { ...cfg, ...d }; render(); });
+  function askClose() { if (count > 0) { asking = true; render(); } else send({ type: 'close' }); }
+  reelix.on('draw-config', (d) => {
+    cfg = { ...cfg, ...d }; if (d.mode) mode = d.mode; if (typeof d.count === 'number') count = d.count;
+    if (d.saved === false && d.then === 'close') { asking = true; }
+    render();
+  });
   render();
 </script>
 <script src="i18n.js"></script>

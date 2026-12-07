@@ -35,9 +35,21 @@ async function markersFor(file) {
 }
 
 // ======================= draw on screen while recording =======================
-let draw = null, drawBar = null;
+let draw = null, drawBar = null, drawMode = 'draw';
+// "Done" stops drawing but keeps the drawings on screen (mouse works normally again); only ✕ Close removes them.
+function setDrawMode(mode) {
+  drawMode = mode;
+  if (draw && !draw.isDestroyed()) {
+    draw.setIgnoreMouseEvents(mode === 'view');
+    draw.setFocusable(mode === 'draw');
+    if (mode === 'draw') draw.focus();
+    draw.webContents.send('draw-config', { ...S().draw, mode });
+  }
+  if (drawBar && !drawBar.isDestroyed()) drawBar.webContents.send('draw-config', { ...S().draw, mode });
+}
 function drawToggle() {
-  if (draw) { closeDraw(); return; }
+  if (draw) { setDrawMode(drawMode === 'draw' ? 'view' : 'draw'); return; }   // the hotkey switches between drawing and using the mouse
+  drawMode = 'draw';
   const d = ctx.displayFor();
   draw = new BrowserWindow({ ...d.bounds, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, resizable: false, hasShadow: false, show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false } });
@@ -46,16 +58,16 @@ function drawToggle() {
   draw.loadFile(R('draw.html'));
   draw.once('ready-to-show', () => { draw.show(); draw.focus(); draw.webContents.send('draw-config', S().draw); });
   draw.on('closed', () => { draw = null; if (drawBar && !drawBar.isDestroyed()) drawBar.close(); });
-  drawBar = new BrowserWindow({ width: 520, height: 58, x: d.workArea.x + Math.round(d.workArea.width / 2 - 260), y: d.workArea.y + d.workArea.height - 80,
+  drawBar = new BrowserWindow({ width: 860, height: 58, x: d.workArea.x + Math.round(d.workArea.width / 2 - 430), y: d.workArea.y + d.workArea.height - 80,
     frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, resizable: false, hasShadow: false, show: false, focusable: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
   drawBar.setAlwaysOnTop(true, 'screen-saver', 2);
   drawBar.setContentProtection(true);   // the toolbar never shows in recordings
   drawBar.loadFile(R('drawbar.html'));
-  drawBar.once('ready-to-show', () => { drawBar.showInactive(); drawBar.webContents.send('draw-config', S().draw); });
+  drawBar.once('ready-to-show', () => { drawBar.showInactive(); drawBar.webContents.send('draw-config', { ...S().draw, mode: drawMode }); });
   drawBar.on('closed', () => { drawBar = null; });
 }
-function closeDraw() { if (draw && !draw.isDestroyed()) draw.close(); draw = null; }
+function closeDraw() { if (draw && !draw.isDestroyed()) draw.close(); draw = null; drawMode = 'draw'; }
 
 // ======================= step-by-step guide =======================
 let guide = null;
@@ -378,9 +390,15 @@ function init(c) {
   ipcMain.handle('draw-toggle', () => { drawToggle(); return !!draw; });
   ipcMain.on('draw-cmd', (_e, cmd) => {
     if (cmd && cmd.type === 'close') return closeDraw();
+    if (cmd && cmd.type === 'done') return setDrawMode('view');
+    if (cmd && cmd.type === 'resume') return setDrawMode('draw');
+    if (cmd && cmd.type === 'save') {   // a screenshot of the screen with the drawings on it (the toolbar is never in it)
+      return ctx.doScreenshot().then((f) => { if (drawBar && !drawBar.isDestroyed()) drawBar.webContents.send('draw-config', { ...S().draw, mode: drawMode, saved: !!f, then: cmd.then || '' }); if (f && cmd.then === 'close') closeDraw(); }).catch(() => {});
+    }
+    if (cmd && cmd.type === 'count') { if (drawBar && !drawBar.isDestroyed()) drawBar.webContents.send('draw-config', { ...S().draw, mode: drawMode, count: cmd.n }); return; }
     if (cmd && cmd.type === 'config') { Object.assign(S().draw, cmd.cfg); ctx.saveSettings(); }
-    if (draw && !draw.isDestroyed()) draw.webContents.send('draw-config', { ...S().draw, cmd });
-    if (drawBar && !drawBar.isDestroyed() && cmd && cmd.type === 'config') drawBar.webContents.send('draw-config', S().draw);
+    if (draw && !draw.isDestroyed()) draw.webContents.send('draw-config', { ...S().draw, mode: drawMode, cmd });
+    if (drawBar && !drawBar.isDestroyed() && cmd && cmd.type === 'config') drawBar.webContents.send('draw-config', { ...S().draw, mode: drawMode });
   });
   ctx.app.on('before-quit', () => { if (guide) guide.unsub && guide.unsub(); if (rep) clearInterval(rep.t); });
 }

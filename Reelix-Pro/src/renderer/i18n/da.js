@@ -1188,5 +1188,18 @@
 "Tag {0} captures": "Tag {0} optagelser",
 "Last run {0}": "Sidst kørt {0}",
 "{0} moved to the Recycle Bin ({1} GB freed)": "{0} flyttet til papirkurven ({1} GB frigjort)",
-"Type a new tag or one you already use: {0}": "Skriv et nyt tag eller et du allerede bruger: {0}"
+"Type a new tag or one you already use: {0}": "Skriv et nyt tag eller et du allerede bruger: {0}",
+"Close and remove the drawings from the screen?": "Luk og fjern tegningerne fra skærmen?",
+"Save screenshot and close": "Gem skærmbillede og luk",
+"Close without saving": "Luk uden at gemme",
+"Close drawing (removes the drawings)": "Luk tegning (fjerner tegningerne)",
+"Drawings stay on screen": "Tegningerne bliver på skærmen",
+"✎ Draw": "✎ Tegn",
+"Draw again": "Tegn igen",
+"Save a screenshot with the drawings": "Gem et skærmbillede med tegningerne",
+"Remove all drawings": "Fjern alle tegninger",
+"Stop drawing and use the mouse again. The drawings stay on screen (Esc)": "Stop med at tegne og brug musen igen. Tegningerne bliver på skærmen (Esc)",
+"Close without saving?": "Luk uden at gemme?",
+"Your annotations on this screenshot will be lost. Choose “Save as new PNG” to keep them.": "Dine markeringer på dette skærmbillede går tabt. Vælg “Gem som ny PNG” for at beholde dem.",
+"Save": "Gem"
 });

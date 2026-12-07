@@ -1188,5 +1188,18 @@
 "Tag {0} captures": "{0} Aufnahmen taggen",
 "Last run {0}": "Zuletzt ausgeführt {0}",
 "{0} moved to the Recycle Bin ({1} GB freed)": "{0} in den Papierkorb verschoben ({1} GB frei)",
-"Type a new tag or one you already use: {0}": "Gib einen neuen Tag oder einen vorhandenen ein: {0}"
+"Type a new tag or one you already use: {0}": "Gib einen neuen Tag oder einen vorhandenen ein: {0}",
+"Close and remove the drawings from the screen?": "Schließen und die Zeichnungen vom Bildschirm entfernen?",
+"Save screenshot and close": "Screenshot speichern und schließen",
+"Close without saving": "Ohne Speichern schließen",
+"Close drawing (removes the drawings)": "Zeichnen schließen (entfernt die Zeichnungen)",
+"Drawings stay on screen": "Zeichnungen bleiben auf dem Bildschirm",
+"✎ Draw": "✎ Zeichnen",
+"Draw again": "Weiter zeichnen",
+"Save a screenshot with the drawings": "Screenshot mit den Zeichnungen speichern",
+"Remove all drawings": "Alle Zeichnungen entfernen",
+"Stop drawing and use the mouse again. The drawings stay on screen (Esc)": "Zeichnen beenden und die Maus wieder benutzen. Die Zeichnungen bleiben sichtbar (Esc)",
+"Close without saving?": "Ohne Speichern schließen?",
+"Your annotations on this screenshot will be lost. Choose “Save as new PNG” to keep them.": "Deine Anmerkungen auf diesem Screenshot gehen verloren. Wähle „Als neues PNG speichern“, um sie zu behalten.",
+"Save": "Speichern"
 });

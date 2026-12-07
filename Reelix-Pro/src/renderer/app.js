@@ -645,7 +645,13 @@ function ask({ title, text, input, ok, danger }) {
 // viewer
 function closeModals() { $$('.modal').forEach((m) => (m.hidden = true)); const v = $('#vMedia video'); if (v) v.pause(); }
 $$('[data-close]').forEach((b) => (b.onclick = closeModals));
-$$('.modal').forEach((m) => m.addEventListener('mousedown', (e) => { if (e.target === m && m.id !== 'askModal') closeModals(); }));
+$$('.modal').forEach((m) => m.addEventListener('mousedown', (e) => { if (e.target === m && m.id !== 'askModal') { if (m.id === 'editor') edClose(); else closeModals(); } }));
+// Annotate: closing never throws the drawing away without asking
+async function edClose() {
+  if (ED.ops.length && !(await ask({ title: 'Close without saving?', text: 'Your annotations on this screenshot will be lost. Choose “Save as new PNG” to keep them.', ok: 'Close without saving', danger: true }))) return;
+  ED.ops = []; closeModals();
+}
+$$('#editor [data-close]').forEach((b) => (b.onclick = edClose));
 function openViewer(f) {
   $('#viewer').hidden = false; $('#vTitle').textContent = f.name; $('#trimBox').hidden = true;
   const media = $('#vMedia'), previewable = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'].includes(f.ext);

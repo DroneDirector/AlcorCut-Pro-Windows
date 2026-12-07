@@ -3,6 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
 <style>
   html,body{margin:0;width:100%;height:100%;background:rgba(0,0,0,0.004);overflow:hidden;cursor:crosshair}
+  body.view{background:transparent;cursor:default}
   canvas{position:fixed;inset:0;width:100%;height:100%}
 </style></head>
 <body>
@@ -34,7 +35,9 @@
     }
     x.restore();
   }
+  let lastN = -1;
   function paint() {
+    if (shapes.length !== lastN) { lastN = shapes.length; reelix.drawCmd({ type: 'count', n: lastN }); }
     x.clearRect(0, 0, c.width, c.height);
     if (cfg.fade) for (let i = shapes.length - 1; i >= 0; i--) if (shapes[i].done && performance.now() - shapes[i].done > 3000) shapes.splice(i, 1);
     shapes.forEach(stroke); if (cur) stroke(cur);
@@ -45,13 +48,14 @@
   c.onpointermove = (e) => { if (!cur) return; if (cur.tool === 'pen' || cur.tool === 'marker') cur.pts.push({ x: e.clientX, y: e.clientY }); else cur.pts[1] = { x: e.clientX, y: e.clientY }; paint(); };
   c.onpointerup = () => { if (!cur) return; if (cur.pts.length > 1 || cur.tool === 'pen') { cur.done = performance.now(); shapes.push(cur); } cur = null; paint(); };
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') reelix.drawCmd({ type: 'close' });
+    if (e.key === 'Escape') reelix.drawCmd({ type: 'done' });
     else if ((e.ctrlKey && e.key.toLowerCase() === 'z') || e.key === 'Backspace') { shapes.pop(); paint(); }
     else if (e.key.toLowerCase() === 'c') { shapes.length = 0; paint(); }
     else { const t = { p: 'pen', m: 'marker', a: 'arrow', r: 'rect', e: 'ellipse' }[e.key.toLowerCase()]; if (t) reelix.drawCmd({ type: 'config', cfg: { tool: t } }); }
   });
   reelix.on('draw-config', (d) => {
     cfg = { ...cfg, ...d };
+    if (d.mode) document.body.classList.toggle('view', d.mode === 'view');
     const cmd = d.cmd || {};
     if (cmd.type === 'undo') shapes.pop();
     if (cmd.type === 'clear') shapes.length = 0;
