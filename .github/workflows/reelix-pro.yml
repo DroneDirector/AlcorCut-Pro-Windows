@@ -46,6 +46,15 @@ jobs:
           curl -fsSL -o src/win/presentmon.exe https://github.com/GameTechDev/PresentMon/releases/download/v2.6.0/PresentMon-2.6.0-x64.exe
           curl -fsSL -o src/licenses/PresentMon-LICENSE.txt https://raw.githubusercontent.com/GameTechDev/PresentMon/v2.6.0/LICENSE.txt
           ls -la src/win/presentmon.exe
+      - name: Build the offline translator library (Transformers.js 4.3.2, Apache 2.0)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/tfb" && cd "$RUNNER_TEMP/tfb"
+          npm init -y > /dev/null
+          npm i --ignore-scripts --no-audit --no-fund @huggingface/transformers@4.3.2 esbuild@0.28.2
+          echo "export { pipeline, env } from '@huggingface/transformers';" > entry.mjs
+          npx esbuild entry.mjs --bundle --format=esm --platform=browser --minify --log-level=error --outfile="$GITHUB_WORKSPACE/Reelix-Pro/src/renderer/vendor/tf/transformers.bundle.mjs"
+          ls -la "$GITHUB_WORKSPACE/Reelix-Pro/src/renderer/vendor/tf/transformers.bundle.mjs"
       - name: Check that every installation key ever issued is still valid
         working-directory: Reelix-Pro
         run: node scripts/check-keys.js

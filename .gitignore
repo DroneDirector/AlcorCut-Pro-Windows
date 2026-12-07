@@ -8,3 +8,4 @@ native-build/
 
 !Reelix-Pro/build/
 Reelix-Pro/src/win/presentmon.exe
+Reelix-Pro/src/renderer/vendor/tf/transformers.bundle.mjs
