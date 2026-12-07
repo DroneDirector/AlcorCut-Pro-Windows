@@ -635,7 +635,7 @@ $$('.modal').forEach((m) => m.addEventListener('mousedown', (e) => { if (e.targe
 function openViewer(f) {
   $('#viewer').hidden = false; $('#vTitle').textContent = f.name; $('#trimBox').hidden = true;
   const media = $('#vMedia'), previewable = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'].includes(f.ext);
-  media.innerHTML = f.type === 'video' ? `<video src="${fileUrl(f.file)}" controls autoplay></video>` : `<img src="${fileUrl(previewable ? f.file : f.thumb || f.file)}" decoding="sync" title="Click to view at 100% (actual pixels)">`;
+  media.innerHTML = f.type === 'video' ? `<video src="${fileUrl(f.file)}"${f.thumb ? ` poster="${fileUrl(f.thumb)}"` : ''} preload="auto" controls autoplay></video>` : `<img src="${fileUrl(previewable ? f.file : f.thumb || f.file)}" decoding="sync" title="Click to view at 100% (actual pixels)">`;
   media.classList.remove('actual');
   if (f.type === 'image') {
     const img = $('img', media);

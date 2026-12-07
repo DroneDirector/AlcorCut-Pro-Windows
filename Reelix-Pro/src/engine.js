@@ -705,8 +705,8 @@ async function listWebcams() {
 }
 
 async function thumbnail(file, outPng) {
-  // sharp gallery tiles: up to 1280 px wide, high-quality scaling, lossless PNG
-  const r = await run(['-hide_banner', '-loglevel', 'error', '-y', '-ss', '0.5', '-i', file, '-frames:v', '1', '-vf', "scale='min(1280,iw)':-2:flags=lanczos", '-compression_level', '3', outPng]);
+  // video previews at the video's full resolution, lossless PNG
+  const r = await run(['-hide_banner', '-loglevel', 'error', '-y', '-ss', '0.5', '-i', file, '-frames:v', '1', '-vf', "scale=iw:ih:flags=lanczos:in_color_matrix=auto:out_color_matrix=bt709,format=rgb24", '-compression_level', '3', outPng]);
   return r.code === 0 ? outPng : null;
 }
 /** Full-resolution PNG copy of an image Chromium can't show itself (TIFF, JPEG 2000, ...), for the viewer. */
