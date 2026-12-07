@@ -40,6 +40,12 @@ jobs:
           cache-dependency-path: Reelix-Pro/package-lock.json
       - name: Install
         run: npm ci
+      - name: Add PresentMon (game frame rate, MIT licence)
+        shell: bash
+        run: |
+          curl -fsSL -o src/win/presentmon.exe https://github.com/GameTechDev/PresentMon/releases/download/v2.6.0/PresentMon-2.6.0-x64.exe
+          curl -fsSL -o src/licenses/PresentMon-LICENSE.txt https://raw.githubusercontent.com/GameTechDev/PresentMon/v2.6.0/LICENSE.txt
+          ls -la src/win/presentmon.exe
       - name: Check that every installation key ever issued is still valid
         working-directory: Reelix-Pro
         run: node scripts/check-keys.js

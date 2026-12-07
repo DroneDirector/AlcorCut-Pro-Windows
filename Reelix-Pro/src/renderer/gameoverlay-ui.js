@@ -19,7 +19,7 @@
 
   // ---------- tiles: one per area, each opens its own panel ----------
   const TILES = [
-    { id: 'perf', name: 'Performance', status: (s) => (s.perf.enabled ? ['ON', 'on'] : ['OFF', '']), value: (s) => `CPU ${pct(s.sys.cpu)} · GPU ${pct(s.sys.gpu)} · RAM ${pct(s.sys.ram)}`,
+    { id: 'perf', name: 'Performance', status: (s) => (s.perf.enabled ? ['ON', 'on'] : ['OFF', '']), value: (s) => (s.game && s.game.fps != null ? `${s.game.fps} FPS · ` : '') + `CPU ${pct(s.sys.cpu)} · GPU ${pct(s.sys.gpu)}`,
       go: (s) => [s.perf.enabled ? 'Hide stats overlay' : 'Show stats overlay', s.perf.enabled ? 'on' : '', () => act('perf')] },
     { id: 'boost', name: 'Game Booster', status: (s) => (s.booster.on ? ['ON', 'on'] : ['OFF', '']), value: (s) => (s.booster.on ? `Boosted ${dur(Date.now() - s.booster.since)}` : 'Ready'),
       go: (s) => [s.booster.on ? 'Stop boosting' : 'Boost now', s.booster.on ? 'on' : '', () => act('boost')] },
@@ -57,8 +57,12 @@
       case 'perf': {
         const bar = (k, v) => `<div class="m"><span>${T(k)}</span><b>${pct(v)}</b><i><em style="width:${v || 0}%"></em></i></div>`;
         const places = [['tl', 'Top left'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['br', 'Bottom right']];
-        const items = [['fps', 'Frame rate'], ['cpu', 'Processor'], ['gpu', 'Graphics card'], ['ram', 'Memory'], ['dropped', 'Dropped frames'], ['bitrate', 'Bitrate'], ['time', 'Clock']];
-        return `<h3>${T('Performance')}</h3><div class="meters">${bar('Processor', s.sys.cpu)}${bar('Graphics card', s.sys.gpu)}${bar('Memory', s.sys.ram)}</div>
+        const items = [['gamefps', 'Game FPS'], ['fps', 'Recording frame rate'], ['cpu', 'Processor'], ['gpu', 'Graphics card'], ['ram', 'Memory'], ['dropped', 'Dropped frames'], ['bitrate', 'Bitrate'], ['time', 'Clock']];
+        const g = s.game || {};
+        const fpsBox = g.fps != null ? `<div class="meters"><div class="m"><span>${T('Game FPS')} · ${esc(g.app)}</span><b>${g.fps}</b></div><div class="m"><span>${T('1% low')}</span><b>${g.low}</b></div><div class="m"><span>${T('Frame time')}</span><b>${g.ms} ms</b></div></div>`
+          : g.status === 'permission' ? `<div class="row"><span class="s">${T('Windows needs to allow Reelix to measure game frame rates (once).')}</span>${B('Allow game FPS', 'fpsAllow', null, 'on')}</div><p class="s">${T('Windows asks for admin rights once. Sign out of Windows and in again afterwards.')}</p>`
+          : `<p class="s">${g.status === 'missing' ? T('Game FPS is not available on this PC.') : T('Measuring the game frame rate… switch to your game for a moment.')}</p>`;
+        return `<h3>${T('Performance')}</h3>${fpsBox}<div class="meters">${bar('Processor', s.sys.cpu)}${bar('Graphics card', s.sys.gpu)}${bar('Memory', s.sys.ram)}</div>
           <div class="row">${B(s.perf.enabled ? 'Hide stats overlay' : 'Show stats overlay', 'perf', null, s.perf.enabled ? 'on' : '')}<span class="s">${T('Place')}:</span>${places.map(([v, l]) => B(l, 'perfPlace', v, s.perf.place === v ? 'on' : '')).join('')}</div>
           <div class="row">${items.map(([k, l]) => `<label class="chip"><input type="checkbox" data-show="${k}" ${s.perf.show[k] ? 'checked' : ''}>${T(l)}</label>`).join('')}</div>
           <p class="s">${T('The stats overlay stays on screen after you close this overlay. Frame rate and bitrate show while recording or streaming.')}</p>`;
@@ -100,7 +104,7 @@
     if (!force && document.activeElement && document.activeElement.id === 'opac') return;
     const h = panelHtml(S); if (!force && h === lastHtml) return; lastHtml = h;
     p.innerHTML = h; p.hidden = false;
-    p.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => act(b.dataset.a, b.dataset.v)));
+    p.querySelectorAll('[data-a]').forEach((b) => (b.onclick = async () => { const r = await act(b.dataset.a, b.dataset.v); if (b.dataset.a === 'fpsAllow') { const m = document.createElement('p'); m.className = 's'; m.textContent = r && r.ok ? T('Done. Sign out of Windows and in again, then game FPS works.') : (r && r.error) || ''; b.after(m); } }));
     p.querySelectorAll('[data-show]').forEach((c) => (c.onchange = () => act('perfShow', { k: c.dataset.show, on: c.checked })));
     p.querySelectorAll('.shot').forEach((el) => { el.onclick = () => act('open', el.dataset.file); el.oncontextmenu = (e) => { e.preventDefault(); act('showFile', el.dataset.file); }; });
     const o = $('#opac'); if (o) { o.oninput = () => { $('#opacV').textContent = o.value + '%'; setOpacity(100 - o.value); }; o.onchange = () => act('opacity', 100 - o.value); }

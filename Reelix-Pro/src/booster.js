@@ -64,7 +64,13 @@ async function doBoost(opts) {
   ctx.send('booster', { state: 'boosting' });
   try {
     const r = await ps('boost', req);
-    boosted = { before: r.before, game: req.game, since: Date.now(), auto: !!opts.auto, result: r, seen: !!opts.auto };
+    const fpsBefore = ctx.fps ? ctx.fps.average(null, 30) : null;
+    boosted = { before: r.before, game: req.game, since: Date.now(), auto: !!opts.auto, result: r, seen: !!opts.auto, fpsBefore };
+    if (ctx.fps) {
+      ctx.fps.need('boosted', true);   // measure the game while boosted, to show the difference
+      const since = boosted.since;
+      setTimeout(() => { if (!boosted || boosted.since !== since) return; boosted.fpsAfter = ctx.fps.average(null, 20); saveState(); ctx.send('booster-fps', { before: boosted.fpsBefore, after: boosted.fpsAfter }); }, 35000);
+    }
     saveState();
     ctx.log(`booster: on (${(r.steps || []).join(', ')}; closed ${(r.closed || []).join(', ') || 'none'}; freed ${r.freedMB} MB)`);
     ctx.send('booster', { state: 'on', result: r, since: boosted.since, auto: boosted.auto, game: req.game });
@@ -93,7 +99,7 @@ async function doRestore() {
   const saved = boosted || (() => { try { return JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch (_) { return null; } })();
   if (!saved) { ctx.send('booster', { state: 'off' }); return { ok: true }; }
   try { await ps('restore', { before: saved.before, game: saved.game }); } catch (e) { ctx.log('booster restore failed: ' + e.message); }
-  boosted = null; saveState(); gameGoneAt = 0;
+  boosted = null; saveState(); gameGoneAt = 0; if (ctx.fps) ctx.fps.need('boosted', false);
   ctx.log('booster: off');
   ctx.send('booster', { state: 'off' });
   return { ok: true };
@@ -124,7 +130,7 @@ function init(c) {
   if (fs.existsSync(stateFile)) setTimeout(() => restore(), 4000);
   let ticking = false;
   watchTimer = setInterval(() => { if (ticking || lock) return; ticking = true; tick().catch(() => {}).finally(() => { ticking = false; }); }, 5000);
-  ipcMain.handle('booster-state', async () => { try { const st = await ps('state', {}, 30000); return { ...st, boosted: !!boosted, since: boosted && boosted.since, result: boosted && boosted.result, auto: boosted && boosted.auto, game: boosted && boosted.game }; } catch (e) { return { error: e.message, boosted: !!boosted }; } });
+  ipcMain.handle('booster-state', async () => { try { const st = await ps('state', {}, 30000); return { ...st, boosted: !!boosted, fpsBefore: boosted && boosted.fpsBefore, fpsAfter: boosted && boosted.fpsAfter, since: boosted && boosted.since, result: boosted && boosted.result, auto: boosted && boosted.auto, game: boosted && boosted.game }; } catch (e) { return { error: e.message, boosted: !!boosted }; } });
   ipcMain.handle('booster-boost', (_e, o) => boost(o || {}));
   ipcMain.handle('booster-restore', () => restore());
   // only picks the file; the page adds it to the list and saves the settings
@@ -137,5 +143,5 @@ function init(c) {
   ipcMain.handle('booster-game-start', (_e, g) => startGame(g && { name: String(g.name || ''), path: String(g.path || '') }));
 }
 function active() { return !!boosted; }
-function state() { return { on: !!boosted, since: boosted ? boosted.since : 0, result: boosted ? boosted.result : null }; }
+function state() { return { on: !!boosted, since: boosted ? boosted.since : 0, result: boosted ? boosted.result : null, fpsBefore: boosted ? boosted.fpsBefore : null, fpsAfter: boosted ? boosted.fpsAfter : null }; }
 module.exports = { init, boost, restore, active, state };

@@ -1565,3 +1565,27 @@ async function markHotkeys() {
 window.__reelixMarkHotkeys = markHotkeys;
 api.on('hotkey-conflicts', (c) => hotkeyConflicts(c));
 setTimeout(markHotkeys, 5000);
+
+// ---------- interrupted recordings: offered once after start ----------
+(function () {
+  let items = [];
+  const fmt = (b) => (b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1048576)) + ' MB');
+  function show(list) {
+    items = list || []; if (!items.length) return;
+    $('#rcvList').innerHTML = items.map((r) => `<div class="rcv-item"><b>${new Date(r.when).toLocaleString()}</b><span class="s">${fmt(r.size)}</span></div>`).join('');
+    $('#rcvSave').textContent = items.length > 1 ? `Save all ${items.length}` : 'Save the recording';
+    $('#recoverModal').hidden = false;
+  }
+  const hide = () => { $('#recoverModal').hidden = true; };
+  $('#rcvLater').onclick = hide; $('#rcvLater2').onclick = hide;
+  $('#rcvDel').onclick = async () => {
+    if (!(await ask({ title: 'Delete the interrupted recording?', text: 'It cannot be brought back afterwards.', ok: 'Delete', danger: true }))) return show(items);
+    for (const r of items) await api.recoveryDiscard(r.id); hide(); toast('Deleted', 'ok');
+  };
+  $('#rcvSave').onclick = async () => {
+    hide(); let n = 0;
+    for (const r of items) { const res = await api.recoverySave(r.id); if (res && res.error) toast(res.error, 'error', 9000); else { n++; if (res.soundLost) toast('The video was saved, but its sound could not be recovered.', 'error', 9000); } }
+    if (n) { toast(n > 1 ? `${n} recordings saved to your videos` : 'The recording was saved to your videos', 'ok'); loadRecent(); }
+  };
+  api.on('recovery-found', show);
+})();

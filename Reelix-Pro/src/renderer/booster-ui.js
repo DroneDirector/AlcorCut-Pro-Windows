@@ -120,10 +120,24 @@
     if (l) { $('#bCpu').textContent = l.cpu + '%'; setBar('#bCpuBar', l.cpu); $('#bRam').textContent = l.ram + '%'; setBar('#bRamBar', l.ram);
       if (l.gpu != null) { $('#bGpu').textContent = l.gpu + '%'; setBar('#bGpuBar', l.gpu); } }
   }
+  // ---------- game frame rate (measured while this page is open, while boosted and in the in-game overlay) ----------
+  let fpsCmp = null;
+  async function loadFps() {
+    if (!page().classList.contains('active')) return;
+    const g = await api.fpsNeed('booster', true).catch(() => null); if (!g) return;
+    const sub = $('#bFpsSub');
+    if (g.fps != null) { $('#bFps').textContent = g.fps; $('#bFpsLbl').textContent = `Game FPS · ${g.app}`; sub.textContent = `1% low ${g.low} · ${g.ms} ms`; }
+    else if (g.status === 'permission') { $('#bFps').textContent = '–'; sub.innerHTML = '<button class="link" id="bFpsAllow">Allow game FPS (once)</button>';
+      $('#bFpsAllow').onclick = async () => { const r = await api.fpsAllow(); toast(r && r.ok ? 'Done. Sign out of Windows and in again, then game FPS works.' : (r && r.error) || 'Could not change the Windows setting.', r && r.ok ? 'ok' : 'error', 9000); }; }
+    else { $('#bFps').textContent = '–'; sub.textContent = g.status === 'missing' ? 'Not available on this PC' : 'Play a game for a moment'; }
+    if (fpsCmp && fpsCmp.before && fpsCmp.after) sub.textContent += ` · before boost ${fpsCmp.before}, boosted ${fpsCmp.after}`;
+  }
+  api.on('booster-fps', (d) => { fpsCmp = d; if (d && d.before && d.after) toast(`Game FPS before boosting: ${d.before}, boosted: ${d.after}`, 'ok', 9000); });
   async function loadInfo() {
     info = await api.boosterState().catch(() => null); if (!info) return;
     if (info.error && !info.apps) { $('#bstApps').innerHTML = `<div class="s">${esc(info.error)}</div>`; return; }
     on = !!info.boosted; if (on) since = info.since || since;
+    if (info.fpsBefore || info.fpsAfter) fpsCmp = { before: info.fpsBefore, after: info.fpsAfter };
     $('#bFree').textContent = fmtMB(info.freeMB); setBar('#bFreeBar', (info.freeMB / Math.max(1, info.totalMB)) * 100);
     const sch = (info.schemes || []).find((x) => x.guid === info.scheme);
     $('#bstPlanNow').textContent = sch ? `Power plan right now: ${sch.name}.` : '';
@@ -206,6 +220,8 @@
   new MutationObserver(() => { if (page().classList.contains('active')) { loadT = Date.now(); loadInfo(); loadLive(); paintState(); } }).observe(page(), { attributes: true, attributeFilter: ['class'] });
   setInterval(() => { if (on) paintState(); }, 1000);
   setInterval(loadLive, 2000);
+  setInterval(loadFps, 2000);
+  new MutationObserver(() => { if (!page().classList.contains('active')) api.fpsNeed('booster', false).catch(() => {}); }).observe(page(), { attributes: true, attributeFilter: ['class'] });
   setInterval(() => { if (page().classList.contains('active') && Date.now() - loadT > 15000) { loadT = Date.now(); loadInfo(); } }, 5000);
   void tickT;
 })();

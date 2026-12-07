@@ -246,6 +246,7 @@
         <label class="tg"><input type="checkbox" data-bind="perf.show.gpu"><i></i>GPU usage</label>
         <label class="tg"><input type="checkbox" data-bind="perf.show.encoder"><i></i>GPU encoder load</label>
         <label class="tg"><input type="checkbox" data-bind="perf.show.ram"><i></i>Memory (RAM)</label>
+        <label class="tg"><input type="checkbox" data-bind="perf.show.gamefps"><i></i>Game frame rate (FPS and 1% low)</label>
         <label class="tg"><input type="checkbox" data-bind="perf.show.disk"><i></i>Free disk space</label>
         <label class="tg"><input type="checkbox" data-bind="perf.show.speed"><i></i>Encoding speed</label>
       </div>
@@ -506,6 +507,7 @@
           <div class="bst-st"><span>Memory in use</span><b id="bRam">–</b><i><em id="bRamBar"></em></i></div>
           <div class="bst-st"><span>Graphics card</span><b id="bGpu">–</b><i><em id="bGpuBar"></em></i></div>
           <div class="bst-st"><span>Free memory</span><b id="bFree">–</b><i><em id="bFreeBar"></em></i></div>
+          <div class="bst-st bst-fps"><span id="bFpsLbl">Game FPS</span><b id="bFps">–</b><small id="bFpsSub" class="s"></small></div>
         </div>
       </div>
       <div class="rec-wrap bst-wrap">
@@ -637,6 +639,14 @@
       <label class="field wide">Name template<input data-bind="storage.nameTemplate"></label>
       <p class="hint">Tokens: <code>{date}</code> <code>{time}</code> <code>{type}</code> <code>{res}</code> — preview: <b id="namePrev"></b></p>
       <div class="toggles"><label class="tg"><input type="checkbox" data-bind="storage.sortByDate"><i></i>Sort into monthly sub-folders</label></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Protect recordings when the drive gets full</h3><label class="tg"><input type="checkbox" data-bind="storage.guard.enabled"><i></i>On</label></div>
+      <div class="row gap">
+        <label class="field">Warn me at<select data-bind="storage.guard.warnGB" data-num><option value="2">2 GB left</option><option value="5">5 GB left</option><option value="10">10 GB left</option><option value="20">20 GB left</option></select></label>
+        <label class="field">Stop and save at<select data-bind="storage.guard.stopGB" data-num><option value="0.5">0.5 GB left</option><option value="1">1 GB left</option><option value="2">2 GB left</option><option value="5">5 GB left</option></select></label>
+      </div>
+      <p class="hint">While you record, Reelix watches the free space, including the room needed to save the video. It warns you first, then stops and saves the recording before the drive is full, so nothing is lost.</p>
     </div>
     <div class="card">
       <div class="card-h"><h3>Automatic cleanup</h3><label class="tg"><input type="checkbox" data-bind="storage.cleanup.enabled"><i></i>On</label></div>
@@ -1122,6 +1132,12 @@
   <div class="modal-box"><div class="modal-h"><b>Add to album</b><button class="icon-x" data-close>✕</button></div>
     <div id="albumPick" class="album-pick"></div>
     <div class="row gap modal-actions"><button class="btn ghost" id="albumPickNew">+ New album</button><button class="btn" data-close>Done</button></div></div>
+</div>
+<div class="modal" id="recoverModal" hidden>
+  <div class="modal-box narrow"><div class="modal-h"><b>A recording was interrupted</b><button class="icon-x" id="rcvLater2">✕</button></div>
+    <p class="s">Reelix or Windows closed while you were recording, so the video was never finished. It can be saved now.</p>
+    <div id="rcvList"></div>
+    <div class="row gap modal-actions"><button class="btn ghost" id="rcvLater">Not now</button><button class="btn ghost danger" id="rcvDel">Delete</button><button class="btn" id="rcvSave">Save the recording</button></div></div>
 </div>
 <div class="modal" id="askModal" hidden>
   <div class="modal-box narrow"><div class="modal-h"><b id="askTitle"></b><button class="icon-x" data-close>✕</button></div>

@@ -7,3 +7,4 @@ out/
 native-build/
 
 !Reelix-Pro/build/
+Reelix-Pro/src/win/presentmon.exe

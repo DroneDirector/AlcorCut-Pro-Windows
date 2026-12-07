@@ -45,7 +45,7 @@ async function state(full) {
   const r = ctx.recState(), b = ctx.boosterState(), live = ctx.liveState();
   const st = {
     sys: { cpu: cpu(), ram: Math.round(100 * (1 - os.freemem() / os.totalmem())), gpu: gpuVal },
-    rec: r, replay: !!(S.replay && S.replay.enabled),
+    game: ctx.fps.get(), rec: r, replay: !!(S.replay && S.replay.enabled),
     perf: { enabled: !!S.perf.enabled, place: S.perf.place || 'bar', show: S.perf.show || {} },
     booster: { ...b, auto: !!(S.booster && S.booster.auto) }, live,
     sound: { capture: S.general.captureSound, record: S.general.recordSound },
@@ -70,7 +70,8 @@ function open() {
   ctx.protect(ov);                          // never visible in recordings, screenshots or the stream
   ov.loadFile(path.join(__dirname, 'renderer', 'gameoverlay.html'), { query: { accent: ctx.settings().general.accent || '', opacity: String(ctx.settings().general.overlayOpacity ?? 30) } });
   ov.once('ready-to-show', () => { if (ov && !ov.isDestroyed()) { ov.show(); ov.focus(); } });
-  ov.on('closed', () => { ov = null; clearInterval(timer); timer = null; sysPrev = null; recentCache = null; ctx.hotkeys(); });   // shortcuts back to normal
+  ctx.fps.need('overlay', true);
+  ov.on('closed', () => { ctx.fps.need('overlay', false); ov = null; clearInterval(timer); timer = null; sysPrev = null; recentCache = null; ctx.hotkeys(); });   // shortcuts back to normal
   clearInterval(timer); timer = setInterval(push, 1500);
   ctx.hotkeys();   // only the overlay key stays active while open
 }
@@ -100,6 +101,7 @@ function init(c) {
       case 'opacity': ctx.patch('general.overlayOpacity', Math.max(10, Math.min(90, Number(v) || 30))); break;
       case 'open': if (v && typeof v === 'string' && recentCache && recentCache.some((f) => f.file === v)) shell.openPath(v); break;
       case 'showFile': if (v && recentCache && recentCache.some((f) => f.file === v)) shell.showItemInFolder(v); break;
+      case 'fpsAllow': { const r = await ctx.fps.allow(); setTimeout(push, 250); return r; }
       case 'openApp': close(); ctx.showApp(String(v || '')); break;
     }
     setTimeout(push, 250);

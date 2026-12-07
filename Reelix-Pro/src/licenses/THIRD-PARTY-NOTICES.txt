@@ -36,3 +36,6 @@ Used to show the phone remote link as a QR code.
 
 jsQR 1.4.0 - Copyright 2018 Cosmo Wolfe. Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
 Used to read QR codes from the screen.
+
+PresentMon 2.6.0 - Copyright (C) 2017-2024 Intel Corporation. MIT License (full text in PresentMon-LICENSE.txt).
+Used to measure the frame rate of games (Game FPS in the Booster, the stats overlay and the in-game overlay).

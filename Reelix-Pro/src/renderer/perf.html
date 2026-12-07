@@ -25,7 +25,8 @@
   const pct = (v) => v != null ? v + '%' : '–', lvl = (v, w, d) => v == null ? '' : v >= d ? 'bad' : v >= w ? 'warn' : '';
   reelix.on('rec-tick', (s) => {
     const p = s.perf || {}, sh = s.perfShow || {};
-    const items = [['time', 'REC', f(s.elapsed || 0), ''], ['fps', 'FPS', p.fps != null ? Math.round(p.fps) : '–', ''], ['dropped', 'Dropped', p.dropped ?? 0, p.dropped > 0 ? 'warn' : ''],
+    const g = p.game, gl = (v) => v == null ? '' : v < 30 ? 'bad' : v < 50 ? 'warn' : '';
+    const items = [['gamefps', 'Game FPS', g ? `${g.fps} <small>(1% ${g.low})</small>` : '–', g ? gl(g.low) : ''], ['time', 'REC', f(s.elapsed || 0), ''], ['fps', 'FPS', p.fps != null ? Math.round(p.fps) : '–', ''], ['dropped', 'Dropped', p.dropped ?? 0, p.dropped > 0 ? 'warn' : ''],
       ['bitrate', 'Bitrate', p.bitrate || '–', ''], ['size', 'Size', p.size || '–', ''], ['cpu', 'CPU', pct(p.cpu), lvl(p.cpu, 75, 92)], ['gpu', 'GPU', pct(p.gpu), lvl(p.gpu, 80, 95)],
       ['encoder', 'Encoder', pct(p.enc), lvl(p.enc, 80, 95)], ['ram', 'RAM', pct(p.ram), lvl(p.ram, 85, 95)], ['disk', 'Free', p.disk || '–', ''], ['speed', 'Speed', p.speed || '–', '']];
     box.innerHTML = items.filter(([k]) => sh[k]).map(([, l, v, c]) => `<div class="r ${c}"><span>${l}</span><b>${v}</b></div>`).join('');
