@@ -118,5 +118,16 @@ switch ($Action) {
     $out = @{ restored = $true; scheme = (Active-Scheme) }
   }
   'priority' { $out = @{ n = (Set-Priority $req.name $req.level) } }
+  'top' {
+    # the app using the most processor time over one second (for the "what's slowing my recording" helper)
+    $a = @{}; foreach ($p in Get-Process) { try { $a[$p.Id] = $p.TotalProcessorTime.TotalMilliseconds } catch {} }
+    Start-Sleep -Milliseconds 1000
+    $best = $null; $bestD = 0
+    foreach ($p in Get-Process) {
+      if ($p.Id -eq $PID -or $p.Id -eq 0 -or ($PROTECTED -contains $p.ProcessName.ToLower()) -or $p.ProcessName -match '^(ffmpeg|Reelix Pro)$') { continue }
+      try { $d = $p.TotalProcessorTime.TotalMilliseconds - $a[$p.Id]; if ($d -gt $bestD) { $bestD = $d; $best = $p.ProcessName } } catch {}
+    }
+    $out = @{ name = $best; ms = [math]::Round($bestD) }
+  }
 }
 [Console]::Out.WriteLine(($out | ConvertTo-Json -Compress -Depth 6))

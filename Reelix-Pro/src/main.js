@@ -41,10 +41,15 @@ const recovery = require('./recovery');
 const fps = require('./fps');
 const profiles = require('./profiles');
 const discord = require('./discord');
+const sensors = require('./sensors');
+const crosshair = require('./crosshair');
+const sessions = require('./sessions');
 const activeTmp2 = () => [recorder && recorder.tmpDir, replay && replay.tmpDir];
 fps.init({ foreground: () => winHelper.foreground(), log: (l) => crash.log(l) });
 discord.init({ ipcMain, settings: () => settings, log: (l) => crash.log(l), toast: (kind, text) => send('toast', { kind, text }),
   progress: (id, label, p, done) => send('task-progress', { id, label, p, done: !!done }) });
+crosshair.init({ settings: () => settings, patch: (p, v) => send('settings-patch', { path: p, value: v }), protect: (w, hide) => protect.apply(w, hide) });
+sessions.init({ settings: () => settings, foreground: () => winHelper.foreground(), apps: () => winHelper.apps(), fps, send: (ch, d) => send(ch, d), log: (l) => crash.log(l) });
 profiles.init({ settings: () => settings, apps: () => winHelper.apps(), foreground: () => winHelper.foreground(), recording: () => !!recorder,
   apply: (d) => send('settings-apply', d), toast: (kind, text) => send('toast', { kind, text }) });
 gameOverlay.init({
@@ -53,7 +58,7 @@ gameOverlay.init({
   boosterState: () => booster.state(),
   liveState: () => (onAirState ? { on: true, platforms: onAirState.platforms, started: onAirState.started } : { on: false }),
   patch: (p, v) => send('settings-patch', { path: p, value: v }),   // the main window saves it, so everything reacts as if changed there
-  fps, protect: (w) => protect.apply(w, () => true), studio: (a) => send('studio-action', a),
+  fps, sensors, protect: (w) => protect.apply(w, () => true), studio: (a) => send('studio-action', a),
   showApp: (page) => { if (win && !win.isDestroyed()) { win.show(); win.focus(); if (page) send('go-page', page); } },
 });
 // the log file keeps what happened (errors, recordings, streams, updates) so it can be sent to support
@@ -86,7 +91,7 @@ function defaults() {
     draw: { color: '#3d8bff', size: 6, fade: false },
     guide: { delay: 250 },
     subtitles: { model: 'base', lang: 'auto', burn: false },
-    youtube: { clientId: '', clientSecret: '', token: '', channel: '', privacy: 'unlisted', endLive: true },
+    youtube: { chapters: true, clientId: '', clientSecret: '', token: '', channel: '', privacy: 'unlisted', endLive: true },
     redact: { auto: false, emails: true, phones: true, cards: true, ibans: true, ips: true, urls: false, style: 'blur' },
     beautify: { bg: 'ocean', padding: 64, radius: 18, shadow: true },
     scroll: { clicks: 5, delay: 450, maxSteps: 40 },
@@ -95,9 +100,11 @@ function defaults() {
     history: { ocr: true },
     facebook: { appId: '', token: '', userName: '', pages: [], groups: [] },
     webcam: { enabled: false, device: '', size: 22, position: 'bl', shape: 'rounded', mirror: true, extra: [] },
-    replay: { enabled: false, seconds: 60 },
+    replay: { enabled: false, seconds: 60, auto: { enabled: false, sensitivity: 'normal', cooldown: 30 } },
     privacy: { stats: false },
     profiles: { enabled: true, list: [], active: null },
+    crosshair: { enabled: false, style: 'cross', color: '#00ff66', size: 10, thickness: 2, gap: 4, outline: true, opacity: 100, inRecording: false, display: 'primary', offsetX: 0, offsetY: 0 },
+    battery: { enabled: true, fps: 30, background: false },
     share: { discord: { enabled: false, url: '', images: true, videos: true, shrink: true, limitMB: 10, message: '' } },
     booster: { plan: 'high', closeApps: [], force: false, memory: true, gameMode: true, quiet: true, dns: false, temp: false, priority: true, auto: false, games: [], sound: true, launch: { enabled: false, active: '', games: [] } },
     live: {
@@ -125,7 +132,7 @@ function defaults() {
     brand: { name: '', primary: '#1f5fd6', secondary: '#0b1a3a', text: '#ffffff', logo: '', font: 'Segoe UI' },
     game: { enabled: false, list: [], replay: true, preset: '' },
     audio: { format: 'mp3', system: false, mic: true, micDevice: '', noise: true, level: true, music: '', musicVolume: 0.25 },
-    perf: { enabled: false, place: 'bar', capture: false, size: 'normal', layout: 'column', bg: 72, show: { gamefps: true, time: false, fps: true, dropped: true, bitrate: true, size: true, cpu: true, gpu: true, encoder: false, ram: true, disk: false, speed: false } },
+    perf: { enabled: false, place: 'bar', capture: false, size: 'normal', layout: 'column', bg: 72, show: { gamefps: true, ping: false, gputemp: false, time: false, fps: true, dropped: true, bitrate: true, size: true, cpu: true, gpu: true, encoder: false, ram: true, disk: false, speed: false } },
     image: { format: 'png', quality: 92, cursor: false, delay: 0, copyToClipboard: true, beautify: false, loupe: true },
     watermark: { enabled: false, applyImages: true, applyVideos: true, type: 'text', text: '© DroneDirector', timestamp: false,
       color: '#ffffff', opacity: 0.8, fontSize: 3, bold: true, shadow: true, box: false, imagePath: '', imageScale: 12,
@@ -134,12 +141,13 @@ function defaults() {
     storage: { videoDir: path.join(app.getPath('videos'), 'Reelix Pro'), imageDir: path.join(app.getPath('pictures'), 'Reelix Pro'),
       nameTemplate: 'Reelix_{date}_{time}', sortByDate: false, cloudDir: '', autoCloud: false,
       guard: { enabled: true, warnGB: 5, stopGB: 1 },
+      backup: { enabled: true, dir: '', every: 7, keep: 8, last: 0 },
       cleanup: { enabled: false, byAge: true, days: 90, bySpace: false, minFreeGB: 20, what: 'all', keepFavs: true, keepAlbums: true, lastRun: 0 } },
     hotkeys: { record: 'F9', pause: 'F10', screenshot: 'F8', region: 'CommandOrControl+Shift+F8', replay: 'Alt+F10',
-      ocr: 'CommandOrControl+Shift+T', scrollShot: 'CommandOrControl+Shift+S', windowShot: 'Alt+F8', picker: '', ruler: '', timelapse: '', live: '', micMute: '', gameOverlay: 'Alt+G', marker: 'CommandOrControl+Shift+M', draw: 'CommandOrControl+Shift+D', guide: 'CommandOrControl+Shift+G', repeatShot: '', prompter: '', timer: '', qr: '', nextScene: '', prevScene: '' },
+      ocr: 'CommandOrControl+Shift+T', scrollShot: 'CommandOrControl+Shift+S', windowShot: 'Alt+F8', picker: '', ruler: '', timelapse: '', live: '', micMute: '', gameOverlay: 'Alt+G', crosshair: '', marker: 'CommandOrControl+Shift+M', draw: 'CommandOrControl+Shift+D', guide: 'CommandOrControl+Shift+G', repeatShot: '', prompter: '', timer: '', qr: '', nextScene: '', prevScene: '' },
     // Gamepad combos are lists of standard-mapping button indices, e.g. [4,5,0] = LB + RB + A
     gamepad: { enabled: false, record: [8, 0], pause: [8, 1], screenshot: [8, 3], region: [8, 2], replay: [8, 5], ocr: [], scrollShot: [], windowShot: [] },
-    general: { uiScale: 1, background: 'dots', bgSpeed: 1, bgStrength: 1, overlayOpacity: 30, hideOnCapture: true, minimizeOnRecord: true, hideFromCapture: true, captureSound: -1, recordSound: -1, soundVolume: 0.7, notifications: true,
+    general: { uiScale: 1, sessionSummary: true, diagnose: true, background: 'dots', bgSpeed: 1, bgStrength: 1, overlayOpacity: 30, hideOnCapture: true, minimizeOnRecord: true, hideFromCapture: true, captureSound: -1, recordSound: -1, soundVolume: 0.7, notifications: true,
       autoUpdate: true, startMinimized: false, startWithWindows: false, minimizeToTray: false, closeToTray: true,
       themeMode: 'dark', look: 'deep-blue', windowMode: 'windowed', accent: '#1f5fd6', language: 'auto', overlayCapture: 'each', captureMode: 'video' }
   };
@@ -367,6 +375,7 @@ async function captured(type, file, fg) {
   features.record(file, type, fg || (await features.foreground()));
   creator.afterCapture(type, file).catch(() => {});
   discord.queueSend(type, file);
+  sessions.noteCapture(type, file);
   if (settings.storage.autoCloud && settings.storage.cloudDir) {
     try { fs.copyFileSync(file, engine.uniquePath(settings.storage.cloudDir, path.basename(file, path.extname(file)), path.extname(file).slice(1))); } catch (_) {}
   }
@@ -411,7 +420,12 @@ async function startRecording(region) {
   geo = geo || geoFor(region || null);
   if (settings.video.countdownEnabled) await countdown(settings.video.countdown || 3);
   await stopReplay();
-  recorder = new engine.Recorder({ geo, settings: JSON.parse(JSON.stringify(settings)), dir: outDir('video'), onLog: (l) => send('log', l) });
+  const recSettings = JSON.parse(JSON.stringify(settings));
+  if (onBattery() && settings.battery && settings.battery.enabled !== false) {   // laptop on battery: lighter recording
+    recSettings.video.fps = Math.min(recSettings.video.fps || 60, settings.battery.fps || 30);
+    send('toast', { kind: 'info', text: `On battery: recording at ${recSettings.video.fps} fps to save power` });
+  }
+  recorder = new engine.Recorder({ geo, settings: recSettings, dir: outDir('video'), onLog: (l) => send('log', l) });
   const info = recorder.start();
   recStart = Date.now(); pausedTotal = 0; pausedAt = 0;
   recorder.onPart = (file, marks) => extras.saveMarkers(file, marks);
@@ -597,8 +611,8 @@ async function samplePerf() {
   if (sh.gpu || sh.encoder) { const g = await require('./win/helper').gpu(); if (g) { p.gpu = g.gpu; p.enc = g.enc; } }
   perf = p;
 }
-function startPerf() { clearInterval(perfTimer); perf = null; cpuPrev = null; fps.need('perf', !!(settings.perf.enabled && settings.perf.show && settings.perf.show.gamefps)); if (settings.perf.enabled) { samplePerf(); perfTimer = setInterval(samplePerf, 2500); openPerfWin(); } }
-function stopPerf() { clearInterval(perfTimer); perf = null; closePerfWin(); fps.need('perf', false); }
+function startPerf() { clearInterval(perfTimer); perf = null; cpuPrev = null; fps.need('perf', !!(settings.perf.enabled && settings.perf.show && settings.perf.show.gamefps)); sensors.need('perf', !!(settings.perf.enabled && settings.perf.show && (settings.perf.show.ping || settings.perf.show.gputemp))); if (settings.perf.enabled) { samplePerf(); perfTimer = setInterval(samplePerf, 2500); openPerfWin(); } }
+function stopPerf() { clearInterval(perfTimer); perf = null; closePerfWin(); fps.need('perf', false); sensors.need('perf', false); }
 // The performance numbers can also sit in a corner of the recorded display, in or out of the recording.
 let perfWin = null, monitorWin = null, videoFsWas = false;
 function perfInBar() { return settings.perf.enabled && (settings.perf.place || 'bar') === 'bar'; }
@@ -622,8 +636,8 @@ function closePerfWin() { if (perfWin && !perfWin.isDestroyed()) perfWin.close()
 function perfPayload() {
   if (!perf || !recorder) return null;
   const st = recorder.stats || {};
-  const g = fps.get();
-  return { ...perf, fps: st.fps, dropped: st.dropped, bitrate: st.bitrate, size: st.size, speed: st.speed, game: g.fps != null ? g : null };
+  const g = fps.get(), n = sensors.get();
+  return { ...perf, ping: n.ping, loss: n.loss, gpuTemp: n.gpuTemp, gpuClock: n.gpuClock, fps: st.fps, dropped: st.dropped, bitrate: st.bitrate, size: st.size, speed: st.speed, game: g.fps != null ? g : null };
 }
 function broadcastState() {
   const st = { state: recorder ? recorder.state : 'idle', elapsed: elapsed(), stats: recorder ? recorder.stats : {}, perf: perfPayload(), perfShow: settings.perf.enabled ? settings.perf.show : null };
@@ -652,7 +666,7 @@ function registerHotkeys() {
   if (hotkeysSuspended || !activated()) return bad;
   // while the in-game overlay is open it owns the keyboard: only its own key works (to close it), nothing else triggers
   if (gameOverlay.isOpen()) { reg(h.gameOverlay, () => runAction('gameOverlay'), 'gameOverlay'); return bad; }
-  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse', 'live', 'micMute', 'gameOverlay', 'marker', 'draw', 'guide', 'repeatShot', 'prompter', 'timer', 'qr', 'nextScene', 'prevScene']) reg(h[a], () => runAction(a), a);
+  for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse', 'live', 'micMute', 'gameOverlay', 'crosshair', 'marker', 'draw', 'guide', 'repeatShot', 'prompter', 'timer', 'qr', 'nextScene', 'prevScene']) reg(h[a], () => runAction(a), a);
   if (hkFailed.size && !hkRetry) hkRetry = setInterval(() => { if (!hkFailed.size) { clearInterval(hkRetry); hkRetry = null; return; } if (!hotkeysSuspended && !gameOverlay.isOpen()) registerHotkeys(); }, 60000);
   return bad;
 }
@@ -794,6 +808,7 @@ function runAction(a, fromOverlay) {
   else if (a === 'timelapse') features.timelapseToggle();
   else if (a === 'live' || a === 'micMute') send('studio-action', a);
   else if (a === 'gameOverlay') gameOverlay.toggle();
+  else if (a === 'crosshair') crosshair.toggle();
   else if (a === 'marker') addMarker();
   else if (a === 'draw') extras.drawToggle();
   else if (a === 'guide') extras.guideToggle();
@@ -888,6 +903,59 @@ async function runCleanup(manual) {
   return { moved, freed };
 }
 setInterval(() => runCleanup(false).catch(() => {}), 6 * 3600 * 1000);
+
+// ---------------- battery mode ----------------
+function onBattery() { try { return require('electron').powerMonitor.isOnBatteryPower(); } catch (_) { return false; } }
+app.whenReady().then(() => {
+  const pm = require('electron').powerMonitor;
+  const tell = () => send('power', { battery: onBattery() });
+  pm.on('on-battery', tell); pm.on('on-ac', tell);
+});
+
+// ---------------- automatic settings backup (settings, live projects, gallery albums, game profiles) ----------------
+function backupDir() { return (settings.storage.backup && settings.storage.backup.dir) || path.join(app.getPath('documents'), 'Reelix Pro backups'); }
+function runBackup(force) {
+  const b = settings.storage.backup || {};
+  if (!force && (b.enabled === false || Date.now() - (b.last || 0) < Math.max(1, b.every || 7) * 86400000)) return { skipped: true };
+  try {
+    const dir = backupDir(); fs.mkdirSync(dir, { recursive: true });
+    const name = `Reelix Pro settings ${new Date().toISOString().slice(0, 10)}.reelix-settings`;
+    fs.writeFileSync(path.join(dir, name), JSON.stringify(exportBundle(), null, 1));
+    const keep = Math.max(1, b.keep || 8);
+    const old = fs.readdirSync(dir).filter((f) => /^Reelix Pro settings \d{4}-\d{2}-\d{2}\.reelix-settings$/.test(f)).sort().reverse().slice(keep);
+    for (const f of old) fs.rmSync(path.join(dir, f), { force: true });
+    settings.storage.backup = { ...b, last: Date.now() }; saveSettings(); send('settings-patch', { path: 'storage.backup.last', value: settings.storage.backup.last });
+    crash.log('backup: ' + name);
+    return { ok: true, file: path.join(dir, name) };
+  } catch (e) { crash.log('backup failed: ' + e.message); return { error: e.message }; }
+}
+setTimeout(() => runBackup(false), 120000);
+setInterval(() => runBackup(false), 12 * 3600 * 1000);
+
+// ---------------- "what's slowing my recording" helper ----------------
+let diagLast = 0, diagPrev = null;
+setInterval(async () => {
+  if (!recorder || recorder.state !== 'recording' || settings.general.diagnose === false) { diagPrev = null; return; }
+  const st = recorder.stats || {}; if (!st.frame) return;
+  const now = { frame: st.frame, dropped: st.dropped || 0, speed: parseFloat(st.speed) || 1 };
+  const prev = diagPrev; diagPrev = now; if (!prev) return;
+  const frames = now.frame - prev.frame, dropped = now.dropped - prev.dropped;
+  const bad = (frames > 0 && dropped / (frames + dropped) > 0.02) || now.speed < 0.94;
+  if (!bad || Date.now() - diagLast < 120000) return;
+  diagLast = Date.now();
+  const c1 = cpuNow(); await sleep(700); const c2 = cpuNow();
+  const cpu = Math.round(100 * (1 - (c2.idle - c1.idle) / Math.max(1, c2.tot - c1.tot)));
+  const g = await winHelper.gpu().catch(() => null);
+  let top = ''; try { const r = await require('./booster').top(); top = r && r.name; } catch (_) {}
+  let why, fix;
+  if (g && g.enc >= 90) { why = "The graphics card's video encoder is fully used."; fix = 'Record at a lower resolution or frame rate, or pick another encoder under Capture → Video.'; }
+  else if (g && g.gpu >= 95) { why = 'Your game is using the whole graphics card, so there is nothing left for recording.'; fix = "Cap the game's frame rate (for example to your screen's refresh rate) or lower its graphics settings."; }
+  else if (cpu >= 90) { why = `The processor is fully used${top ? ` (mostly by ${top})` : ''}.`; fix = top ? `Close ${top} if you don't need it, or press Boost in the Game Booster.` : 'Close apps you don\'t need, or press Boost in the Game Booster.'; }
+  else if (now.speed < 0.94) { why = 'The drive cannot save the video fast enough.'; fix = 'Record to a faster drive (an SSD), or lower the quality under Capture → Video.'; }
+  else { why = 'Frames are being dropped.'; fix = 'Try a lower resolution or frame rate, or press Boost in the Game Booster.'; }
+  crash.log(`diagnose: ${why} (cpu ${cpu}%, gpu ${g ? g.gpu : '?'}%, enc ${g ? g.enc : '?'}%, speed ${now.speed})`);
+  send('slowdown', { why, fix });
+}, 5000);
 
 // ---------------- settings export / import (for moving to a new PC) ----------------
 function exportBundle() {
@@ -999,13 +1067,14 @@ function ipc() {
     return r;
   });
   ipcMain.handle('license-deactivate', async () => { const s = await license.deactivateAsync(); registerHotkeys(); stopReplay(); updateTray(); return s; });
-  let lastHotkeys = JSON.stringify(settings.hotkeys);
+  let lastHotkeys = JSON.stringify(settings.hotkeys), lastCross = JSON.stringify(settings.crosshair);
   ipcMain.handle('save-settings', (_e, s) => {
     // arrays (gamepad combos) must replace, not merge
     if (s && s.gamepad) for (const k of Object.keys(s.gamepad)) if (Array.isArray(s.gamepad[k])) settings.gamepad[k] = s.gamepad[k];
     const replayKey = JSON.stringify([settings.replay, settings.video]);
     settings = merge(settings, s); saveSettings();
     if (replayKey !== JSON.stringify([settings.replay, settings.video])) stopReplay().then(startReplay); applyContentProtection(); updateTray(); applyTheme(); pushPadConfig(); applyLoginItem();
+    const ch = JSON.stringify(settings.crosshair); if (ch !== lastCross) { lastCross = ch; crosshair.apply(); }
     const hk = JSON.stringify(settings.hotkeys);
     if (hk !== lastHotkeys) { lastHotkeys = hk; registerHotkeys(); }   // only when shortcuts changed, not on every setting
     return { hotkeyConflicts: newHotkeyConflicts() };
@@ -1013,6 +1082,15 @@ function ipc() {
   // ---------- interrupted recordings ----------
   const activeTmp = () => [recorder && recorder.tmpDir, replay && replay.tmpDir];
   ipcMain.handle('fps-need', (_e, tag, on) => { fps.need('ui-' + String(tag), !!on); return fps.get(); });
+  ipcMain.handle('replay-on', () => !!replay);
+  ipcMain.handle('sensors-need', (_e, tag, on) => { sensors.need('ui-' + String(tag), !!on); return sensors.get(); });
+  ipcMain.handle('power-state', () => ({ battery: onBattery() }));
+  ipcMain.handle('backup-now', () => runBackup(true));
+  ipcMain.handle('loudnorm', async (_e, file, target) => {
+    const id = 'ln' + Date.now(), lbl = 'Levelling the volume';
+    try { const out = await engine.loudnorm(file, target, (p) => send('task-progress', { id, label: lbl, p })); send('task-progress', { id, label: lbl, p: 1, done: true }); captured('video', out, null); return { out }; }
+    catch (e) { send('task-progress', { id, label: lbl, p: 1, done: true }); return { error: e.message }; }
+  });
   ipcMain.handle('profile-snapshot', () => profiles.snapshot());
   ipcMain.handle('fps-get', () => fps.get());
   ipcMain.handle('fps-allow', () => fps.allow());

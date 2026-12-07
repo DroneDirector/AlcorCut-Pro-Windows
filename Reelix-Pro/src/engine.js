@@ -852,4 +852,21 @@ async function fullPreview(file, outPng) {
 
 let cursorLookup = () => null;
 function setCursorLookup(fn) { cursorLookup = fn; }
-module.exports = { setCursorLookup, musicMix, audioFinish, silenceCut, probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };
+// ---------- loudness levelling (EBU R128, two passes): YouTube / TikTok -14 LUFS, podcast -16, broadcast -23 ----------
+const LOUDNESS = { youtube: { I: -14, TP: -1, label: 'youtube' }, tiktok: { I: -14, TP: -1, label: 'tiktok' }, podcast: { I: -16, TP: -1.5, label: 'podcast' }, broadcast: { I: -23, TP: -2, label: 'broadcast' } };
+async function loudnorm(file, target, onProgress) {
+  const T = LOUDNESS[target] || LOUDNESS.youtube, info = await probe(file);
+  if (!info.audio) throw new Error('This video has no sound to level.');
+  const m = await runProgress(['-hide_banner', '-nostats', '-i', file, '-vn', '-af', `loudnorm=I=${T.I}:TP=${T.TP}:LRA=11:print_format=json`, '-f', 'null', '-'], info.duration, (p) => onProgress && onProgress(p * 0.45));
+  const j = (m.err.match(/\{[\s\S]*?"input_i"[\s\S]*?\}/) || [])[0];
+  if (!j) throw new Error('Could not measure the loudness.');
+  const v = JSON.parse(j);
+  const af = `loudnorm=I=${T.I}:TP=${T.TP}:LRA=11:measured_I=${v.input_i}:measured_TP=${v.input_tp}:measured_LRA=${v.input_lra}:measured_thresh=${v.input_thresh}:offset=${v.target_offset}:linear=true,aresample=48000`;
+  const ext = path.extname(file).slice(1).toLowerCase(), outExt = ['mp4', 'mov', 'mkv'].includes(ext) ? ext : 'mp4';
+  const out = uniquePath(path.dirname(file), path.basename(file, path.extname(file)) + '_' + T.label, outExt);
+  const r = await runProgress(['-hide_banner', '-loglevel', 'error', '-stats', '-y', '-i', file, '-map', '0:v?', '-map', '0:a:0', '-c:v', 'copy', '-af', af, '-c:a', 'aac', '-b:a', '256k',
+    ...(outExt === 'mkv' ? [] : ['-movflags', '+faststart']), out], info.duration, (p) => onProgress && onProgress(0.45 + p * 0.55));
+  if (r.code !== 0) throw new Error('Levelling failed: ' + r.err.slice(-300));
+  return out;
+}
+module.exports = { loudnorm, LOUDNESS, setCursorLookup, musicMix, audioFinish, silenceCut, probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };

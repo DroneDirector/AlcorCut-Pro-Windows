@@ -1,6 +1,61 @@
 {
  "versions": [
   {
+   "version": "3.10.0",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Recordings cut off by a crash or power cut can be saved the next time Reelix starts.",
+     "da": "Optagelser, der blev afbrudt af et nedbrud eller strømsvigt, kan gemmes næste gang Reelix starter.",
+     "de": "Aufnahmen, die durch einen Absturz oder Stromausfall abgebrochen wurden, können beim nächsten Start gespeichert werden.",
+     "es": "Las grabaciones cortadas por un fallo o un corte de luz se pueden guardar al volver a abrir Reelix.",
+     "fr": "Les enregistrements interrompus par un plantage ou une coupure de courant peuvent être sauvés au prochain démarrage."
+    },
+    {
+     "en": "Disk-space guard: Reelix warns and then stops and saves a recording before the drive is full.",
+     "da": "Diskpladsvagt: Reelix advarer og stopper og gemmer en optagelse, før drevet er fuldt.",
+     "de": "Speicherplatzschutz: Reelix warnt und stoppt und speichert eine Aufnahme, bevor das Laufwerk voll ist.",
+     "es": "Protección de espacio: Reelix avisa y detiene y guarda la grabación antes de que el disco se llene.",
+     "fr": "Protection de l'espace disque : Reelix prévient puis arrête et enregistre avant que le disque soit plein."
+    },
+    {
+     "en": "Real game FPS, 1% low and frame time in the overlays and the Booster, plus FPS before and after boosting.",
+     "da": "Ægte spil-FPS, 1 % laveste og billedtid i overlays og Booster, plus FPS før og efter boost.",
+     "de": "Echte Spiel-FPS, 1 %-Tiefs und Frame-Zeit in den Overlays und im Booster, dazu FPS vor und nach dem Boost.",
+     "es": "FPS reales del juego, 1 % mínimo y tiempo por fotograma en las superposiciones y el Booster, y FPS antes y después de potenciar.",
+     "fr": "FPS réels du jeu, 1 % bas et temps d'image dans les overlays et le Booster, plus les FPS avant et après le boost."
+    },
+    {
+     "en": "Game profiles, game session summaries, a crosshair, auto highlights, network ping and GPU temperature.",
+     "da": "Spilprofiler, overblik over spilsessioner, sigtekorn, automatiske højdepunkter, netværks-ping og GPU-temperatur.",
+     "de": "Spielprofile, Zusammenfassungen von Spielsitzungen, Fadenkreuz, automatische Highlights, Netzwerk-Ping und GPU-Temperatur.",
+     "es": "Perfiles de juego, resúmenes de sesión, punto de mira, momentos destacados automáticos, ping de red y temperatura de la GPU.",
+     "fr": "Profils de jeu, résumés de session, réticule, temps forts automatiques, ping réseau et température GPU."
+    },
+    {
+     "en": "Send captures to Discord, join videos from the gallery, level the volume for YouTube or podcasts, and YouTube chapters from markers.",
+     "da": "Send optagelser til Discord, sæt videoer sammen fra galleriet, udjævn lydstyrken til YouTube eller podcasts og YouTube-kapitler fra markører.",
+     "de": "Aufnahmen an Discord senden, Videos aus der Galerie zusammenfügen, Lautstärke für YouTube oder Podcasts angleichen und YouTube-Kapitel aus Markierungen.",
+     "es": "Envía capturas a Discord, une vídeos desde la galería, iguala el volumen para YouTube o pódcasts y capítulos de YouTube desde marcadores.",
+     "fr": "Envoyez vos captures sur Discord, assemblez des vidéos depuis la galerie, nivelez le volume pour YouTube ou les podcasts, et chapitres YouTube depuis les repères."
+    },
+    {
+     "en": "Battery mode for laptops, automatic settings backup, and a helper that explains what slows a recording down.",
+     "da": "Batteritilstand til bærbare, automatisk sikkerhedskopi af indstillinger og en hjælper, der forklarer, hvad der gør en optagelse langsom.",
+     "de": "Akkumodus für Laptops, automatische Sicherung der Einstellungen und eine Hilfe, die erklärt, was eine Aufnahme bremst.",
+     "es": "Modo batería para portátiles, copia automática de los ajustes y un asistente que explica qué ralentiza una grabación.",
+     "fr": "Mode batterie pour portables, sauvegarde automatique des réglages et un assistant qui explique ce qui ralentit un enregistrement."
+    },
+    {
+     "en": "Fixes: the background picker and the Booster page work again, shortcut conflicts are shown once with a one-click fix, more reliable boosting, and the installer always creates a Reelix Pro folder with clearer text.",
+     "da": "Rettelser: baggrundsvælgeren og Booster-siden virker igen, genvejskonflikter vises én gang med en løsning med ét klik, mere pålideligt boost, og installationsprogrammet laver altid en Reelix Pro-mappe med tydeligere tekst.",
+     "de": "Korrekturen: Hintergrundauswahl und Booster-Seite funktionieren wieder, Tastenkürzel-Konflikte werden einmal mit Ein-Klick-Lösung gezeigt, zuverlässigeres Boosten, und das Installationsprogramm legt immer einen Reelix-Pro-Ordner an, mit klarerem Text.",
+     "es": "Correcciones: el selector de fondos y la página Booster vuelven a funcionar, los conflictos de atajos se muestran una vez con solución en un clic, potenciado más fiable y el instalador siempre crea una carpeta Reelix Pro, con texto más claro.",
+     "fr": "Corrections : le choix du fond et la page Booster fonctionnent à nouveau, les conflits de raccourcis s'affichent une fois avec une solution en un clic, boost plus fiable, et l'installateur crée toujours un dossier Reelix Pro, avec un texte plus net."
+    }
+   ]
+  },
+  {
    "version": "3.9.0",
    "date": "2026-12-07",
    "notes": [

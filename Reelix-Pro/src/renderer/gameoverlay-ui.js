@@ -19,7 +19,7 @@
 
   // ---------- tiles: one per area, each opens its own panel ----------
   const TILES = [
-    { id: 'perf', name: 'Performance', status: (s) => (s.perf.enabled ? ['ON', 'on'] : ['OFF', '']), value: (s) => (s.game && s.game.fps != null ? `${s.game.fps} FPS · ` : '') + `CPU ${pct(s.sys.cpu)} · GPU ${pct(s.sys.gpu)}`,
+    { id: 'perf', name: 'Performance', status: (s) => (s.perf.enabled ? ['ON', 'on'] : ['OFF', '']), value: (s) => (s.game && s.game.fps != null ? `${s.game.fps} FPS · ` : '') + (s.net && s.net.ping != null ? `${s.net.ping} ms · ` : '') + `CPU ${pct(s.sys.cpu)} · GPU ${pct(s.sys.gpu)}`,
       go: (s) => [s.perf.enabled ? 'Hide stats overlay' : 'Show stats overlay', s.perf.enabled ? 'on' : '', () => act('perf')] },
     { id: 'boost', name: 'Game Booster', status: (s) => (s.booster.on ? ['ON', 'on'] : ['OFF', '']), value: (s) => (s.booster.on ? `Boosted ${dur(Date.now() - s.booster.since)}` : 'Ready'),
       go: (s) => [s.booster.on ? 'Stop boosting' : 'Boost now', s.booster.on ? 'on' : '', () => act('boost')] },
@@ -57,12 +57,14 @@
       case 'perf': {
         const bar = (k, v) => `<div class="m"><span>${T(k)}</span><b>${pct(v)}</b><i><em style="width:${v || 0}%"></em></i></div>`;
         const places = [['tl', 'Top left'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['br', 'Bottom right']];
-        const items = [['gamefps', 'Game FPS'], ['fps', 'Recording frame rate'], ['cpu', 'Processor'], ['gpu', 'Graphics card'], ['ram', 'Memory'], ['dropped', 'Dropped frames'], ['bitrate', 'Bitrate'], ['time', 'Clock']];
+        const items = [['gamefps', 'Game FPS'], ['ping', 'Ping'], ['gputemp', 'GPU temperature'], ['fps', 'Recording frame rate'], ['cpu', 'Processor'], ['gpu', 'Graphics card'], ['ram', 'Memory'], ['dropped', 'Dropped frames'], ['bitrate', 'Bitrate'], ['time', 'Clock']];
         const g = s.game || {};
         const fpsBox = g.fps != null ? `<div class="meters"><div class="m"><span>${T('Game FPS')} · ${esc(g.app)}</span><b>${g.fps}</b></div><div class="m"><span>${T('1% low')}</span><b>${g.low}</b></div><div class="m"><span>${T('Frame time')}</span><b>${g.ms} ms</b></div></div>`
           : g.status === 'permission' ? `<div class="row"><span class="s">${T('Windows needs to allow Reelix to measure game frame rates (once).')}</span>${B('Allow game FPS', 'fpsAllow', null, 'on')}</div><p class="s">${T('Windows asks for admin rights once. Sign out of Windows and in again afterwards.')}</p>`
           : `<p class="s">${g.status === 'missing' ? T('Game FPS is not available on this PC.') : T('Measuring the game frame rate… switch to your game for a moment.')}</p>`;
-        return `<h3>${T('Performance')}</h3>${fpsBox}<div class="meters">${bar('Processor', s.sys.cpu)}${bar('Graphics card', s.sys.gpu)}${bar('Memory', s.sys.ram)}</div>
+        const n = s.net || {};
+        const netBox = `<div class="meters"><div class="m"><span>${T('Network ping')}</span><b>${n.ping != null ? n.ping + ' ms' : '–'}</b></div><div class="m"><span>${T('Packet loss')}</span><b>${n.loss != null ? n.loss + '%' : '–'}</b></div><div class="m"><span>${T('GPU temperature')}</span><b>${n.gpuTemp != null ? n.gpuTemp + ' °C' : '–'}</b></div></div>`;
+        return `<h3>${T('Performance')}</h3>${fpsBox}${netBox}<div class="meters">${bar('Processor', s.sys.cpu)}${bar('Graphics card', s.sys.gpu)}${bar('Memory', s.sys.ram)}</div>
           <div class="row">${B(s.perf.enabled ? 'Hide stats overlay' : 'Show stats overlay', 'perf', null, s.perf.enabled ? 'on' : '')}<span class="s">${T('Place')}:</span>${places.map(([v, l]) => B(l, 'perfPlace', v, s.perf.place === v ? 'on' : '')).join('')}</div>
           <div class="row">${items.map(([k, l]) => `<label class="chip"><input type="checkbox" data-show="${k}" ${s.perf.show[k] ? 'checked' : ''}>${T(l)}</label>`).join('')}</div>
           <p class="s">${T('The stats overlay stays on screen after you close this overlay. Frame rate and bitrate show while recording or streaming.')}</p>`;
@@ -90,7 +92,7 @@
       case 'settings':
         return `<h3>${T('Quick settings')}</h3>
           <div class="row"><span class="s">${T('See-through')}:</span><input type="range" id="opac" min="10" max="90" step="5" value="${100 - s.general.opacity}"><span class="s" id="opacV">${100 - s.general.opacity}%</span></div>
-          <div class="row">${B(s.general.notifications ? 'Notifications: on' : 'Notifications: off', 'notifications', null, s.general.notifications ? 'on' : '')}${B(s.sound.capture === -1 && s.sound.record === -1 ? 'Sounds: off' : 'Sounds: on', 'sounds', null, s.sound.capture === -1 && s.sound.record === -1 ? '' : 'on')}${B('Mute / unmute microphone', 'micMute')}</div>
+          <div class="row">${B(s.general.notifications ? 'Notifications: on' : 'Notifications: off', 'notifications', null, s.general.notifications ? 'on' : '')}${B(s.sound.capture === -1 && s.sound.record === -1 ? 'Sounds: off' : 'Sounds: on', 'sounds', null, s.sound.capture === -1 && s.sound.record === -1 ? '' : 'on')}${B('Mute / unmute microphone', 'micMute')}${B(s.crosshair ? 'Crosshair: on' : 'Crosshair: off', 'crosshair', null, s.crosshair ? 'on' : '')}</div>
           <p class="s">${s.general.hotkey ? `${T('Open or close this overlay with')} ${esc(s.general.hotkey.replace('CommandOrControl', 'Ctrl'))}. ` : ''}${T('While it is open, the other Reelix shortcuts are paused.')}</p>
           <div class="row">${B('All settings in Reelix', 'openApp', 'general')}</div>`;
     }

@@ -27,10 +27,12 @@
 !macro rxFrame
   ; outer window + inner page background
   SetCtlColors $HWNDPARENT ${RX_TEXT} ${RX_BG}
-  GetDlgItem $1 $HWNDPARENT 1256
-  SetCtlColors $1 /BRANDING ${RX_DIM} ${RX_BG}
+  ; "Reelix Pro x.y.z" in the lower left: Windows draws it twice (a grey engraved copy, 1028, under the text, 1256),
+  ; which looks blurry on a dark background. Hide the shadow copy and draw the text plainly in bright white.
   GetDlgItem $1 $HWNDPARENT 1028
-  SetCtlColors $1 /BRANDING ${RX_DIM} ${RX_BG}
+  ShowWindow $1 0
+  GetDlgItem $1 $HWNDPARENT 1256
+  SetCtlColors $1 FFFFFF transparent
   FindWindow $0 "#32770" "" $HWNDPARENT
   SetCtlColors $0 ${RX_TEXT} ${RX_BG}
 !macroend
@@ -125,16 +127,33 @@ Function un.rxKeepPage
   ${NSD_CreateLabel} 0 0 100% 46u "Reelix Pro keeps your settings, hotkeys, looks, live stream projects (scenes, layers, widgets, destinations), gallery favourites and albums, search history and activation in its own folder.$\r$\n$\r$\nKeep them, and reinstalling Reelix Pro later brings everything back, already activated."
   Pop $1
   SetCtlColors $1 ${RX_TEXT} ${RX_BG}
-  ${NSD_CreateCheckbox} 0 56u 100% 14u "Keep my settings, projects and activation for a later reinstall"
+  ; Windows' themed checkbox ignores text colours (black on blue), so the box has no text of its own
+  ; and a white label next to it does the talking; clicking the label ticks the box too.
+  ${NSD_CreateCheckbox} 0 56u 12u 14u ""
   Pop $rxKeepBox
   SetCtlColors $rxKeepBox ${RX_TEXT} ${RX_BG}
   ${If} $rxKeep == 1
     ${NSD_Check} $rxKeepBox
   ${EndIf}
+  ${NSD_CreateLabel} 14u 58u 95% 12u "Keep my settings, projects and activation for a later reinstall"
+  Pop $1
+  ${NSD_AddStyle} $1 ${SS_NOTIFY}
+  SetCtlColors $1 FFFFFF ${RX_BG}
+  ${NSD_OnClick} $1 un.rxKeepLabelClick
   ${NSD_CreateLabel} 0 80u 100% 40u "Untick it to remove everything that belongs to Reelix Pro. You would then need your installation key again if you reinstall.$\r$\n$\r$\nYour recordings and screenshots are not affected either way."
   Pop $1
   SetCtlColors $1 ${RX_DIM} ${RX_BG}
   nsDialogs::Show
+FunctionEnd
+
+Function un.rxKeepLabelClick
+  Pop $0
+  ${NSD_GetState} $rxKeepBox $0
+  ${If} $0 == ${BST_CHECKED}
+    ${NSD_Uncheck} $rxKeepBox
+  ${Else}
+    ${NSD_Check} $rxKeepBox
+  ${EndIf}
 FunctionEnd
 
 Function un.rxKeepLeave

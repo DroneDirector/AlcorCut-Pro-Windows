@@ -122,6 +122,13 @@
   }
   // ---------- game frame rate (measured while this page is open, while boosted and in the in-game overlay) ----------
   let fpsCmp = null;
+  async function loadNet() {
+    if (!page().classList.contains('active')) return;
+    const n = await api.sensorsNeed('booster', true).catch(() => null); if (!n) return;
+    $('#bPing').textContent = n.ping != null ? n.ping + ' ms' : '–';
+    $('#bPingSub').textContent = [n.loss != null ? `${n.loss}% packets lost` : '', n.jitter != null ? `jitter ${n.jitter} ms` : ''].filter(Boolean).join(' · ');
+    if (n.gpuTemp != null) { const lbl = document.querySelector('#bGpu'); if (lbl && !/°/.test(lbl.textContent)) lbl.textContent += ` · ${n.gpuTemp}°C`; }
+  }
   async function loadFps() {
     if (!page().classList.contains('active')) return;
     const g = await api.fpsNeed('booster', true).catch(() => null); if (!g) return;
@@ -221,7 +228,8 @@
   setInterval(() => { if (on) paintState(); }, 1000);
   setInterval(loadLive, 2000);
   setInterval(loadFps, 2000);
-  new MutationObserver(() => { if (!page().classList.contains('active')) api.fpsNeed('booster', false).catch(() => {}); }).observe(page(), { attributes: true, attributeFilter: ['class'] });
+  setInterval(loadNet, 2000);
+  new MutationObserver(() => { if (!page().classList.contains('active')) { api.fpsNeed('booster', false).catch(() => {}); api.sensorsNeed('booster', false).catch(() => {}); } }).observe(page(), { attributes: true, attributeFilter: ['class'] });
   setInterval(() => { if (page().classList.contains('active') && Date.now() - loadT > 15000) { loadT = Date.now(); loadInfo(); } }, 5000);
   void tickT;
 })();

@@ -144,4 +144,5 @@ function init(c) {
 }
 function active() { return !!boosted; }
 function state() { return { on: !!boosted, since: boosted ? boosted.since : 0, result: boosted ? boosted.result : null, fpsBefore: boosted ? boosted.fpsBefore : null, fpsAfter: boosted ? boosted.fpsAfter : null }; }
-module.exports = { init, boost, restore, active, state };
+function top() { return ps('top', {}, 15000).catch(() => null); }
+module.exports = { init, boost, restore, active, state, top };

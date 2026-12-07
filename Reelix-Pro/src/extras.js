@@ -355,6 +355,16 @@ async function ytEndBroadcast() {
 }
 async function ytUpload(file, meta) {
   const id = 'yt_' + Date.now(), size = fs.statSync(file).size;
+  // markers set while recording become YouTube chapters (YouTube needs 0:00 first, at least 3, each 10 s or longer)
+  if (S().youtube.chapters !== false && !/\n0:00 /.test('\n' + (meta.description || ''))) {
+    try {
+      const info = await require('./engine').probe(file), pts = [0, ...(info.chapters || [])].filter((t, i, a) => i === 0 || t - a[i - 1] >= 10);
+      if (pts.length >= 3 && info.duration - pts[pts.length - 1] >= 10) {
+        const ts = (t) => { const s = Math.floor(t), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+        meta = { ...meta, description: ((meta.description || '') + '\n\n' + pts.map((t, i) => `${ts(t)} ${i === 0 ? 'Start' : 'Part ' + (i + 1)}`).join('\n')).trim() };
+      }
+    } catch (_) {}
+  }
   try {
     progress(id, 'Uploading to YouTube', 0);
     const token = await ytAccess();

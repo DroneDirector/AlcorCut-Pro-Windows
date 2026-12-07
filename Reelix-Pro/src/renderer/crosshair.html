@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden}svg{width:100%;height:100%;display:block}</style></head>
+<body><svg id="c" viewBox="-100 -100 200 200"></svg>
+<script>
+  // Drawn once per change; nothing animates, so it costs the game nothing.
+  const svg = document.getElementById('c');
+  function draw(o) {
+    const col = o.color || '#00ff66', s = Math.max(2, Math.min(60, o.size || 10)), t = Math.max(1, Math.min(8, o.thickness || 2)), g = Math.max(0, Math.min(30, o.gap ?? 4));
+    const ol = o.outline !== false ? `stroke="#000" stroke-width="${t + 2}" stroke-linecap="square"` : '';
+    const line = (x1, y1, x2, y2) => (ol ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${ol}/>` : '') + `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${t}" stroke-linecap="square"/>`;
+    const dot = (r) => `<circle r="${r + (ol ? 1 : 0)}" fill="#000" ${ol ? '' : 'opacity="0"'}/><circle r="${r}" fill="${col}"/>`;
+    let h = '';
+    const st = o.style || 'cross';
+    if (st === 'cross' || st === 'crossdot' || st === 't') {
+      h += line(-g - s, 0, -g, 0) + line(g, 0, g + s, 0) + line(0, g, 0, g + s);
+      if (st !== 't') h += line(0, -g - s, 0, -g);
+      if (st === 'crossdot') h += dot(t);
+    } else if (st === 'dot') h += dot(Math.max(1.5, t * 1.2));
+    else if (st === 'circle') h += (ol ? `<circle r="${s}" fill="none" stroke="#000" stroke-width="${t + 2}"/>` : '') + `<circle r="${s}" fill="none" stroke="${col}" stroke-width="${t}"/>` + dot(Math.max(1, t * 0.8));
+    svg.style.opacity = String(Math.max(0.2, Math.min(1, (o.opacity ?? 100) / 100)));
+    svg.innerHTML = h;
+  }
+  window.reelix.on('crosshair', draw);
+</script>
+</body></html>

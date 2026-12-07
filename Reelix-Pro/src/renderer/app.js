@@ -724,6 +724,9 @@ function openViewer(f) {
     acts.push(['Remove pauses', async () => { const r = await api.silenceCut(f.file); if (r && r.error) return toast(r.error, 'error');
       toast(r && r.removed > 0 ? `Saved a tighter copy (${Math.round(r.removed)} s shorter)` : 'No long pauses found', 'ok'); }]);
   }
+  if (f.type === 'video') acts.push(['Level the volume…', async () => {
+    const t = await pickOne('Level the volume for', [['youtube', 'YouTube (-14 LUFS)'], ['tiktok', 'TikTok / Instagram (-14 LUFS)'], ['podcast', 'Podcast (-16 LUFS)'], ['broadcast', 'TV / broadcast (-23 LUFS)']]);
+    if (!t) return; const r = await api.loudnorm(f.file, t); if (r && r.error) return toast(r.error, 'error', 9000); toast('Saved a copy with levelled volume', 'ok'); loadRecent(); }]);
   if (f.type === 'video') acts.push(['Trim quiet start and end', async () => { const r = await api.silenceCut(f.file, 0, true); if (r && r.error) return toast(r.error, 'error');
       toast(r && r.removed > 0 ? `Saved a trimmed copy (${Math.round(r.removed)} s shorter)` : 'The start and end are not quiet, nothing to trim', 'ok'); }]);
   if (f.type === 'video' || f.type === 'audio') acts.push(['Add background music', async () => {
@@ -1639,3 +1642,51 @@ api.on('settings-apply', (d) => { if (!d || !S) return; for (const [k, v] of Obj
 
 // ---------- Send to Discord ----------
 $('#dcTest').onclick = async () => { const r = await api.discordTest(($('#dcUrl').value || '').trim()); toast(r && r.ok ? 'Test message sent to Discord' : (r && r.error) || 'Could not reach Discord', r && r.ok ? 'ok' : 'error', 9000); };
+
+// a small chooser built on the ask dialog: numbered options, the user picks one
+async function pickOne(title, opts) {
+  const v = await ask({ title, text: opts.map(([, l], i) => `${i + 1}. ${l}`).join('\n') + '\n\nType the number:', input: '1', ok: 'OK' });
+  const i = parseInt(v, 10) - 1; return opts[i] ? opts[i][0] : null;
+}
+
+// ---------- game session summary ----------
+api.on('session-summary', (d) => {
+  if (!d) return;
+  const h = Math.floor(d.minutes / 60), m = d.minutes % 60;
+  $('#sesTitle').textContent = `${d.game}: session finished`;
+  const stat = (k, v) => `<div class="ses-st"><span>${k}</span><b>${v}</b></div>`;
+  $('#sesStats').innerHTML = stat('Played', h ? `${h} h ${m} min` : `${m} min`) + stat('Average FPS', d.fps != null ? d.fps : '–') + stat('Lowest FPS', d.low != null ? d.low : '–') + stat('Clips', d.clips.length) + stat('Screenshots', d.shots.length);
+  const files = [...d.clips, ...d.shots].slice(0, 8);
+  $('#sesShots').innerHTML = files.map((f) => /\.(png|jpe?g|webp|bmp)$/i.test(f) ? `<img src="${fileUrl(f)}" title="${f.split(/[\\/]/).pop()}" data-f="${encodeURIComponent(f)}">` : `<span class="ses-vid" data-f="${encodeURIComponent(f)}" title="${f.split(/[\\/]/).pop()}">▶</span>`).join('');
+  $$('#sesShots [data-f]').forEach((e) => (e.onclick = () => api.openPath ? api.openPath(decodeURIComponent(e.dataset.f)) : null));
+  $('#sesGallery').onclick = () => { $('#sessionModal').hidden = true; go('gallery'); };
+  $('#sessionModal').hidden = false;
+});
+
+// ---------- battery mode: pause the animated background on battery ----------
+(function () {
+  let onBat = false;
+  function apply() {
+    const BG = window.ReelixBackgrounds; if (!BG || !S) return;
+    const b = S.battery || {}, pause = onBat && b.enabled !== false && !b.background;
+    BG.set(pause ? 'off' : (S.general.background || 'dots'));
+    const el = $('#powerNow'); if (el) el.textContent = onBat ? 'On battery now' : 'Plugged in';
+  }
+  api.on('power', (d) => { onBat = !!(d && d.battery); apply(); });
+  (function wait() { if (S && S.general) api.powerState().then((d) => { onBat = !!(d && d.battery); apply(); }).catch(() => {}); else setTimeout(wait, 200); })();
+  document.addEventListener('reelix-settings-saved', apply);
+  window.__reelixBatteryApply = apply;
+})();
+
+// ---------- automatic settings backup ----------
+(function () {
+  const where = () => { if (!S) return; const b = (S.storage && S.storage.backup) || {}; $('#bkWhere').textContent = `${b.dir || 'Documents\\Reelix Pro backups'}${b.last ? ' · last backup ' + new Date(b.last).toLocaleDateString() : ''}`; };
+  $('#bkPick').onclick = async () => { const d = await api.pickFolder(S.storage.backup.dir || ''); if (d) { S.storage.backup.dir = d; save(); where(); } };
+  $('#bkNow').onclick = async () => { const r = await api.backupNow(); if (r && r.error) return toast(r.error, 'error'); toast('Settings backed up', 'ok'); setTimeout(where, 500); };
+  $('#bkOpen').onclick = async () => { const r = await api.backupNow(); if (r && r.file) api.showInFolder ? api.showInFolder(r.file) : null; setTimeout(where, 500); };
+  const pg = $('section[data-page="general"]');
+  new MutationObserver(() => { if (pg.classList.contains('active')) where(); }).observe(pg, { attributes: true, attributeFilter: ['class'] });
+})();
+
+// ---------- what is slowing the recording ----------
+api.on('slowdown', (d) => { if (d) toast(`${d.why} ${d.fix}`, 'error', 14000); });
