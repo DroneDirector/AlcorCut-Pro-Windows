@@ -917,5 +917,15 @@
 "You are live": "Du er live",
 "Live on": "Live på",
 "Double-click to show more or less": "Dobbeltklik for at vise mere eller mindre",
-"{0} dropped": "{0} tabt"
+"{0} dropped": "{0} tabt",
+"Broadcast": "Udsendelse",
+"Stream to": "Stream til",
+"Platform max": "Platformens maksimum",
+"No stream key": "Ingen streamnøgle",
+"Set up": "Opsæt",
+"Go live on {0} platforms": "Gå live på {0} platforme",
+"More ▾": "Mere ▾",
+"More project actions": "Flere projekthandlinger",
+"Stream to {0}": "Stream til {0}",
+"{0} · {1} fps · {2} dropped": "{0} · {1} fps · {2} tabt"
 });

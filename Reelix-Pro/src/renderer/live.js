@@ -78,6 +78,9 @@
   $('#projExp').onclick = async () => { if (started) await ST.flush(); const f = await api.projectExport(P.active); if (f) window.__reelixToast('Project saved (stream keys left out)', 'ok'); };
   $('#projImp').onclick = async () => { if (!(await beforeChange())) return; applyProject(await api.projectImport()); };
   loadProjects();
+  // project "More" menu closes after a choice or a click elsewhere
+  $$('.proj-pop .btn').forEach((b) => b.addEventListener('click', () => (b.closest('details').open = false)));
+  document.addEventListener('mousedown', (e) => { const d = document.querySelector('.proj-menu'); if (d && d.open && !d.contains(e.target)) d.open = false; });
 
   function renderAll() { renderScenes(); renderLayers(); renderProps(); renderMixer(); }
 
@@ -297,10 +300,26 @@
 
   // ---------- going live ----------
   function cfg() { const L = getS().live; return { canvas: L.canvas, dest: L.dest, record: L.record, recordCodec: L.recordCodec, recordKbps: L.recordKbps }; }
+  // ---------- Broadcast panel: one tile per platform ----------
+  const MONO = { youtube: 'YT', twitch: 'TW', facebook: 'FB', custom: 'RTMP' };
   function paintDest() {
     const L = getS().live, box = $('#liveDest');
-    box.innerHTML = Object.keys(PLAT).map((k) => `<button class="chip-btn ${L.dest[k].enabled ? 'on' : ''}" data-d="${k}" title="${L.dest[k].key || k === 'custom' ? 'Click to turn on/off' : 'Add the stream key in Settings → Live stream'}">${PLAT[k]}${L.dest[k].key || (k === 'custom' && L.dest[k].url) ? '' : ' ·  no key'}</button>`).join('');
-    $$('[data-d]', box).forEach((b) => (b.onclick = () => { const d = L.dest[b.dataset.d]; d.enabled = !d.enabled; saveS(); paintDest(); paintSettingsPlan(); }));
+    box.innerHTML = Object.keys(PLAT).map((k) => {
+      const d = L.dest[k], ready = !!(d.key || (k === 'custom' && (d.url || d.server)));
+      const q = d.quality === 'max' ? 'Platform max' : `${d.height || 1080}p · ${Math.round((d.kbps || 6000) / 100) / 10} Mbps`;
+      return `<div class="bc-tile ${d.enabled && ready ? 'on' : ''} ${ready ? '' : 'nokey'}" data-d="${k}">
+        <span class="bc-mono">${MONO[k]}</span>
+        <span class="bc-info"><b>${PLAT[k]}</b><span class="s">${ready ? (d.enabled ? q : 'Off') : 'No stream key'}</span></span>
+        ${ready ? `<label class="bc-sw" title="Stream to ${PLAT[k]}"><input type="checkbox" ${d.enabled ? 'checked' : ''}><i></i></label>` : `<button class="link bc-setup">Set up</button>`}
+      </div>`;
+    }).join('');
+    $$('.bc-tile', box).forEach((t) => {
+      const k = t.dataset.d, d = L.dest[k], cb = $('input', t), su = $('.bc-setup', t);
+      if (cb) { cb.onchange = () => { d.enabled = cb.checked; saveS(); paintDest(); paintSettingsPlan(); }; t.onclick = (e) => { if (e.target.closest('.bc-sw')) return; cb.checked = !cb.checked; cb.onchange(); }; }
+      if (su) t.onclick = () => { document.querySelector('.nav[data-page="general"]').click(); setTimeout(() => { const c = $('#liveSettingsCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); };
+    });
+    const n = Object.keys(PLAT).filter((k) => L.dest[k].enabled && (L.dest[k].key || (k === 'custom' && (L.dest[k].url || L.dest[k].server)))).length;
+    if (!(ST && ST.live && ST.live.on)) $('#goLive').textContent = n > 1 ? `Go live on ${n} platforms` : 'Go live';
   }
   $('#goLive').onclick = async () => {
     await ensure();
@@ -317,9 +336,12 @@
   }
   function paintLive(on, st) {
     const el = $('#liveStatus'); el.classList.toggle('on', on);
-    $('#goLive').textContent = on ? 'End stream' : 'Go live';
+    $('#goLive').classList.toggle('ending', on);
+    if (on) $('#goLive').textContent = 'End stream'; else paintDest();
     const t = on ? new Date(Date.now() - liveT0).toISOString().slice(11, 19) : '';
-    $('span', el).textContent = on ? `LIVE ${t}${st ? ` · ${st.bitrate} · ${Math.round(st.fps)} fps · dropped ${st.dropped || 0}` : ''}` : 'Offline';
+    $('span', el).textContent = on ? `LIVE ${t}` : 'Offline';
+    $('#liveStats').textContent = on && st ? `${st.bitrate} · ${Math.round(st.fps)} fps · ${st.dropped || 0} dropped` : '';
+    document.querySelector('.bc').classList.toggle('on', on);
   }
   api.on('stream-stats', (st) => paintLive(true, st));
   api.on('stream-ended', (d) => { ST.endLive(); paintLive(false); if (d.error) window.__reelixToast('The stream stopped: ' + d.error, 'error', 12000); });

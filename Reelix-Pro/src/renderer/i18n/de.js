@@ -917,5 +917,15 @@
 "You are live": "Du bist live",
 "Live on": "Live auf",
 "Double-click to show more or less": "Doppelklick für mehr oder weniger",
-"{0} dropped": "{0} verworfen"
+"{0} dropped": "{0} verworfen",
+"Broadcast": "Übertragung",
+"Stream to": "Streamen an",
+"Platform max": "Plattform-Maximum",
+"No stream key": "Kein Streamschlüssel",
+"Set up": "Einrichten",
+"Go live on {0} platforms": "Auf {0} Plattformen live gehen",
+"More ▾": "Mehr ▾",
+"More project actions": "Weitere Projektaktionen",
+"Stream to {0}": "Streamen an {0}",
+"{0} · {1} fps · {2} dropped": "{0} · {1} fps · {2} verworfen"
 });

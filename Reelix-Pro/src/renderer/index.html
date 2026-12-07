@@ -317,16 +317,17 @@
       <div class="proj-bar" title="Each project remembers its own scenes, layers, graphics, audio mixer, devices, destinations and quality">
         <span class="lbl">Project</span>
         <select id="projSel"></select>
-        <button class="btn ghost sm" id="projNew" title="New project with an empty layout">New</button>
-        <button class="btn ghost sm" id="projDup" title="Copy this project">Duplicate</button>
-        <button class="btn ghost sm" id="projRen" title="Rename this project">Rename</button>
-        <button class="btn ghost sm" id="projDel" title="Delete a project">Delete</button>
-        <button class="btn ghost sm" id="projExp" title="Save this project to a file (stream keys are left out)">Export</button>
-        <button class="btn ghost sm" id="projImp" title="Load a project from a file">Import</button>
+        <button class="btn ghost sm" id="projNew" title="New project with an empty layout">+ New</button>
+        <details class="proj-menu"><summary class="btn ghost sm" title="More project actions">More ▾</summary>
+          <div class="proj-pop">
+            <button class="btn ghost sm" id="projDup" title="Copy this project">Duplicate</button>
+            <button class="btn ghost sm" id="projRen" title="Rename this project">Rename</button>
+            <button class="btn ghost sm" id="projExp" title="Save this project to a file (stream keys are left out)">Export</button>
+            <button class="btn ghost sm" id="projImp" title="Load a project from a file">Import</button>
+            <button class="btn ghost sm danger" id="projDel" title="Delete a project">Delete</button>
+          </div>
+        </details>
       </div>
-      <div class="live-status" id="liveStatus"><i></i><span>Offline</span></div>
-      <div class="live-dest" id="liveDest"></div>
-      <button class="btn" id="goLive">Go live</button>
     </div>
     <div class="live-grid">
       <aside class="card live-col">
@@ -341,6 +342,13 @@
         </div>
       </div>
       <aside class="card live-col">
+        <div class="bc">
+          <div class="bc-h"><h3>Broadcast</h3><div class="live-status" id="liveStatus"><i></i><span>Offline</span></div></div>
+          <div class="s bc-lbl">Stream to</div>
+          <div class="bc-tiles" id="liveDest"></div>
+          <button class="btn glow bc-go" id="goLive">Go live</button>
+          <div class="s bc-stats" id="liveStats"></div>
+        </div>
         <div class="card-h"><h3>Sources</h3>
           <select id="addSource" class="mini-sel"><option value="">+ Add source…</option><option value="display">Screen / monitor</option><option value="window">Window</option><option value="camera">Camera</option><option value="image">Image</option><option value="media">Video file</option><option value="text">Text</option><option value="widget">Widget (chat, alerts, web page)</option><option value="color">Colour / gradient</option></select>
         </div>
@@ -494,7 +502,7 @@
       </div>
       <p class="hint">Click a slot, then hold the controller buttons you want (1–4 buttons) and release. Works with Xbox, PlayStation and most PC controllers, even while a game is focused.</p>
     </div>
-    <div class="card live-settings">
+    <div class="card live-settings" id="liveSettingsCard">
       <h3>Live stream</h3>
       <p class="s">These settings belong to the live project <b id="liveProjName"></b>. Switch project on the Live page; each project remembers its own.</p>
       <div class="sub-h">Devices</div>
