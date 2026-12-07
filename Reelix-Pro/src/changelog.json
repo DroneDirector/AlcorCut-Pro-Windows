@@ -1,6 +1,26 @@
 {
  "versions": [
   {
+   "version": "3.8.3",
+   "date": "2026-12-07",
+   "notes": [
+    {
+     "en": "Audio mixer: a device only shows as active when it is plugged in and sending sound, and Reelix starts using it again when it is plugged back in.",
+     "da": "Lydmixer: en enhed vises kun som aktiv, når den er tilsluttet og sender lyd, og Reelix bruger den igen, når den sættes i igen.",
+     "de": "Audiomixer: Ein Gerät wird nur als aktiv angezeigt, wenn es angeschlossen ist und Ton liefert, und Reelix nutzt es wieder, sobald es erneut eingesteckt wird.",
+     "es": "Mezclador de audio: un dispositivo solo aparece como activo si está conectado y enviando sonido, y Reelix vuelve a usarlo al conectarlo de nuevo.",
+     "fr": "Mixeur audio : un périphérique n'apparaît actif que s'il est branché et envoie du son, et Reelix le réutilise dès qu'il est rebranché."
+    },
+    {
+     "en": "Ultrawide and super-ultrawide screens keep the normal layout in the middle of the screen, with nothing placed side by side.",
+     "da": "Ultrabrede og superultrabrede skærme beholder det normale layout midt på skærmen, uden noget placeret side om side.",
+     "de": "Ultrawide- und Super-Ultrawide-Bildschirme behalten das normale Layout in der Bildschirmmitte, ohne dass etwas nebeneinander rückt.",
+     "es": "Las pantallas ultrapanorámicas y superultrapanorámicas mantienen el diseño normal en el centro, sin nada colocado lado a lado.",
+     "fr": "Les écrans ultra-larges et super ultra-larges gardent la mise en page normale au centre de l'écran, sans rien placer côte à côte."
+    }
+   ]
+  },
+  {
    "version": "3.8.2",
    "date": "2026-12-07",
    "notes": [
