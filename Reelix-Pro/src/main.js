@@ -221,7 +221,7 @@ function createHud() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
   });
   hud.setAlwaysOnTop(true, 'screen-saver');
-  protect.apply(hud, true, { hideable: true, interactive: true }); // the HUD stays out of recordings (unless all overlays are set to be recorded)
+  protect.apply(hud, true); // the HUD stays out of recordings (unless all overlays are set to be recorded)
   hud.loadFile(R('hud.html'));
   hud.once('ready-to-show', () => hud.showInactive());
   hud.on('closed', () => { hud = null; });
@@ -234,7 +234,7 @@ function countdown(sec) {
     const cw = new BrowserWindow({ ...d.bounds, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false,
       resizable: false, hasShadow: false, webPreferences: { contextIsolation: true } });
     cw.setIgnoreMouseEvents(true);
-    protect.apply(cw, true, { hideable: true });
+    protect.apply(cw, true);
     cw.setAlwaysOnTop(true, 'screen-saver');
     cw.loadFile(R('countdown.html'), { query: { s: String(sec), accent: settings.general.accent } });
     setTimeout(() => { if (!cw.isDestroyed()) cw.close(); resolve(); }, sec * 1000 + 150);
@@ -499,7 +499,7 @@ function openPerfWin() {
     hasShadow: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false } });
   perfWin.setIgnoreMouseEvents(true);
   perfWin.setAlwaysOnTop(true, 'screen-saver');
-  protect.apply(perfWin, () => !settings.perf.capture, { hideable: true });
+  protect.apply(perfWin, () => !settings.perf.capture);
   perfWin.loadFile(R('perf.html'), { query: { accent: settings.general.accent, pos, size: pc.size || 'normal', layout: pc.layout || 'column', bg: String(pc.bg ?? 72) } });
   perfWin.once('ready-to-show', () => perfWin && perfWin.showInactive());
   perfWin.on('closed', () => { perfWin = null; });
@@ -548,11 +548,11 @@ function placeOnAir() {
 function showOnAir() {
   const o = settings.live.onAir;
   if (!o.show || !onAirState) return;
-  if (onAirWin && !onAirWin.isDestroyed()) { protect.apply(onAirWin, () => settings.live.onAir.hide !== false, { hideable: true, interactive: true }); return; }
+  if (onAirWin && !onAirWin.isDestroyed()) { protect.apply(onAirWin, () => settings.live.onAir.hide !== false); return; }
   onAirWin = new BrowserWindow({ width: o.compact ? 200 : 330, height: o.compact ? 66 : 84, frame: false, transparent: true, resizable: false, alwaysOnTop: true,
     skipTaskbar: true, focusable: false, hasShadow: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
   onAirWin.setAlwaysOnTop(true, 'screen-saver');
-  protect.apply(onAirWin, () => settings.live.onAir.hide !== false, { hideable: true, interactive: true });   // by default never visible to viewers or in recordings
+  protect.apply(onAirWin, () => settings.live.onAir.hide !== false);   // by default never visible to viewers or in recordings
   onAirWin.loadFile(R('onair.html'));
   onAirWin.once('ready-to-show', () => { placeOnAir(); onAirWin.showInactive(); onAirWin.webContents.send('onair', { ...onAirState, compact: !!o.compact }); });
   onAirWin.on('closed', () => { onAirWin = null; });
@@ -920,7 +920,7 @@ function ipc() {
       hasShadow: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false } });
     monitorWin.setAlwaysOnTop(true, 'screen-saver');
     monitorWin.setAspectRatio(cw.w / cw.h);
-    protect.apply(monitorWin, () => !(settings.live.monitor || {}).capture, { hideable: true, interactive: true });   // by default it never shows up in your stream or recordings (no picture-in-picture loop)
+    protect.apply(monitorWin, () => !(settings.live.monitor || {}).capture);   // by default it never shows up in your stream or recordings (no picture-in-picture loop)
     if (m.opacity && m.opacity < 1) monitorWin.setOpacity(m.opacity);
     monitorWin.loadFile(R('monitor.html'), { query: { accent: settings.general.accent } });
     monitorWin.once('ready-to-show', () => monitorWin && monitorWin.showInactive());

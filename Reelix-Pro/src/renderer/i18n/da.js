@@ -1229,7 +1229,5 @@
 "The live stream was also ended on YouTube": "Livestreamen blev også afsluttet på YouTube",
 "To end the stream on YouTube automatically, connect your channel in Settings → YouTube": "For at afslutte streamen på YouTube automatisk skal du forbinde din kanal under Indstillinger → YouTube",
 "Reconnect your channel in Settings → YouTube to let Reelix end streams on YouTube": "Forbind din kanal igen under Indstillinger → YouTube, så Reelix kan afslutte streams på YouTube",
-"Could not end the stream on YouTube: {0}": "Kunne ikke afslutte streamen på YouTube: {0}",
-"Overlays are Reelix’s own on-screen items: the recording bar, drawings and drawing bar, clicks and keys, performance numbers, ON AIR sign, live monitor, countdown and pinned captures. “Hide all overlays, also on screen” removes the recording bar, performance numbers, ON AIR sign, live monitor, countdown and click/key effects from your screen too (hotkeys still work). Drawing tools and pinned captures stay. The same setting also shows on the Capture page, under both Video and Screenshots.": "Overlays er Reelix' egne elementer på skærmen: optagelinjen, tegninger og tegnelinjen, klik og taster, ydelsestal, ON AIR-skiltet, live-monitoren, nedtællingen og fastgjorte optagelser. “Skjul alle overlays, også på skærmen” fjerner optagelinjen, ydelsestallene, ON AIR-skiltet, live-monitoren, nedtællingen og klik-/tasteeffekter fra din skærm (genvejstaster virker stadig). Tegneværktøjer og fastgjorte optagelser bliver. Den samme indstilling findes også på siden Optag under både Video og Skærmbilleder.",
-"Hide all overlays, also on screen": "Skjul alle overlays, også på skærmen"
+"Could not end the stream on YouTube: {0}": "Kunne ikke afslutte streamen på YouTube: {0}"
 });

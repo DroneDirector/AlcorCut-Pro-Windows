@@ -43,7 +43,7 @@ function startOverlay(displayIndex, rectDip) {
     overlay = new BrowserWindow({ ...d.bounds, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false, resizable: false,
       hasShadow: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false } });
     overlay.setIgnoreMouseEvents(true);
-    require('./protect').apply(overlay, false, { hideable: true });   // clicks, keys and spotlight are meant to be in the video
+    require('./protect').apply(overlay, false);   // clicks, keys and spotlight are meant to be in the video
     overlay.setAlwaysOnTop(true, 'screen-saver');
     overlay.loadFile(R('overlay.html'));
     overlay.once('ready-to-show', () => { overlay.showInactive(); overlay.webContents.send('overlay', { type: 'opts', opts: { clicks: !!v.showClicks, keys: !!v.showKeys, spotlight: !!v.spotlight, spotSize: v.spotSize || 170, halo: !!v.cursorHalo, haloSize: v.haloSize || 26, haloColor: v.haloColor || '' } }); });
