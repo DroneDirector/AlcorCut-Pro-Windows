@@ -637,6 +637,10 @@ function openViewer(f) {
   const media = $('#vMedia'), previewable = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'].includes(f.ext);
   media.innerHTML = f.type === 'video' ? `<video src="${fileUrl(f.file)}"${f.thumb ? ` poster="${fileUrl(f.thumb)}"` : ''} preload="auto" controls autoplay></video>` : `<img src="${fileUrl(previewable ? f.file : f.thumb || f.file)}" decoding="sync" title="Click to view at 100% (actual pixels)">`;
   media.classList.remove('actual');
+  if (f.type === 'video') {   // double-click the video = full screen (as in other players)
+    const v = $('video', media);
+    v.ondblclick = () => (document.fullscreenElement ? document.exitFullscreen() : v.requestFullscreen()).catch(() => {});
+  }
   if (f.type === 'image') {
     const img = $('img', media);
     // formats the viewer can't show itself get a full-resolution copy instead of the small gallery preview

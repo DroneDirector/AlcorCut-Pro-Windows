@@ -161,7 +161,20 @@ function createMain() {
   win.loadFile(R('index.html'));
   const launchedHidden = process.argv.includes('--hidden');
   win.once('ready-to-show', () => { if (!settings.general.startMinimized && !launchedHidden) win.show(); if (settings.general.windowMode !== 'windowed') applyWindowMode(settings.general.windowMode); });
-  win.on('leave-full-screen', () => { if (settings.general.windowMode === 'fullscreen') { settings.general.windowMode = 'windowed'; saveSettings(); send('window-mode', 'windowed'); } });
+  // video full screen (the player's full-screen button): make sure the window may go full screen in every window mode,
+  // and put the window back exactly as it was afterwards
+  let htmlFs = null;
+  win.webContents.on('enter-html-full-screen', () => {
+    htmlFs = { resizable: win.isResizable(), movable: win.isMovable(), wasFull: win.isFullScreen() };
+    win.setResizable(true); win.setMovable(true);
+    if (!win.isFullScreen()) win.setFullScreen(true);
+  });
+  win.webContents.on('leave-html-full-screen', () => {
+    const st = htmlFs; htmlFs = null; if (!st) return;
+    if (!st.wasFull && win.isFullScreen()) win.setFullScreen(false);
+    setTimeout(() => { if (settings.general.windowMode !== 'windowed') applyWindowMode(settings.general.windowMode); else { win.setResizable(st.resizable); win.setMovable(st.movable); } }, 250);
+  });
+  win.on('leave-full-screen', () => { if (htmlFs) return; if (settings.general.windowMode === 'fullscreen') { settings.general.windowMode = 'windowed'; saveSettings(); send('window-mode', 'windowed'); } });
   win.on('close', (e) => {
     if (quitting) return;
     if (!settings.general.closeToTray) { quitting = true; app.quit(); return; }
