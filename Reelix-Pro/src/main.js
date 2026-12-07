@@ -1355,10 +1355,12 @@ function ipc() {
 app.whenReady().then(async () => {
   const VENDOR = path.join(__dirname, 'renderer', 'vendor');
   protocol.handle('reelix-asset', (req) => {
-    const u = new URL(req.url), f = path.normalize(path.join(VENDOR, u.hostname, decodeURIComponent(u.pathname)));
-    if (!f.startsWith(VENDOR + path.sep) || !fs.existsSync(f)) return new Response('', { status: 404 });
+    const u = new URL(req.url);
+    const ROOT = u.hostname === 'trc' ? path.join(app.getPath('userData'), 'translator') : VENDOR;   // trc = the translator's stored model
+    const f = u.hostname === 'trc' ? path.normalize(path.join(ROOT, path.basename(decodeURIComponent(u.pathname)))) : path.normalize(path.join(VENDOR, u.hostname, decodeURIComponent(u.pathname)));
+    if (!f.startsWith(ROOT + path.sep) || !fs.existsSync(f)) return new Response('', { status: 404 });
     // correct types and CORS so module scripts (translation engine) and WebAssembly load from here
-    const TYPES = { '.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.data': 'application/octet-stream', '.tflite': 'application/octet-stream', '.binarypb': 'application/octet-stream' };
+    const TYPES = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.data': 'application/octet-stream', '.tflite': 'application/octet-stream', '.binarypb': 'application/octet-stream' };
     return net.fetch(require('url').pathToFileURL(f).toString()).then((r) => new Response(r.body, { status: r.status, headers: { 'Content-Type': TYPES[path.extname(f).toLowerCase()] || r.headers.get('content-type') || 'application/octet-stream', 'Access-Control-Allow-Origin': '*' } }));
   });
   license = new License(app.getPath('userData'));

@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' reelix-asset: https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' reelix-asset: https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net">
+<title>Reelix translator</title></head><body>
+<script type="module">
+  // Hidden helper window: translates subtitle lines with M2M100 on this PC. The model is stored by Reelix after the first download.
+  import { pipeline, env } from 'reelix-asset://tf/transformers.bundle.mjs';
+  env.allowLocalModels = false; env.useBrowserCache = false; env.useCustomCache = true;
+  env.customCache = {
+    async match(req) { const url = typeof req === 'string' ? req : req.url; const local = await window.reelix.trCacheGet(url); return local ? fetch(local) : undefined; },
+    async put(req, resp) {
+      const url = typeof req === 'string' ? req : req.url, rd = resp.body.getReader(); let first = true;
+      for (;;) { const { done, value } = await rd.read(); await window.reelix.trCacheChunk(url, done ? null : value, first, done); first = false; if (done) break; }
+    },
+  };
+  let tr = null;
+  window.reelix.on('tr-job', async (j) => {
+    try {
+      if (!tr) tr = await pipeline('translation', 'Xenova/m2m100_418M', { dtype: 'q8', device: 'wasm',
+        progress_callback: (p) => { if (p.status === 'progress' && p.total) window.reelix.trProgress({ id: j.id, p: 0.4 * (p.loaded / p.total), label: 'Downloading the translator (once)' }); } });
+      const out = [];
+      for (let i = 0; i < j.lines.length; i++) {
+        const line = j.lines[i];
+        if (!line.trim()) { out.push(line); continue; }
+        const r = await tr(line, { src_lang: j.src, tgt_lang: j.tgt, max_new_tokens: 256 });
+        out.push((r && r[0] && r[0].translation_text) || line);
+        window.reelix.trProgress({ id: j.id, p: 0.4 + 0.6 * ((i + 1) / j.lines.length), label: 'Translating subtitles' });
+      }
+      window.reelix.trDone({ id: j.id, out });
+    } catch (e) { window.reelix.trDone({ id: j.id, error: String((e && e.message) || e) }); }
+  });
+</script></body></html>

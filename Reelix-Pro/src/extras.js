@@ -279,6 +279,86 @@ async function subtitles(file, opts) {
   } catch (e) { progress(id, e.message, 1, true, { error: true }); throw e; }
 }
 
+// ======================= bleep bad words (word timing from the offline speech engine) =======================
+const BAD = ['fuck', 'fucking', 'fucked', 'fucker', 'motherfucker', 'shit', 'shitty', 'bullshit', 'bitch', 'bitches', 'cunt', 'asshole', 'dick', 'dickhead', 'bastard', 'twat', 'wanker', 'prick', 'slut', 'whore', 'piss', 'pissed', 'cock', 'pussy', 'nigga', 'nigger', 'faggot', 'retard',
+  'fanden', 'satan', 'lort', 'pis', 'kraftedeme', 'røvhul', 'kælling', 'luder', 'pik', 'fisse', 'scheiße', 'scheisse', 'arschloch', 'ficken', 'fick', 'fotze', 'hurensohn', 'wichser', 'schlampe',
+  'mierda', 'puta', 'puto', 'joder', 'cabrón', 'cabron', 'coño', 'gilipollas', 'pendejo', 'merde', 'putain', 'connard', 'connasse', 'salope', 'enculé', 'encule', 'bordel'];
+function parseSrt(t) {
+  const ts = (x) => { const m = x.match(/(\d+):(\d+):(\d+)[,.](\d+)/); return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] + +m[4] / 1000 : 0; };
+  return String(t).replace(/\r/g, '').split(/\n\n+/).map((b) => { const l = b.split('\n'); const i = l.findIndex((x) => x.includes('-->')); if (i < 0) return null; const [a, z] = l[i].split('-->'); return { a: ts(a), b: ts(z), text: l.slice(i + 1).join(' ').trim() }; }).filter(Boolean);
+}
+async function bleep(file, opts) {
+  const o = { ...S().subtitles, ...(opts || {}) }, id = 'bleep_' + Date.now(), P = (label, p) => progress(id, label, p);
+  try {
+    const tools = await ensureSpeech(o.model, P);
+    P('Listening for bad words', 0.52);
+    const wav = path.join(os.tmpdir(), `reelix_bleep_${Date.now()}.wav`), base = wav.replace(/\.wav$/, '');
+    let r = await engine.run(['-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav]);
+    if (r.code !== 0) throw new Error('This video has no sound.');
+    await new Promise((res, rej) => {
+      const p = spawn(tools.exe, ['-m', tools.model, '-f', wav, '-osrt', '-of', base, '-l', o.lang || 'auto', '-ml', '1', '-sow', '-t', String(Math.max(2, Math.min(16, os.cpus().length - 1))), '-pp'], { windowsHide: true, cwd: path.dirname(tools.exe) });
+      const on = (d) => { const m = d.toString().match(/progress\s*=\s*(\d+)%/); if (m) P('Listening for bad words', 0.52 + (+m[1] / 100) * 0.35); };
+      p.stdout.on('data', on); p.stderr.on('data', on); p.on('error', rej); p.on('close', (c) => (c === 0 ? res() : rej(new Error('The speech engine stopped.'))));
+    });
+    fs.rm(wav, { force: true }, () => {});
+    const words = fs.existsSync(base + '.srt') ? parseSrt(fs.readFileSync(base + '.srt', 'utf8')) : []; fs.rm(base + '.srt', { force: true }, () => {});
+    const extra = String(o.bleepWords || '').toLowerCase().split(/[,\n]/).map((w) => w.trim()).filter(Boolean);
+    const list = new Set([...BAD, ...extra]);
+    const hits = words.filter((w) => { const t = w.text.toLowerCase().replace(/[^\p{L}\p{N}']/gu, ''); return t && [...list].some((b) => t === b || (b.length >= 4 && t.startsWith(b))); })
+      .map((w) => [Math.max(0, w.a - 0.06), w.b + 0.06]).slice(0, 300);
+    if (!hits.length) { progress(id, 'No bad words found', 1, true); return { none: true }; }
+    const info = await engine.probe(file), cond = hits.map(([a, b]) => `between(t,${a.toFixed(2)},${b.toFixed(2)})`).join('+');
+    const script = path.join(os.tmpdir(), `reelix_bleep_${Date.now()}.txt`);
+    fs.writeFileSync(script, `[0:a]volume=0:enable='${cond}'[m];sine=f=1000:sample_rate=48000:d=${Math.ceil(info.duration + 1)},volume='0.28*(${cond})':eval=frame[bp];[m][bp]amix=inputs=2:normalize=0:duration=first[a]`);
+    const out = engine.uniquePath(path.dirname(file), path.basename(file, path.extname(file)) + '_bleeped', 'mp4');
+    P('Adding the bleeps', 0.9);
+    r = await engine.run(['-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-filter_complex_script', script, '-map', '0:v?', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out]);
+    fs.rm(script, { force: true }, () => {});
+    if (r.code !== 0) throw new Error('Bleeping failed: ' + r.err.slice(-300));
+    progress(id, `${hits.length} word${hits.length > 1 ? 's' : ''} bleeped`, 1, true);
+    ctx.captured('video', out);
+    return { file: out, count: hits.length };
+  } catch (e) { progress(id, e.message, 1, true, { error: true }); throw e; }
+}
+
+// ======================= translate subtitles (on this PC, M2M100 through Transformers.js) =======================
+let trWin = null, trJobs = new Map();
+function translator() {
+  if (trWin && !trWin.isDestroyed()) return trWin;
+  const { BrowserWindow } = require('electron');
+  trWin = new BrowserWindow({ show: false, width: 400, height: 300, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false } });
+  trWin.loadURL('reelix-asset://tf/translator.html');
+  trWin.on('closed', () => { trWin = null; for (const j of trJobs.values()) j.rej(new Error('The translator stopped.')); trJobs.clear(); });
+  return trWin;
+}
+async function translateSubs(file, src, tgt) {
+  const id = 'tr_' + Date.now(), P = (label, p) => progress(id, label, p);
+  try {
+    const stem = path.join(path.dirname(file), path.basename(file, path.extname(file)).replace(/_subtitled$/, ''));
+    let srt = /\.srt$/i.test(file) ? file : fs.existsSync(stem + '.srt') ? stem + '.srt' : null;
+    if (!srt) { P('Making subtitles first', 0.02); const r = await subtitles(file, { burn: false, lang: src && src !== 'auto' ? src : 'auto' }); srt = r.srt; }
+    const entries = String(fs.readFileSync(srt, 'utf8')).replace(/\r/g, '').split(/\n\n+/).map((b) => b.split('\n')).filter((l) => l.some((x) => x.includes('-->')));
+    const texts = entries.map((l) => l.slice(l.findIndex((x) => x.includes('-->')) + 1).join(' ').trim());
+    P('Preparing the translator (downloaded once, about 500 MB)', 0.05);
+    const w = translator();
+    await new Promise((res) => (w.webContents.isLoading() ? w.webContents.once('did-finish-load', res) : res()));
+    const out = await new Promise((res, rej) => { trJobs.set(id, { res, rej, P }); w.webContents.send('tr-job', { id, lines: texts, src: src && src !== 'auto' ? src : 'en', tgt }); });
+    const txt = entries.map((l, i) => { const k = l.findIndex((x) => x.includes('-->')); return [...l.slice(0, k + 1), out[i] || texts[i]].join('\n'); }).join('\n\n') + '\n';
+    const outSrt = engine.uniquePath(path.dirname(file), path.basename(stem) + '_' + tgt, 'srt'); fs.writeFileSync(outSrt, txt, 'utf8');
+    let video = null;
+    if (!/\.srt$/i.test(file)) {
+      const src2 = fs.existsSync(file) ? file : null;
+      if (src2) {
+        video = engine.uniquePath(path.dirname(file), path.basename(stem) + '_' + tgt, 'mp4');
+        const r = await engine.run(['-hide_banner', '-loglevel', 'error', '-y', '-i', src2, '-i', outSrt, '-map', '0:v?', '-map', '0:a?', '-map', '1', '-c', 'copy', '-c:s', 'mov_text', '-metadata:s:s:0', `language=${tgt}`, '-movflags', '+faststart', video]);
+        if (r.code !== 0) video = null; else ctx.captured('video', video);
+      }
+    }
+    progress(id, 'Translated subtitles ready', 1, true);
+    return { srt: outSrt, file: video };
+  } catch (e) { progress(id, e.message, 1, true, { error: true }); throw e; }
+}
+
 // ======================= YouTube upload =======================
 // youtube = manage the channel's live broadcasts (end them together with Reelix); upload = video uploads
 const YT_SCOPE = 'https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly';
@@ -421,6 +501,21 @@ function init(c) {
   });
   ipcMain.handle('pick-videos', async () => { const r = await dialog.showOpenDialog(ctx.win(), { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Video', extensions: ['mp4', 'mkv', 'mov', 'webm', 'avi'] }] }); return r.canceled ? [] : r.filePaths; });
   ipcMain.handle('subtitles', async (_e, f, o) => { try { return await subtitles(f, o); } catch (e) { return { error: e.message }; } });
+  ipcMain.handle('bleep', async (_e, f, o) => { try { return await bleep(f, o); } catch (e) { return { error: e.message }; } });
+  ipcMain.handle('translate-subs', async (_e, f, src, tgt) => { try { return await translateSubs(f, String(src || 'en'), String(tgt || 'en')); } catch (e) { return { error: e.message }; } });
+  // the translator's model files, kept in the app's data folder after the first download
+  const trCache = () => path.join(ctx.app.getPath('userData'), 'translator');
+  const trName = (u) => require('crypto').createHash('sha1').update(String(u)).digest('hex');
+  ipcMain.handle('tr-cache-get', (_e, u) => (fs.existsSync(path.join(trCache(), trName(u))) ? 'reelix-asset://trc/' + trName(u) : null));
+  ipcMain.handle('tr-cache-chunk', (_e, u, chunk, first, last) => {
+    fs.mkdirSync(trCache(), { recursive: true }); const f = path.join(trCache(), trName(u) + '.part');
+    if (first) fs.writeFileSync(f, Buffer.alloc(0));
+    if (chunk) fs.appendFileSync(f, Buffer.from(chunk));
+    if (last) fs.renameSync(f, path.join(trCache(), trName(u)));
+    return true;
+  });
+  ipcMain.on('tr-progress', (_e, d) => { const j = d && trJobs.get(d.id); if (j && d.p != null) j.P(d.label || 'Translating', 0.1 + d.p * 0.85); });
+  ipcMain.on('tr-done', (_e, d) => { const j = d && trJobs.get(d.id); if (!j) return; trJobs.delete(d.id); if (d.error) j.rej(new Error('Translation failed: ' + d.error)); else j.res(d.out || []); });
   ipcMain.handle('speech-models', () => Object.entries(SPEECH_MODELS).map(([id, m]) => ({ id, label: m.label, installed: fs.existsSync(path.join(speechDir(), path.basename(m.url))) })));
   ipcMain.handle('redact', async (_e, f) => { try { return await redact(f, false); } catch (e) { return { error: e.message }; } });
   ipcMain.handle('yt-connect', async () => { try { return await ytConnect(); } catch (e) { return { error: e.message }; } });

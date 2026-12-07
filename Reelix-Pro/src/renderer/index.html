@@ -1085,6 +1085,7 @@
       <div class="row gap"><label class="field">Quality<select data-bind="subtitles.model" id="subModel"><option value="base">Fast</option><option value="small">Accurate</option></select></label>
         <label class="field">Spoken language<select data-bind="subtitles.lang"><option value="auto">Detect automatically</option><option value="en">English</option><option value="da">Danish</option><option value="de">German</option><option value="es">Spanish</option><option value="fr">French</option><option value="no">Norwegian</option><option value="sv">Swedish</option><option value="nl">Dutch</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="pl">Polish</option><option value="fi">Finnish</option><option value="is">Icelandic</option></select></label>
         <label class="field">Style<select data-bind="subtitles.burn" id="subBurn"><option value="false">Subtitle track (can be turned off)</option><option value="true">Burned into the picture</option></select></label></div>
+      <label class="field wide">Extra words to bleep (comma separated, on top of the built-in list)<textarea class="big-text small" data-bind="subtitles.bleepWords"></textarea></label>
       <p class="hint">Speech is turned into subtitles on your own PC, offline. The speech engine is downloaded once the first time you use it (Fast: about 150 MB, Accurate: about 500 MB). A .srt subtitle file is saved next to the video too.</p>
     </div>
     <div class="card">

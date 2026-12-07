@@ -776,6 +776,19 @@ function openViewer(f) {
       }
     } catch (e) { toast('Face blurring failed: ' + e.message, 'error'); }
   }]);
+  if (f.type === 'video') acts.push(['Bleep bad words', async () => {
+    toast('Listening for bad words… this uses the offline speech engine', 'info', 6000);
+    const r = await api.bleep(f.file, {}); if (r && r.error) return toast(r.error, 'error', 9000);
+    toast(r && r.none ? 'No bad words were found' : `Saved a copy with ${r.count} word${r.count > 1 ? 's' : ''} bleeped`, r && r.none ? 'info' : 'ok'); if (!r.none) loadRecent();
+  }]);
+  if (f.type === 'video') acts.push(['Translate subtitles…', async () => {
+    const LANGS = [['en', 'English'], ['da', 'Danish'], ['de', 'German'], ['es', 'Spanish'], ['fr', 'French'], ['it', 'Italian'], ['nl', 'Dutch'], ['sv', 'Swedish'], ['no', 'Norwegian'], ['pl', 'Polish'], ['pt', 'Portuguese'], ['fi', 'Finnish']];
+    const src = await pickOne('Which language is spoken in the video?', LANGS); if (!src) return;
+    const tgt = await pickOne('Translate the subtitles to', LANGS.filter(([c]) => c !== src)); if (!tgt) return;
+    toast('Translating on your PC. The first time, the translator is downloaded (about 500 MB).', 'info', 9000);
+    const r = await api.translateSubs(f.file, src, tgt); if (r && r.error) return toast(r.error, 'error', 12000);
+    toast(r.file ? 'Saved a copy with translated subtitles (and a .srt file)' : 'Saved the translated .srt file next to the video', 'ok'); loadRecent();
+  }]);
   if (f.type === 'video') acts.push(['Level the volume…', async () => {
     const t = await pickOne('Level the volume for', [['youtube', 'YouTube (-14 LUFS)'], ['tiktok', 'TikTok / Instagram (-14 LUFS)'], ['podcast', 'Podcast (-16 LUFS)'], ['broadcast', 'TV / broadcast (-23 LUFS)']]);
     if (!t) return; const r = await api.loudnorm(f.file, t); if (r && r.error) return toast(r.error, 'error', 9000); toast('Saved a copy with levelled volume', 'ok'); loadRecent(); }]);
