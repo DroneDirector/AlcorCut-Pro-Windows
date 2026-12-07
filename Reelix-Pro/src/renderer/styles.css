@@ -675,3 +675,13 @@ body[data-win="fullscreen"] .tb-btns [data-win="max"],body[data-win="borderless"
 .modal-media img{cursor:zoom-in;image-rendering:auto}
 .modal-media.actual{display:block;overflow:auto;max-height:74vh}
 .modal-media.actual img{max-width:none;max-height:none;height:auto;cursor:zoom-out;display:block;margin:auto}
+
+/* ON AIR indicator in the title bar */
+.tb-onair{-webkit-app-region:no-drag;display:flex;align-items:center;gap:8px;margin-left:12px;padding:4px 12px 4px 10px;border-radius:999px;color:#fff;font-size:12px;
+  background:linear-gradient(180deg,hsl(var(--h) 80% 50%),hsl(var(--h) 85% 32%));box-shadow:0 0 16px hsl(var(--h) 100% 60% / .55);animation:onairGlow 2.4s ease-in-out infinite}
+.tb-onair[hidden]{display:none}
+.tb-onair i{width:9px;height:9px;border-radius:50%;background:#cfe6ff;box-shadow:0 0 8px #9fd0ff;animation:onairPulse 1.2s ease-in-out infinite}
+.tb-onair b{letter-spacing:.12em;font-weight:800}
+.tb-onair span{font-variant-numeric:tabular-nums;opacity:.9}
+@keyframes onairPulse{50%{opacity:.3;transform:scale(.75)}}
+@keyframes onairGlow{50%{box-shadow:0 0 26px hsl(var(--h) 100% 65% / .85)}}

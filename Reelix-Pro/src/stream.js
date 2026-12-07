@@ -19,7 +19,7 @@ const PLATFORMS = {
   custom: { name: 'Custom server', url: '', maxH: 2160, maxFps: 60, codecs: ['h264', 'hevc', 'av1'], kbps: (h, fps) => (h >= 2160 ? 30000 : h >= 1440 ? 16000 : 8000) },
 };
 
-let ff = null, stats = {}, send = () => {}, startedAt = 0, outputsInfo = [];
+let ff = null, stats = {}, send = () => {}, startedAt = 0, outputsInfo = [], onAir = () => {};
 
 /** The plan for each destination: resolution, fps, codec, bitrate. */
 function plan(cfg) {
@@ -75,7 +75,7 @@ function start(cfg, settings) {
   ff.stderr.on('data', (d) => {
     const t = d.toString(); buf += t;
     const m = buf.match(/frame=\s*(\d+).*?fps=\s*([\d.]+).*?bitrate=\s*(\S+).*?speed=\s*(\S+)/s);
-    if (m) { const dr = buf.match(/drop=\s*(\d+)/); stats = { frame: +m[1], fps: +m[2], bitrate: m[3], speed: m[4], dropped: dr ? +dr[1] : 0, time: Date.now() - startedAt }; buf = ''; send('stream-stats', stats); }
+    if (m) { const dr = buf.match(/drop=\s*(\d+)/); stats = { frame: +m[1], fps: +m[2], bitrate: m[3], speed: m[4], dropped: dr ? +dr[1] : 0, time: Date.now() - startedAt }; buf = ''; send('stream-stats', stats); onAir('stats', { stats }); }
     if (/error|failed|refused|denied|invalid|unauthor|forbidden/i.test(t)) errTail = (errTail + t).slice(-1200);
     if (buf.length > 6000) buf = buf.slice(-2000);
   });
@@ -84,7 +84,11 @@ function start(cfg, settings) {
     const wasPurpose = ff && ff.stopping;
     ff = null;
     send('stream-ended', { code, error: !wasPurpose && code !== 0 ? (errTail || 'The stream stopped.').trim().split('\n').slice(-3).join(' ') : null });
+    onAir('off', {});
   });
+  // "on air" only when something actually goes out to a platform (a local recording alone is not)
+  const live = outs.filter((o) => !o.file).map((o) => o.name);
+  if (live.length) onAir('on', { platforms: live, started: startedAt });
   return { ok: true, outputs: outputsInfo };
 }
 function stop() { if (!ff) return; ff.stopping = true; try { ff.stdin.end(); } catch (_) {} setTimeout(() => { if (ff) try { ff.kill(); } catch (_) {} }, 6000); }
@@ -244,6 +248,7 @@ const widgets = (() => {
 
 function init(ctx) {
   widgets.init(ctx);
+  if (ctx.onAir) onAir = ctx.onAir;
   send = ctx.send;
   projects.init(ctx);
   ipcMain.handle('desktop-sources', async () => (await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 180 }, fetchWindowIcons: false }))

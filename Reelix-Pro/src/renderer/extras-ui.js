@@ -293,6 +293,22 @@
     const r = await api.editRender(spec); if (r.error) toast(r.error, 'error');
   };
   window.__reelixOpenEditor = openClipEditor;
+
+  // ---------- ON AIR indicator in the title bar ----------
+  let airT = null;
+  api.on('onair-state', (d) => {
+    const pill = $('#tbOnAir'); clearInterval(airT);
+    pill.hidden = !d.on; document.body.classList.toggle('on-air', !!d.on);
+    if (!d.on) return;
+    pill.title = T('Live on') + ' ' + (d.platforms || []).join(', ');
+    const two = (n) => String(n).padStart(2, '0');
+    const tick = () => { const s = Math.floor((Date.now() - d.started) / 1000); $('#tbOnAirT').textContent = `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; };
+    tick(); airT = setInterval(tick, 1000);
+  });
+  pill_click: { const p = $('#tbOnAir'); p.onclick = () => document.querySelector('.nav[data-page="live"]').click(); }
+  // sign settings take effect right away
+  $('#onAirOpts').addEventListener('change', () => setTimeout(() => api.onAirRefresh(), 150));
+  $('#onAirPos').addEventListener('change', () => setTimeout(() => api.onAirRefresh(), 150));
   // keep the interface language in step with the saved setting
   (function syncLang() { const s = window.__reelixSettings && window.__reelixSettings(); if (!s || !window.i18n) return setTimeout(syncLang, 300); window.i18n.setLang(s.general.language || 'auto'); })();
 })();

@@ -900,5 +900,22 @@
 "Press keys… (Esc or click to cancel)": "Appuyez sur des touches… (Échap ou clic pour annuler)",
 "Hold buttons on controller… (Esc or click to cancel)": "Maintenez les boutons de la manette… (Échap ou clic pour annuler)",
 "Click to view at 100% (actual pixels)": "Cliquez pour afficher à 100 % (pixels réels)",
-"Click to fit to the window": "Cliquez pour ajuster à la fenêtre"
+"Click to fit to the window": "Cliquez pour ajuster à la fenêtre",
+"You are on air": "Vous êtes à l'antenne",
+"Live on {0}": "En direct sur {0}",
+"Off air": "Hors antenne",
+"The stream has ended ({0} min).": "Le direct est terminé ({0} min).",
+"Saved on YouTube": "Enregistré sur YouTube",
+"YouTube keeps your stream as a video on your channel. Find it in YouTube Studio → Content → Live.": "YouTube conserve votre direct comme vidéo sur votre chaîne. Retrouvez-le dans YouTube Studio → Contenu → En direct.",
+"ON AIR sign": "Panneau ON AIR",
+"Show an ON AIR sign on my screen while I'm live": "Afficher un panneau ON AIR sur mon écran pendant le direct",
+"Hide the sign from the stream and recordings (only you see it)": "Masquer le panneau du direct et des enregistrements (vous seul le voyez)",
+"Compact sign (without time and stream health)": "Panneau compact (sans durée ni état du direct)",
+"Show \"ON AIR\" in the window title and on the taskbar icon": "Afficher « ON AIR » dans le titre de la fenêtre et sur l'icône de la barre des tâches",
+"Sign position": "Position du panneau",
+"The sign shows how long you've been live, where you're streaming, the upload bitrate and any dropped frames. Drag it anywhere; double-click it to make it smaller or bigger.": "Le panneau indique depuis combien de temps vous êtes en direct, où vous diffusez, le débit montant et les images perdues. Déplacez-le où vous voulez ; double-cliquez pour le réduire ou l'agrandir.",
+"You are live": "Vous êtes en direct",
+"Live on": "En direct sur",
+"Double-click to show more or less": "Double-cliquez pour afficher plus ou moins",
+"{0} dropped": "{0} perdues"
 });

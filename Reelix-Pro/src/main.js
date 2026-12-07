@@ -57,6 +57,7 @@ function defaults() {
       camera: '', cameraRes: '1920x1080', mic: '', monitorDevice: '', desktopAudio: true,
       micNoise: true, micGate: false, gateDb: -45, micComp: true, micGain: 0, monitor: false,
       transition: 'fade', transitionMs: 400, record: false, connCheck: true, recordCodec: 'hevc', recordKbps: 40000,
+      onAir: { show: true, position: 'tr', hide: true, compact: false, title: true },
       dest: {
         youtube: { enabled: false, key: '', server: '', quality: 'max', codec: 'h264', height: 1080, kbps: 12000 },
         twitch: { enabled: false, key: '', server: '', quality: 'max', codec: 'h264', height: 1080, kbps: 6000 },
@@ -465,10 +466,75 @@ function registerHotkeys() {
   for (const a of ['record', 'pause', 'screenshot', 'region', 'replay', 'ocr', 'scrollShot', 'windowShot', 'picker', 'ruler', 'timelapse', 'live', 'micMute', 'marker', 'draw', 'guide', 'repeatShot']) reg(h[a], () => runAction(a));
   return bad;
 }
+// ---------------- ON AIR sign (while live streaming) ----------------
+let onAirWin = null, onAirState = null;   // { platforms, started }
+function blueDot(size) {   // small glowing blue dot for the taskbar overlay
+  const b = Buffer.alloc(size * size * 4), c = (size - 1) / 2, r = size / 2 - 0.5;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const d = Math.hypot(x - c, y - c), a = Math.max(0, Math.min(1, r - d + 0.5)), i = (y * size + x) * 4, edge = d > r - 2;
+    b[i] = 255; b[i + 1] = edge ? 120 : 170; b[i + 2] = edge ? 20 : 60; b[i + 3] = Math.round(a * 255);   // BGRA
+  }
+  return nativeImage.createFromBitmap(b, { width: size, height: size });
+}
+function placeOnAir() {
+  if (!onAirWin || onAirWin.isDestroyed()) return;
+  const o = settings.live.onAir, d = screen.getPrimaryDisplay().workArea, [w, h] = onAirWin.getSize(), m = 14;
+  const x = o.position.endsWith('l') ? d.x + m : d.x + d.width - w - m, y = o.position.startsWith('b') ? d.y + d.height - h - m : d.y + m;
+  onAirWin.setPosition(Math.round(x), Math.round(y));
+}
+function showOnAir() {
+  const o = settings.live.onAir;
+  if (!o.show || !onAirState) return;
+  if (onAirWin && !onAirWin.isDestroyed()) { onAirWin.setContentProtection(o.hide !== false); return; }
+  onAirWin = new BrowserWindow({ width: o.compact ? 200 : 330, height: o.compact ? 66 : 84, frame: false, transparent: true, resizable: false, alwaysOnTop: true,
+    skipTaskbar: true, focusable: false, hasShadow: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
+  onAirWin.setAlwaysOnTop(true, 'screen-saver');
+  onAirWin.setContentProtection(o.hide !== false);   // never visible to viewers or in recordings
+  onAirWin.loadFile(R('onair.html'));
+  onAirWin.once('ready-to-show', () => { placeOnAir(); onAirWin.showInactive(); onAirWin.webContents.send('onair', { ...onAirState, compact: !!o.compact }); });
+  onAirWin.on('closed', () => { onAirWin = null; });
+}
+function hideOnAir() {
+  if (!onAirWin || onAirWin.isDestroyed()) return;
+  const w = onAirWin; w.webContents.send('onair', { ending: true }); setTimeout(() => { if (!w.isDestroyed()) w.close(); }, 550);
+}
+function onAirEvent(kind, d) {
+  if (kind === 'on') {
+    onAirState = { platforms: d.platforms, started: d.started };
+    showOnAir();
+    if (win && settings.live.onAir.title !== false) { win.setTitle('ON AIR - Reelix Pro'); try { win.setOverlayIcon(blueDot(16), 'On air'); } catch (_) {} }
+    send('onair-state', { on: true, ...onAirState });
+    notify('You are on air', `Live on ${d.platforms.join(', ')}`);
+  } else if (kind === 'off') {
+    if (!onAirState) return;
+    const mins = Math.round((Date.now() - onAirState.started) / 60000), wasYt = (onAirState.platforms || []).includes('YouTube');
+    onAirState = null; hideOnAir();
+    if (wasYt) setTimeout(() => notify('Saved on YouTube', 'YouTube keeps your stream as a video on your channel. Find it in YouTube Studio → Content → Live.'), 4000);
+    if (win) { win.setTitle('Reelix Pro'); try { win.setOverlayIcon(null, ''); } catch (_) {} }
+    send('onair-state', { on: false });
+    notify('Off air', `The stream has ended (${mins} min).`);
+  } else if (kind === 'stats') {
+    if (onAirWin && !onAirWin.isDestroyed()) onAirWin.webContents.send('onair', { stats: d.stats });
+  }
+  updateTray();
+}
+ipcMain.on('onair-toggle', () => {   // double-click the sign: compact <-> full
+  const o = settings.live.onAir; o.compact = !o.compact; saveSettings();
+  if (onAirWin && !onAirWin.isDestroyed()) { onAirWin.setSize(o.compact ? 200 : 330, o.compact ? 66 : 84); placeOnAir(); onAirWin.webContents.send('onair', { compact: o.compact }); }
+});
+ipcMain.on('onair-refresh', () => {
+  if (!onAirState) return;
+  const o = settings.live.onAir;
+  if (!o.show) return hideOnAir();
+  showOnAir();
+  if (onAirWin && !onAirWin.isDestroyed()) { onAirWin.setSize(o.compact ? 200 : 330, o.compact ? 66 : 84); onAirWin.webContents.send('onair', { compact: !!o.compact }); placeOnAir(); }
+  if (win) { if (o.title !== false) { win.setTitle('ON AIR - Reelix Pro'); try { win.setOverlayIcon(blueDot(16), 'On air'); } catch (_) {} } else { win.setTitle('Reelix Pro'); try { win.setOverlayIcon(null, ''); } catch (_) {} } }
+});
+
 function updateTray() {
   if (!tray) return;
   const rec = !!recorder;
-  tray.setToolTip(rec ? 'Reelix Pro - recording' : 'Reelix Pro');
+  tray.setToolTip(onAirState ? 'Reelix Pro - ON AIR' : rec ? 'Reelix Pro - recording' : 'Reelix Pro');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: tr('Open Reelix'), click: () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } },
     { type: 'separator' },
@@ -724,7 +790,7 @@ app.whenReady().then(async () => {
   });
   extras.init({ app, win: () => win, settings: () => settings, saveSettings, send, notify, outDir, captured, doScreenshot, recording: () => !!recorder,
     displayFor: () => screen.getAllDisplays()[settings.video.display || 0] || screen.getPrimaryDisplay(), seal, unseal, license: () => license, activated });
-  stream.init({ send, settings: () => settings, outDir, defaults: () => defaults().live, sealLive, unsealLive,
+  stream.init({ send, settings: () => settings, outDir, onAir: onAirEvent, defaults: () => defaults().live, sealLive, unsealLive,
     setLive: (live) => { settings.live = merge(defaults().live, live || {}); saveSettings(); return settings; } });
   createMain();
   tray = new Tray(nativeImage.createFromPath(R('tray.png')));

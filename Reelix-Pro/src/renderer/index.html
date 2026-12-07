@@ -12,6 +12,7 @@
 <header class="titlebar">
   <div class="brand"><img src="icon.png" alt=""><b>Reelix</b><span>Pro</span></div>
   <div class="tb-status" id="tbStatus"></div>
+  <div class="tb-onair" id="tbOnAir" hidden title="You are live"><i></i><b>ON AIR</b><span id="tbOnAirT">0:00:00</span></div>
   <div class="tb-btns">
     <button data-win="min" title="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
     <button data-win="max" title="Maximize"><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7"/></svg></button>
@@ -519,6 +520,13 @@
       </div>
       <div class="toggles"><label class="tg"><input type="checkbox" data-bind="live.record"><i></i>Also record the stream to my Videos folder</label>
         <label class="tg"><input type="checkbox" data-bind="live.connCheck"><i></i>Show the connection check before going live</label></div>
+      <div class="sub-h">ON AIR sign</div>
+      <div class="toggles" id="onAirOpts"><label class="tg"><input type="checkbox" data-bind="live.onAir.show"><i></i>Show an ON AIR sign on my screen while I'm live</label>
+        <label class="tg"><input type="checkbox" data-bind="live.onAir.hide"><i></i>Hide the sign from the stream and recordings (only you see it)</label>
+        <label class="tg"><input type="checkbox" data-bind="live.onAir.compact"><i></i>Compact sign (without time and stream health)</label>
+        <label class="tg"><input type="checkbox" data-bind="live.onAir.title"><i></i>Show "ON AIR" in the window title and on the taskbar icon</label></div>
+      <div class="row gap"><label class="field">Sign position<select data-bind="live.onAir.position" id="onAirPos"><option value="tr">Top right</option><option value="tl">Top left</option><option value="br">Bottom right</option><option value="bl">Bottom left</option></select></label></div>
+      <p class="hint">The sign shows how long you've been live, where you're streaming, the upload bitrate and any dropped frames. Drag it anywhere; double-click it to make it smaller or bigger.</p>
       <div class="sub-h">Platforms</div>
       <div id="lsDest"></div>
       <div class="s" id="lsPlan"></div>

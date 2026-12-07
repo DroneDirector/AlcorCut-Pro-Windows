@@ -900,5 +900,22 @@
 "Press keys… (Esc or click to cancel)": "Tryk på taster… (Esc eller klik for at annullere)",
 "Hold buttons on controller… (Esc or click to cancel)": "Hold knapper nede på controlleren… (Esc eller klik for at annullere)",
 "Click to view at 100% (actual pixels)": "Klik for at se i 100 % (faktiske pixels)",
-"Click to fit to the window": "Klik for at tilpasse til vinduet"
+"Click to fit to the window": "Klik for at tilpasse til vinduet",
+"You are on air": "Du er on air",
+"Live on {0}": "Live på {0}",
+"Off air": "Off air",
+"The stream has ended ({0} min).": "Streamen er slut ({0} min).",
+"Saved on YouTube": "Gemt på YouTube",
+"YouTube keeps your stream as a video on your channel. Find it in YouTube Studio → Content → Live.": "YouTube gemmer din stream som en video på din kanal. Find den i YouTube Studio → Indhold → Live.",
+"ON AIR sign": "ON AIR-skilt",
+"Show an ON AIR sign on my screen while I'm live": "Vis et ON AIR-skilt på min skærm, mens jeg er live",
+"Hide the sign from the stream and recordings (only you see it)": "Skjul skiltet fra streamen og optagelser (kun du ser det)",
+"Compact sign (without time and stream health)": "Kompakt skilt (uden tid og streamstatus)",
+"Show \"ON AIR\" in the window title and on the taskbar icon": "Vis \"ON AIR\" i vinduestitlen og på proceslinjeikonet",
+"Sign position": "Skiltets placering",
+"The sign shows how long you've been live, where you're streaming, the upload bitrate and any dropped frames. Drag it anywhere; double-click it to make it smaller or bigger.": "Skiltet viser, hvor længe du har været live, hvor du streamer, upload-bitraten og eventuelle tabte billeder. Træk det hvorhen du vil; dobbeltklik for at gøre det mindre eller større.",
+"You are live": "Du er live",
+"Live on": "Live på",
+"Double-click to show more or less": "Dobbeltklik for at vise mere eller mindre",
+"{0} dropped": "{0} tabt"
 });

@@ -34,6 +34,8 @@ contextBridge.exposeInMainWorld('reelix', {
   studioGet: invoke('studio-get'),
   studioSave: invoke('studio-save'),
   fullPreview: invoke('full-preview'),
+  onAirToggle: () => ipcRenderer.send('onair-toggle'),
+  onAirRefresh: () => ipcRenderer.send('onair-refresh'),
   markersGet: invoke('markers-get'),
   probe: invoke('probe'),
   exportPresets: invoke('export-presets'),
@@ -121,7 +123,7 @@ contextBridge.exposeInMainWorld('reelix', {
   padInput: (d) => ipcRenderer.send('pad-input', d),
   on: (ch, fn) => {
     const allowed = ['captured', 'toast', 'rec-state', 'rec-tick', 'update', 'encoders', 'log', 'win-state', 'audio-stop',
-      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation', 'ocr-result', 'window-shot', 'timelapse', 'fb-progress', 'audio-rotate', 'audio-start', 'stream-stats', 'stream-ended', 'studio-action', 'window-mode', 'widget-frame', 'widget-error', 'hud-marker', 'draw-config', 'guide-state', 'repeat-state', 'task-progress', 'i18n'];
+      'theme', 'pad-config', 'pad-input', 'replay-state', 'need-activation', 'ocr-result', 'window-shot', 'timelapse', 'fb-progress', 'audio-rotate', 'audio-start', 'stream-stats', 'stream-ended', 'studio-action', 'window-mode', 'widget-frame', 'widget-error', 'hud-marker', 'draw-config', 'guide-state', 'repeat-state', 'task-progress', 'i18n', 'onair', 'onair-state'];
     if (allowed.includes(ch)) ipcRenderer.on(ch, (_e, d) => fn(d));
   }
 });

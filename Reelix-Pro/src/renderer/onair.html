@@ -1,0 +1,47 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><script src="look.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+  html,body{margin:0;background:transparent;overflow:hidden;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;user-select:none}
+  .sign{-webkit-app-region:drag;margin:10px;padding:10px 16px 10px 14px;border-radius:16px;display:flex;align-items:center;gap:12px;color:#fff;cursor:move;
+    background:linear-gradient(180deg,hsl(var(--h) 75% 34% / .94),hsl(var(--h) 80% 15% / .96));
+    border:1px solid hsl(var(--h) 95% 70% / .55);box-shadow:0 0 0 1px rgba(0,0,0,.25),0 10px 30px rgba(0,0,0,.45),0 0 26px hsl(var(--h) 100% 60% / .45);animation:glow 2.4s ease-in-out infinite}
+  @keyframes glow{50%{box-shadow:0 0 0 1px rgba(0,0,0,.25),0 10px 30px rgba(0,0,0,.45),0 0 40px hsl(var(--h) 100% 65% / .75)}}
+  .lamp{width:14px;height:14px;border-radius:50%;flex:none;background:hsl(var(--h) 100% 72%);box-shadow:0 0 6px hsl(var(--h) 100% 75%),0 0 18px hsl(var(--h) 100% 60%);animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.35;transform:scale(.8)}}
+  .txt{display:flex;flex-direction:column;line-height:1.1;min-width:0}
+  .big{font-weight:800;font-size:20px;letter-spacing:.14em;text-shadow:0 0 12px hsl(var(--h) 100% 70% / .8)}
+  .row{display:flex;gap:10px;font-size:12px;color:#d6e6ff;white-space:nowrap;margin-top:3px}
+  .t{font-variant-numeric:tabular-nums;font-weight:700;color:#fff}
+  .warn{color:#9fd0ff;font-weight:700}
+  .compact .row{display:none} .compact .big{font-size:17px}
+  .sign.ending{opacity:0;transform:scale(.96);transition:opacity .5s,transform .5s}
+</style></head>
+<body>
+<div class="sign" id="sign" title="Double-click to show more or less">
+  <div class="lamp"></div>
+  <div class="txt">
+    <div class="big">ON AIR</div>
+    <div class="row"><span class="t" id="time">0:00:00</span><span id="where"></span><span id="health"></span></div>
+  </div>
+</div>
+<script>
+  // Reelix Pro - "ON AIR" sign shown while streaming. Hidden from captures, so viewers never see it.
+  let started = Date.now(), platforms = [];
+  const $ = (id) => document.getElementById(id);
+  const two = (n) => String(n).padStart(2, '0');
+  setInterval(() => { const s = Math.floor((Date.now() - started) / 1000); $('time').textContent = `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; }, 500);
+  reelix.on('onair', (d) => {
+    if (d.started) started = d.started;
+    if (d.platforms) { platforms = d.platforms; $('where').textContent = platforms.join(' · '); }
+    if (d.compact != null) $('sign').classList.toggle('compact', d.compact);
+    if (d.stats) {
+      const kb = parseFloat(d.stats.bitrate) || 0, dr = d.stats.dropped || 0;
+      $('health').innerHTML = `${kb ? Math.round(kb / 100) / 10 + ' Mbps' : ''}${dr ? ` · <span class="warn">${dr} dropped</span>` : ''}`;
+    }
+    if (d.ending) $('sign').classList.add('ending');
+  });
+  $('sign').ondblclick = () => reelix.onAirToggle();
+</script>
+<script src="i18n.js"></script>
+</body></html>

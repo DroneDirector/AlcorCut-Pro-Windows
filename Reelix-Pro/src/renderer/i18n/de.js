@@ -900,5 +900,22 @@
 "Press keys… (Esc or click to cancel)": "Tasten drücken… (Esc oder Klick zum Abbrechen)",
 "Hold buttons on controller… (Esc or click to cancel)": "Tasten am Controller halten… (Esc oder Klick zum Abbrechen)",
 "Click to view at 100% (actual pixels)": "Klicken für 100 % (tatsächliche Pixel)",
-"Click to fit to the window": "Klicken, um an das Fenster anzupassen"
+"Click to fit to the window": "Klicken, um an das Fenster anzupassen",
+"You are on air": "Du bist on air",
+"Live on {0}": "Live auf {0}",
+"Off air": "Off air",
+"The stream has ended ({0} min).": "Der Stream ist beendet ({0} Min.).",
+"Saved on YouTube": "Auf YouTube gespeichert",
+"YouTube keeps your stream as a video on your channel. Find it in YouTube Studio → Content → Live.": "YouTube speichert deinen Stream als Video auf deinem Kanal. Du findest ihn in YouTube Studio → Inhalte → Livestreams.",
+"ON AIR sign": "ON-AIR-Schild",
+"Show an ON AIR sign on my screen while I'm live": "Ein ON-AIR-Schild auf meinem Bildschirm zeigen, während ich live bin",
+"Hide the sign from the stream and recordings (only you see it)": "Schild im Stream und in Aufnahmen ausblenden (nur du siehst es)",
+"Compact sign (without time and stream health)": "Kompaktes Schild (ohne Zeit und Stream-Zustand)",
+"Show \"ON AIR\" in the window title and on the taskbar icon": "„ON AIR“ im Fenstertitel und am Taskleistensymbol zeigen",
+"Sign position": "Position des Schilds",
+"The sign shows how long you've been live, where you're streaming, the upload bitrate and any dropped frames. Drag it anywhere; double-click it to make it smaller or bigger.": "Das Schild zeigt, wie lange du live bist, wohin du streamst, die Upload-Bitrate und verworfene Frames. Zieh es beliebig hin; Doppelklick macht es kleiner oder größer.",
+"You are live": "Du bist live",
+"Live on": "Live auf",
+"Double-click to show more or less": "Doppelklick für mehr oder weniger",
+"{0} dropped": "{0} verworfen"
 });

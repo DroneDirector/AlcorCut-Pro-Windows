@@ -900,5 +900,22 @@
 "Press keys… (Esc or click to cancel)": "Pulsa teclas… (Esc o clic para cancelar)",
 "Hold buttons on controller… (Esc or click to cancel)": "Mantén pulsados los botones del mando… (Esc o clic para cancelar)",
 "Click to view at 100% (actual pixels)": "Haz clic para ver al 100 % (píxeles reales)",
-"Click to fit to the window": "Haz clic para ajustar a la ventana"
+"Click to fit to the window": "Haz clic para ajustar a la ventana",
+"You are on air": "Estás en el aire",
+"Live on {0}": "En directo en {0}",
+"Off air": "Fuera del aire",
+"The stream has ended ({0} min).": "La emisión ha terminado ({0} min).",
+"Saved on YouTube": "Guardado en YouTube",
+"YouTube keeps your stream as a video on your channel. Find it in YouTube Studio → Content → Live.": "YouTube guarda tu emisión como vídeo en tu canal. La encontrarás en YouTube Studio → Contenido → En directo.",
+"ON AIR sign": "Cartel ON AIR",
+"Show an ON AIR sign on my screen while I'm live": "Mostrar un cartel ON AIR en mi pantalla mientras estoy en directo",
+"Hide the sign from the stream and recordings (only you see it)": "Ocultar el cartel de la emisión y las grabaciones (solo lo ves tú)",
+"Compact sign (without time and stream health)": "Cartel compacto (sin tiempo ni estado de la emisión)",
+"Show \"ON AIR\" in the window title and on the taskbar icon": "Mostrar «ON AIR» en el título de la ventana y en el icono de la barra de tareas",
+"Sign position": "Posición del cartel",
+"The sign shows how long you've been live, where you're streaming, the upload bitrate and any dropped frames. Drag it anywhere; double-click it to make it smaller or bigger.": "El cartel muestra cuánto tiempo llevas en directo, dónde emites, la tasa de subida y los fotogramas perdidos. Arrástralo donde quieras; doble clic para hacerlo más pequeño o más grande.",
+"You are live": "Estás en directo",
+"Live on": "En directo en",
+"Double-click to show more or less": "Doble clic para mostrar más o menos",
+"{0} dropped": "{0} perdidos"
 });
