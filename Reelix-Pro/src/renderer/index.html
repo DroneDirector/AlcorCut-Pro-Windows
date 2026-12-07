@@ -915,6 +915,25 @@
       <div class="row gap mt"><button class="btn ghost danger" id="resetBtn">Reset all settings</button></div>
     </div>
     <div class="card">
+      <div class="card-h"><h3>Send to Discord</h3><label class="tg"><input type="checkbox" data-bind="share.discord.enabled"><i></i>On</label></div>
+      <label class="field wide">Discord webhook link<input data-bind="share.discord.url" id="dcUrl" placeholder="https://discord.com/api/webhooks/…" spellcheck="false"></label>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" data-bind="share.discord.images"><i></i>Screenshots</label>
+        <label class="tg"><input type="checkbox" data-bind="share.discord.videos"><i></i>Recordings and replays</label>
+        <label class="tg"><input type="checkbox" data-bind="share.discord.shrink"><i></i>Make big clips smaller to fit</label>
+      </div>
+      <div class="row gap"><label class="field">Size limit<select data-bind="share.discord.limitMB" data-num><option value="10">10 MB (normal servers)</option><option value="50">50 MB (boosted level 2)</option><option value="100">100 MB (boosted level 3)</option></select></label>
+        <label class="field wide">Message (optional)<input data-bind="share.discord.message" placeholder="New {type}: {file}"></label></div>
+      <div class="row gap"><button class="btn ghost small" id="dcTest">Send a test message</button></div>
+      <p class="hint">New captures are posted to the Discord channel automatically. In Discord: open the channel's settings → Integrations → Webhooks → New Webhook → Copy Webhook URL, and paste it here. No Discord login is needed, and the link is stored encrypted on this PC.</p>
+    </div>
+    <div class="card" id="profilesCard">
+      <div class="card-h"><h3>Game profiles</h3><label class="tg"><input type="checkbox" data-bind="profiles.enabled"><i></i>Switch automatically</label></div>
+      <div id="profList"></div>
+      <div class="row gap"><label class="field">New profile for<select id="profAdd"><option value="">Choose a running game…</option></select></label><button class="btn ghost small" id="profRefresh">Refresh list</button></div>
+      <p class="hint">A profile remembers your recording quality, audio, stats overlay, instant replay and camera settings for one game. Set things up the way you want for that game, then create or update its profile. When the game comes to the front, Reelix switches to its profile; when the game closes, your normal settings come back. Changes made while a profile is in use are not kept, so update the profile instead. Reelix never switches during a recording.</p>
+    </div>
+    <div class="card">
       <h3>Behaviour</h3>
       <div class="toggles col">
         <label class="tg"><input type="checkbox" data-bind="general.hideFromCapture"><i></i>Hide Reelix's window from recordings &amp; screenshots</label>

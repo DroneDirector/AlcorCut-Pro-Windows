@@ -39,8 +39,14 @@ booster.init({ userData: app.getPath('userData'), settings: () => settings, send
 const gameOverlay = require('./gameoverlay');
 const recovery = require('./recovery');
 const fps = require('./fps');
+const profiles = require('./profiles');
+const discord = require('./discord');
 const activeTmp2 = () => [recorder && recorder.tmpDir, replay && replay.tmpDir];
 fps.init({ foreground: () => winHelper.foreground(), log: (l) => crash.log(l) });
+discord.init({ ipcMain, settings: () => settings, log: (l) => crash.log(l), toast: (kind, text) => send('toast', { kind, text }),
+  progress: (id, label, p, done) => send('task-progress', { id, label, p, done: !!done }) });
+profiles.init({ settings: () => settings, apps: () => winHelper.apps(), foreground: () => winHelper.foreground(), recording: () => !!recorder,
+  apply: (d) => send('settings-apply', d), toast: (kind, text) => send('toast', { kind, text }) });
 gameOverlay.init({
   settings: () => settings, gpu: () => winHelper.gpu(), recent: () => recent(), runAction: (a) => runAction(a, true), booster,
   recState: () => ({ state: recorder ? recorder.state : 'idle', elapsed: elapsed() }),
@@ -91,6 +97,8 @@ function defaults() {
     webcam: { enabled: false, device: '', size: 22, position: 'bl', shape: 'rounded', mirror: true, extra: [] },
     replay: { enabled: false, seconds: 60 },
     privacy: { stats: false },
+    profiles: { enabled: true, list: [], active: null },
+    share: { discord: { enabled: false, url: '', images: true, videos: true, shrink: true, limitMB: 10, message: '' } },
     booster: { plan: 'high', closeApps: [], force: false, memory: true, gameMode: true, quiet: true, dns: false, temp: false, priority: true, auto: false, games: [], sound: true, launch: { enabled: false, active: '', games: [] } },
     live: {
       canvas: { w: 1920, h: 1080, fps: 60 },
@@ -157,10 +165,10 @@ const sealLive = (live) => mapLiveKeys(live, seal);
 const unsealLive = (live) => mapLiveKeys(live, unseal);
 function saveSettings() {
   fs.mkdirSync(path.dirname(SETTINGS_FILE()), { recursive: true });
-  const out = { ...settings, live: sealLive(settings.live), facebook: { ...settings.facebook, token: seal(settings.facebook.token) }, youtube: { ...settings.youtube, token: seal(settings.youtube.token), clientSecret: seal(settings.youtube.clientSecret) } };
+  const out = { ...settings, share: { ...settings.share, discord: { ...(settings.share || {}).discord, url: seal(((settings.share || {}).discord || {}).url) } }, live: sealLive(settings.live), facebook: { ...settings.facebook, token: seal(settings.facebook.token) }, youtube: { ...settings.youtube, token: seal(settings.youtube.token), clientSecret: seal(settings.youtube.clientSecret) } };
   fs.writeFileSync(SETTINGS_FILE(), JSON.stringify(out, null, 2));
 }
-function unsealSettings() { settings.live = unsealLive(settings.live); settings.facebook.token = unseal(settings.facebook.token); settings.youtube.token = unseal(settings.youtube.token); settings.youtube.clientSecret = unseal(settings.youtube.clientSecret); }
+function unsealSettings() { if (settings.share && settings.share.discord) settings.share.discord.url = unseal(settings.share.discord.url); settings.live = unsealLive(settings.live); settings.facebook.token = unseal(settings.facebook.token); settings.youtube.token = unseal(settings.youtube.token); settings.youtube.clientSecret = unseal(settings.youtube.clientSecret); }
 
 function outDir(kind) {
   let d = kind === 'video' ? settings.storage.videoDir : settings.storage.imageDir;
@@ -358,6 +366,7 @@ async function captured(type, file, fg) {
   notify(type === 'image' ? 'Screenshot saved' : type === 'audio' ? 'Audio saved' : 'Recording saved', path.basename(file), file);
   features.record(file, type, fg || (await features.foreground()));
   creator.afterCapture(type, file).catch(() => {});
+  discord.queueSend(type, file);
   if (settings.storage.autoCloud && settings.storage.cloudDir) {
     try { fs.copyFileSync(file, engine.uniquePath(settings.storage.cloudDir, path.basename(file, path.extname(file)), path.extname(file).slice(1))); } catch (_) {}
   }
@@ -1004,6 +1013,7 @@ function ipc() {
   // ---------- interrupted recordings ----------
   const activeTmp = () => [recorder && recorder.tmpDir, replay && replay.tmpDir];
   ipcMain.handle('fps-need', (_e, tag, on) => { fps.need('ui-' + String(tag), !!on); return fps.get(); });
+  ipcMain.handle('profile-snapshot', () => profiles.snapshot());
   ipcMain.handle('fps-get', () => fps.get());
   ipcMain.handle('fps-allow', () => fps.allow());
   ipcMain.handle('recovery-list', () => recovery.scan(activeTmp()));

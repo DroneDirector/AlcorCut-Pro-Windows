@@ -66,7 +66,7 @@ function log(line) {
 function tailLog() { return LOG.slice(-80).join('\n'); }
 
 // ---------- support: all logs in one zip, e-mailed with the PC's mail program (attachment) or, if it has none, by mail link + zip ----------
-const SECRET = /token|secret|key|password|pass|refresh|access/i;
+const SECRET = /token|secret|key|password|pass|refresh|access|webhook|^url$/i;
 function scrub(o) { if (Array.isArray(o)) return o.map(scrub); if (o && typeof o === 'object') { const r = {}; for (const [k, v] of Object.entries(o)) r[k] = SECRET.test(k) && typeof v === 'string' && v ? '(hidden)' : scrub(v); return r; } return o; }
 function bundle(note, extraReport, withSettings) {
   const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);

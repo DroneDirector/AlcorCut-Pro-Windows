@@ -558,7 +558,9 @@ function renderSelBar() {
   const n = LIB.sel.size, inAlbum = !['all', 'fav'].includes(LIB.view) && !/^(smart|tag):/.test(LIB.view), inTag = LIB.view.startsWith('tag:');
   bar.innerHTML = `<button class="btn ghost small" data-s="mode">${n ? `${n} selected` : 'Select'}</button><button class="btn ghost small" data-s="all">Select all</button>`
     + (n ? `<button class="btn ghost small" data-s="none">Clear</button><button class="btn ghost small" data-s="fav">★ Favourite</button><button class="btn ghost small" data-s="move">Move to album…</button><button class="btn ghost small" data-s="copy">Copy to album…</button><button class="btn ghost small" data-s="tag"># Tag…</button>` + (inTag ? `<button class="btn ghost small" data-s="untag">Remove this tag</button>` : '')
-      + (inAlbum ? `<button class="btn ghost small" data-s="out">Remove from this album</button>` : '') + `<button class="btn ghost small danger" data-s="del">Delete…</button>` : '');
+      + (inAlbum ? `<button class="btn ghost small" data-s="out">Remove from this album</button>` : '')
+      + ([...LIB.sel].filter((f) => /\.(mp4|mkv|mov|webm|avi)$/i.test(f)).length >= 2 ? `<button class="btn ghost small" data-s="join">Join into one video…</button>` : '')
+      + `<button class="btn ghost small danger" data-s="del">Delete…</button>` : '');
   $$('button', bar).forEach((b) => (b.onclick = () => selAction(b.dataset.s)));
 }
 async function selAction(a) {
@@ -569,6 +571,12 @@ async function selAction(a) {
   if (a === 'fav') { LIB.toggleFav(files, true); toast(`${files.length} added to Favourites`, 'ok'); return renderGallery(); }
   if (a === 'move' || a === 'copy') return pickAlbum(files, a);
   if (a === 'out') { LIB.removeFrom(LIB.view, files); LIB.sel.clear(); toast(`Removed ${files.length} from the album (the files are kept)`, 'ok'); return renderGallery(); }
+  if (a === 'join') {   // opens the video editor with the selected videos as parts, oldest first; reorder there
+    const vids = (recent || []).filter((f) => LIB.sel.has(f.file) && /\.(mp4|mkv|mov|webm|avi)$/i.test(f.file)).sort((x, y) => x.mtime - y.mtime).map((f) => f.file);
+    const list = vids.length >= 2 ? vids : files.filter((f) => /\.(mp4|mkv|mov|webm|avi)$/i.test(f));
+    if (window.__reelixOpenEditor) window.__reelixOpenEditor(list);
+    return;
+  }
   if (a === 'del') return deleteFiles(files);
   if (a === 'tag') return tagFiles(files);
   if (a === 'untag') { LIB.removeTag(files, LIB.view.slice(4)); LIB.sel.clear(); return renderGallery(); }
@@ -1589,3 +1597,45 @@ setTimeout(markHotkeys, 5000);
   };
   api.on('recovery-found', show);
 })();
+
+// ---------- per-game profiles ----------
+api.on('settings-apply', (d) => { if (!d || !S) return; for (const [k, v] of Object.entries(d)) S[k] = JSON.parse(JSON.stringify(v)); bindAll(); if (typeof buildAll === 'function') buildAll(); save(); });
+(function () {
+  const P = () => { S.profiles = S.profiles || { enabled: true, list: [], active: null }; S.profiles.list = S.profiles.list || []; return S.profiles; };
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function paint() {
+    if (!S) return; const p = P(), box = $('#profList');
+    box.innerHTML = p.list.length ? p.list.map((x) => `<div class="prof-row" data-id="${x.id}"><b>${esc(x.name)}</b>${p.active && p.active.id === x.id ? '<span class="chip on">In use</span>' : ''}
+      <span class="s">${esc(x.game)}.exe · ${(x.data.video && x.data.video.resolution) || ''} ${(x.data.video && x.data.video.fps) || ''} fps</span>
+      <label class="tg"><input type="checkbox" data-on ${x.enabled !== false ? 'checked' : ''}><i></i></label>
+      <button class="btn ghost small" data-up>Update with current settings</button><button class="tbtn" data-del title="Remove">✕</button></div>`).join('') : '<p class="s">No game profiles yet.</p>';
+    box.querySelectorAll('.prof-row').forEach((r) => {
+      const x = p.list.find((y) => y.id === r.dataset.id);
+      r.querySelector('[data-on]').onchange = (e) => { x.enabled = e.target.checked; save(); };
+      r.querySelector('[data-up]').onclick = async () => {
+        if (p.active && p.active.id === x.id) { x.data = await api.profileSnapshot(); save(); return toast('Profile updated', 'ok'); }
+        x.data = await api.profileSnapshot(); save(); paint(); toast(`${x.name} profile updated with your current settings`, 'ok');
+      };
+      r.querySelector('[data-del]').onclick = async () => { if (!(await ask({ title: `Remove the ${x.name} profile?`, text: 'Are you sure?', ok: 'Remove', danger: true }))) return;
+        p.list = p.list.filter((y) => y.id !== x.id); save(); paint(); };
+    });
+  }
+  async function loadApps() {
+    const apps = await api.appsList().catch(() => []);
+    $('#profAdd').innerHTML = '<option value="">Choose a running game…</option>' + (apps || []).filter((a) => !/^reelix pro$/i.test(a.name)).map((a) => `<option value="${esc(a.name)}">${esc(a.name)}${a.title ? ' — ' + esc(String(a.title).slice(0, 40)) : ''}</option>`).join('');
+  }
+  $('#profAdd').onchange = async () => {
+    const n = $('#profAdd').value; if (!n) return; $('#profAdd').value = '';
+    const p = P(), game = n.toLowerCase();
+    if (p.list.some((x) => x.game === game)) return toast('This game already has a profile. Use "Update with current settings".', 'error');
+    p.list.push({ id: 'p' + Date.now().toString(36), name: n, game, enabled: true, data: await api.profileSnapshot() }); save(); paint();
+    toast(`Profile for ${n} created from your current settings`, 'ok');
+  };
+  $('#profRefresh').onclick = loadApps;
+  const pg = $('section[data-page="general"]');
+  new MutationObserver(() => { if (pg.classList.contains('active')) { paint(); loadApps(); } }).observe(pg, { attributes: true, attributeFilter: ['class'] });
+  api.on('settings-apply', () => setTimeout(paint, 50));
+})();
+
+// ---------- Send to Discord ----------
+$('#dcTest').onclick = async () => { const r = await api.discordTest(($('#dcUrl').value || '').trim()); toast(r && r.ok ? 'Test message sent to Discord' : (r && r.error) || 'Could not reach Discord', r && r.ok ? 'ok' : 'error', 9000); };
