@@ -1145,7 +1145,7 @@ function ipc() {
     let remote = [];
     try {
       const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 6000);
-      const r = await fetch('https://github.com/DroneDirector/AlcorCut-Pro-Windows/releases/download/reelix-pro-latest/changelog.json', { signal: ac.signal, cache: 'no-store' });
+      const r = await fetch('https://raw.githubusercontent.com/DroneDirector/Updates-for-Programs/main/Reelix%20Pro/changelog.json', { signal: ac.signal, cache: 'no-store' });
       clearTimeout(t); if (r.ok) remote = (await r.json()).versions || [];
     } catch (_) {}
     const byV = new Map(); for (const e of [...local, ...remote]) if (e && e.version) byV.set(e.version, e);

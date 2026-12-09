@@ -100,3 +100,41 @@ jobs:
               Reelix-Pro-Setup-*.exe) [ "$a" != "Reelix-Pro-Setup-$V.exe" ] && gh release delete-asset reelix-pro-latest "$a" -y || true ;;
             esac
           done
+      - name: Publish to the public update folder (Updates-for-Programs / Reelix Pro)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.UPDATES_REPO_TOKEN }}
+        run: |
+          # The app looks for updates in the public repo DroneDirector/Updates-for-Programs:
+          #   "Reelix Pro/latest.yml" + "Reelix Pro/changelog.json" in the folder, and the installer (too big for a
+          #   git folder) as an asset of that repo's "reelix-pro-latest" release.
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::The UPDATES_REPO_TOKEN secret is not set, so the public update folder was not updated."
+            exit 0
+          fi
+          set -e
+          V=$(node -p "require('./package.json').version")
+          EXE="dist/Reelix-Pro-Setup-$V.exe"
+          R=DroneDirector/Updates-for-Programs
+          BASE="https://github.com/$R/releases/download/reelix-pro-latest"
+          LIVE=$(curl -fsSL "https://raw.githubusercontent.com/$R/main/Reelix%20Pro/latest.yml" 2>/dev/null | sed -n 's/^version: *//p' || true)
+          if [ "$LIVE" = "$V" ]; then echo "Reelix Pro $V is already in the public update folder."; exit 0; fi
+          gh release view reelix-pro-latest -R "$R" >/dev/null 2>&1 || gh release create reelix-pro-latest -R "$R" \
+            --title "Reelix Pro - update files" --notes "Installer files for Reelix Pro's in-app updater." --latest=false
+          gh release upload reelix-pro-latest -R "$R" "$EXE" "$EXE.blockmap" --clobber
+          for a in $(gh release view reelix-pro-latest -R "$R" --json assets -q '.assets[].name'); do
+            case "$a" in
+              Reelix-Pro-Setup-*.exe) [ "$a" != "Reelix-Pro-Setup-$V.exe" ] && gh release delete-asset reelix-pro-latest "$a" -R "$R" -y || true ;;
+            esac
+          done
+          sed -E "s#^(\s*-?\s*(url|path): *)(Reelix-Pro-Setup-)#\1$BASE/\3#" dist/latest.yml > latest-public.yml
+          git clone -q --depth 1 "https://x-access-token:$GH_TOKEN@github.com/$R.git" upd
+          mkdir -p "upd/Reelix Pro"
+          cp latest-public.yml "upd/Reelix Pro/latest.yml"
+          cp src/changelog.json "upd/Reelix Pro/changelog.json"
+          cd upd
+          git config user.name "Pixel Norma"
+          git config user.email "official.pixelnorma@gmail.com"
+          git add "Reelix Pro"
+          git commit -q -m "Reelix Pro $V update files" || exit 0
+          git push -q origin HEAD:main

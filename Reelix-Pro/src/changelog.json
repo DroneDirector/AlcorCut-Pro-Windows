@@ -1,6 +1,19 @@
 {
   "versions": [
     {
+      "version": "3.11.1",
+      "date": "2026-12-09",
+      "notes": [
+        {
+          "en": "Updates are now delivered from a new location. Nothing changes for you: Reelix Pro keeps updating itself as before.",
+          "da": "Opdateringer hentes nu fra et nyt sted. For dig ændrer intet sig: Reelix Pro opdaterer sig selv som hidtil.",
+          "de": "Updates kommen jetzt von einem neuen Ort. Für dich ändert sich nichts: Reelix Pro aktualisiert sich weiter wie bisher.",
+          "es": "Las actualizaciones llegan ahora desde una nueva ubicación. Para ti no cambia nada: Reelix Pro sigue actualizándose como antes.",
+          "fr": "Les mises à jour proviennent désormais d'un nouvel emplacement. Rien ne change pour vous : Reelix Pro continue de se mettre à jour comme avant."
+        }
+      ]
+    },
+    {
       "version": "3.11.0",
       "date": "2026-12-07",
       "notes": [
