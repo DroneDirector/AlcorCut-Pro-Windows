@@ -138,3 +138,31 @@ jobs:
           git add "Reelix Pro"
           git commit -q -m "Reelix Pro $V update files" || exit 0
           git push -q origin HEAD:main
+      - name: Check that customers can actually get this update
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The app looks for updates in the public Updates-for-Programs folder. After every release, make sure
+          # that folder lists this version and that its installer can be downloaded - otherwise fail loudly.
+          V=$(node -p "require('./package.json').version")
+          R=DroneDirector/Updates-for-Programs
+          ok=""
+          for i in $(seq 1 12); do
+            YML=$(curl -fsSL -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/$R/contents/Reelix%20Pro/latest.yml" 2>/dev/null || true)
+            LIVE=$(printf '%s\n' "$YML" | sed -n 's/^version: *//p')
+            URL=$(printf '%s\n' "$YML" | sed -n 's/^path: *//p')
+            if [ "$LIVE" = "$V" ]; then
+              CODE=$(curl -s -o /dev/null -w '%{http_code}' -L -r 0-0 "$URL")
+              if [ "$CODE" = "200" ] || [ "$CODE" = "206" ]; then ok=1; break; fi
+              echo "The installer link does not work yet ($CODE): $URL"
+            else
+              echo "The public update folder lists '$LIVE', not $V (try $i of 12)"
+            fi
+            sleep 20
+          done
+          if [ -z "$ok" ]; then
+            echo "::error::Customers will NOT be offered Reelix Pro $V: the public update folder (Updates-for-Programs/Reelix Pro) is not up to date or its installer link is broken. Add the UPDATES_TOKEN secret to this repo, or update the folder by hand."
+            exit 1
+          fi
+          echo "Customers can update to Reelix Pro $V."
