@@ -1120,3 +1120,5 @@ html.light .layer-menu{background:#fff}
 .act-blocked h2{font-size:19px;margin:0 0 10px;color:var(--danger,#ff6b6b)}
 .act-blocked p{color:var(--muted);font-size:14px;line-height:1.5;margin:0 auto 18px;max-width:380px}
 .act-blocked .btn{margin:0 auto 10px;display:block}
+/* live platforms: every box in a row sits on the same line, even if a label wraps */
+.dest .row { align-items: flex-end; }

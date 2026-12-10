@@ -1,5 +1,8 @@
 /* Reelix Pro - es interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['es'] = d; })({
+"Server": "Servidor",
+"Automatic - leave empty": "Automático - déjalo vacío",
+"rtmp:// or rtmps://": "rtmp:// o rtmps://",
 "Your Dropbox app key": "Tu clave de app de Dropbox",
 "Your Microsoft application (client) ID": "Tu ID de aplicación (cliente) de Microsoft",
 "Your Google client ID": "Tu ID de cliente de Google",

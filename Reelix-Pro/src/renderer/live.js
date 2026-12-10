@@ -678,7 +678,7 @@
       return `<div class="dest" data-k="${k}">
         <div class="card-h"><b>${PLAT[k]}</b><label class="tg"><input type="checkbox" data-v="enabled" ${d.enabled ? 'checked' : ''}><i></i>Stream here</label></div>
         <div class="row gap">
-          ${k === 'custom' ? `<label class="field">Server (rtmp:// or rtmps://)<input data-v="url" value="${esc(d.url || '')}"></label>` : `<label class="field">Server (leave empty for automatic)<input data-v="server" value="${esc(d.server || '')}" placeholder="automatic"></label>`}
+          ${k === 'custom' ? `<label class="field">Server<input data-v="url" value="${esc(d.url || '')}" placeholder="rtmp:// or rtmps://"></label>` : `<label class="field">Server<input data-v="server" value="${esc(d.server || '')}" placeholder="Automatic - leave empty"></label>`}
           <label class="field">Stream key<input type="password" data-v="key" value="${esc(d.key || '')}" autocomplete="off"></label>
           <label class="field sm">Quality<select data-v="quality"><option value="max">Platform maximum</option><option value="custom">Custom</option></select></label>
           ${k === 'youtube' || k === 'custom' ? `<label class="field sm">Codec<select data-v="codec"><option value="h264">H.264</option><option value="hevc">HEVC (H.265)</option><option value="av1">AV1</option></select></label>` : ''}
