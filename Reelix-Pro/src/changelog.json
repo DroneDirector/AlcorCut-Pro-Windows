@@ -1,6 +1,26 @@
 {
   "versions": [
     {
+      "version": "3.14.5",
+      "date": "2026-12-10",
+      "notes": [
+        {
+          "en": "New: when you open a capture, the actions are now organised into clear groups with icons (Manage, Share, Edit, Audio & video, File) instead of one long row of buttons.",
+          "da": "Nyt: når du åbner en optagelse, er handlingerne nu samlet i tydelige grupper med ikoner (Administrer, Del, Rediger, Lyd & video, Fil) i stedet for én lang række knapper.",
+          "de": "Neu: Beim Öffnen einer Aufnahme sind die Aktionen jetzt in klare Gruppen mit Symbolen unterteilt (Verwalten, Teilen, Bearbeiten, Audio & Video, Datei) statt einer langen Knopfreihe.",
+          "es": "Nuevo: al abrir una captura, las acciones ahora se organizan en grupos claros con iconos (Gestionar, Compartir, Editar, Audio y vídeo, Archivo) en lugar de una larga fila de botones.",
+          "fr": "Nouveau : à l'ouverture d'une capture, les actions sont désormais classées en groupes clairs avec des icônes (Gérer, Partager, Modifier, Audio et vidéo, Fichier) au lieu d'une longue rangée de boutons."
+        },
+        {
+          "en": "Fixed: entering the wrong password for a locked capture now shows a clear message instead of an error report.",
+          "da": "Rettet: forkert adgangskode til en låst optagelse viser nu en tydelig besked i stedet for en fejlrapport.",
+          "de": "Behoben: Ein falsches Passwort für eine gesperrte Aufnahme zeigt jetzt eine klare Meldung statt eines Fehlerberichts.",
+          "es": "Corregido: introducir una contraseña incorrecta para una captura bloqueada ahora muestra un mensaje claro en lugar de un informe de error.",
+          "fr": "Corrigé : saisir un mauvais mot de passe pour une capture verrouillée affiche désormais un message clair au lieu d'un rapport d'erreur."
+        }
+      ]
+    },
+    {
       "version": "3.14.4",
       "date": "2026-12-10",
       "notes": [
