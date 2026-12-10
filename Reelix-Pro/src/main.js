@@ -492,6 +492,28 @@ async function doScreenshot(region) {
   finally { if (wasVisible) win.show(); }
 }
 
+/** Capture one chosen window: bring it to the front, hide Reelix, grab the window's area of the screen. */
+async function doWindowScreenshot(title) {
+  if (!activated()) { needActivation(); return null; }
+  if (!title || isOwnWindowTitle(title)) { send('toast', { kind: 'error', text: 'Choose a window other than Reelix Pro.' }); return null; }
+  const fgP = features.foreground();
+  const wasVisible = win && win.isVisible() && !win.isMinimized();
+  try {
+    const g = await windowGeo(title);
+    if (!g) throw new Error(`The window "${title}" was not found. Open it and try again.`);
+    if (wasVisible) { win.hide(); await sleep(260); }
+    await sleep(120);
+    const sset = capSettings();
+    sset._privBlur = await privateBoxes(g);
+    const file = await engine.screenshot({ geo: g, settings: sset, dir: outDir('image') });
+    await extras.afterScreenshot(file);
+    if (settings.image.copyToClipboard) { const img = nativeImage.createFromPath(file); if (!img.isEmpty()) clipboard.writeImage(img); }
+    captured('image', file, await fgP);
+    return file;
+  } catch (e) { crash.log(`window screenshot failed (${title}): ${String(e && (e.stack || e.message) || e).slice(0, 1200)}`); send('toast', { kind: 'error', text: e.message }); throw e; }
+  finally { if (wasVisible) win.show(); }
+}
+
 async function startRecording(region) {
   if (recorder) return;
   if (!activated()) { needActivation(); return; }
@@ -1478,6 +1500,7 @@ function ipc() {
   ipcMain.handle('trash', async (_e, p) => { await shell.trashItem(p); return true; });
   ipcMain.handle('copy-image', (_e, p) => { const img = nativeImage.createFromPath(p); if (img.isEmpty()) return false; clipboard.writeImage(img); return true; });
   ipcMain.handle('screenshot', (_e, region) => doScreenshot(region).catch((e) => ({ error: e.message })));
+  ipcMain.handle('screenshot-window', (_e, title) => doWindowScreenshot(title).catch((e) => ({ error: e.message })));
   ipcMain.handle('rec-start', (_e, region) => startRecording(region));
   ipcMain.handle('rec-pause', () => pauseRecording());
   ipcMain.handle('rec-stop', () => stopRecording());

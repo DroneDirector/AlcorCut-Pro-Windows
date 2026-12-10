@@ -1,5 +1,13 @@
 /* Reelix Pro - de interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['de'] = d; })({
+"Capture a window": "Fenster aufnehmen",
+"Choose a window…": "Fenster wählen…",
+"Pick any open window on your PC and take a screenshot of just that window. Reelix brings it to the front and hides itself first. The whole-screen screenshot button never includes Reelix either.": "Wähle ein beliebiges offenes Fenster auf deinem PC und mache einen Screenshot nur von diesem Fenster. Reelix holt es nach vorn und blendet sich zuerst aus. Auch der Vollbild-Screenshot enthält Reelix nie.",
+"Which window?": "Welches Fenster?",
+"No open windows were found.": "Es wurden keine offenen Fenster gefunden.",
+"Capturing the window…": "Fenster wird aufgenommen…",
+"Window screenshot saved": "Fenster-Screenshot gespeichert",
+"Choose a window other than Reelix Pro.": "Wähle ein anderes Fenster als Reelix Pro.",
 "Send error reports to Pixel Norma automatically": "Fehlerberichte automatisch an Pixel Norma senden",
 "When a screenshot, recording or live stream fails, the error is always written to the log on this PC. With this on, it is also sent to Pixel Norma so it can be fixed: the app and Windows version, the error text (with your user name, e-mail addresses and keys taken out) and the last lines of the log. No pictures, videos or files are sent.": "Wenn ein Screenshot, eine Aufnahme oder ein Livestream fehlschlägt, wird der Fehler immer im Protokoll auf diesem PC gespeichert. Ist dies aktiv, wird er auch an Pixel Norma gesendet, damit er behoben werden kann: App- und Windows-Version, der Fehlertext (ohne Benutzername, E-Mail-Adressen und Schlüssel) und die letzten Zeilen des Protokolls. Es werden keine Bilder, Videos oder Dateien gesendet.",
 "Best rated first": "Bestbewertete zuerst",

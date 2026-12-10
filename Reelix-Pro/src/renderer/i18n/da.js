@@ -1,5 +1,13 @@
 /* Reelix Pro - da interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['da'] = d; })({
+"Capture a window": "Tag et vindue",
+"Choose a window…": "Vælg et vindue…",
+"Pick any open window on your PC and take a screenshot of just that window. Reelix brings it to the front and hides itself first. The whole-screen screenshot button never includes Reelix either.": "Vælg et hvilket som helst åbent vindue på din pc og tag et skærmbillede af kun det vindue. Reelix bringer det frem og skjuler sig selv først. Knappen til skærmbillede af hele skærmen indeholder heller aldrig Reelix.",
+"Which window?": "Hvilket vindue?",
+"No open windows were found.": "Der blev ikke fundet nogen åbne vinduer.",
+"Capturing the window…": "Tager billede af vinduet…",
+"Window screenshot saved": "Vinduesskærmbillede gemt",
+"Choose a window other than Reelix Pro.": "Vælg et andet vindue end Reelix Pro.",
 "Send error reports to Pixel Norma automatically": "Send fejlrapporter til Pixel Norma automatisk",
 "When a screenshot, recording or live stream fails, the error is always written to the log on this PC. With this on, it is also sent to Pixel Norma so it can be fixed: the app and Windows version, the error text (with your user name, e-mail addresses and keys taken out) and the last lines of the log. No pictures, videos or files are sent.": "Når et skærmbillede, en optagelse eller en livestream mislykkes, skrives fejlen altid i loggen på denne pc. Når dette er slået til, sendes den også til Pixel Norma, så den kan rettes: app- og Windows-version, fejlteksten (uden dit brugernavn, mailadresser og nøgler) og de sidste linjer i loggen. Der sendes ingen billeder, videoer eller filer.",
 "Best rated first": "Bedst bedømte først",

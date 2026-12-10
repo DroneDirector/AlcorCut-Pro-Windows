@@ -2262,3 +2262,17 @@ $('#galShow').onclick = () => {
   ov.addEventListener('click', (e) => { if (e.target.closest('.ss-bar')) return; const x = e.clientX / innerWidth; if (x < 0.3) prev(); else next(); });
   show();
 };
+
+// ---------- capture a chosen window as a screenshot ----------
+(() => {
+  const btn = $('#winShotBtn'); if (!btn) return;
+  btn.onclick = async () => {
+    const list = (await api.listWindows().catch(() => [])).filter((n) => n && n !== 'Reelix Pro');
+    if (!list.length) return toast(T('No open windows were found.'), 'info');
+    const title = await pickOne(T('Which window?'), list.map((n) => [n, n.length > 60 ? n.slice(0, 58) + '…' : n]));
+    if (!title) return;
+    toast(T('Capturing the window…'), 'info');
+    const r = await api.screenshotWindow(title);
+    if (r && r.error) toast(r.error, 'error'); else if (r) { toast(T('Window screenshot saved'), 'ok'); loadRecent(); }
+  };
+})();

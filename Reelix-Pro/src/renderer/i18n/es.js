@@ -1,5 +1,13 @@
 /* Reelix Pro - es interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['es'] = d; })({
+"Capture a window": "Capturar una ventana",
+"Choose a window…": "Elegir una ventana…",
+"Pick any open window on your PC and take a screenshot of just that window. Reelix brings it to the front and hides itself first. The whole-screen screenshot button never includes Reelix either.": "Elige cualquier ventana abierta de tu PC y haz una captura solo de esa ventana. Reelix la trae al frente y se oculta primero. El botón de captura de pantalla completa tampoco incluye nunca Reelix.",
+"Which window?": "¿Qué ventana?",
+"No open windows were found.": "No se encontraron ventanas abiertas.",
+"Capturing the window…": "Capturando la ventana…",
+"Window screenshot saved": "Captura de la ventana guardada",
+"Choose a window other than Reelix Pro.": "Elige una ventana distinta de Reelix Pro.",
 "Send error reports to Pixel Norma automatically": "Enviar informes de errores a Pixel Norma automáticamente",
 "When a screenshot, recording or live stream fails, the error is always written to the log on this PC. With this on, it is also sent to Pixel Norma so it can be fixed: the app and Windows version, the error text (with your user name, e-mail addresses and keys taken out) and the last lines of the log. No pictures, videos or files are sent.": "Cuando falla una captura, una grabación o una retransmisión, el error siempre se guarda en el registro de este PC. Con esto activado, también se envía a Pixel Norma para corregirlo: la versión de la app y de Windows, el texto del error (sin tu nombre de usuario, correos ni claves) y las últimas líneas del registro. No se envían imágenes, vídeos ni archivos.",
 "Best rated first": "Mejor valoradas primero",

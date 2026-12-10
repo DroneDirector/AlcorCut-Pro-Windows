@@ -1,6 +1,26 @@
 {
   "versions": [
     {
+      "version": "3.14.2",
+      "date": "2026-12-10",
+      "notes": [
+        {
+          "en": "The screenshot button now always captures the screen with Reelix Pro hidden - it never captures Reelix itself, even if the capture source was set to a window.",
+          "da": "Skærmbilledeknappen tager nu altid et billede af skærmen med Reelix Pro skjult - den fanger aldrig Reelix selv, heller ikke hvis kilden var sat til et vindue.",
+          "de": "Die Screenshot-Schaltfläche nimmt jetzt immer den Bildschirm auf, während Reelix Pro ausgeblendet ist - sie nimmt Reelix nie selbst auf, auch wenn die Quelle auf ein Fenster gesetzt war.",
+          "es": "El botón de captura ahora siempre captura la pantalla con Reelix Pro oculto: nunca captura Reelix, aunque la fuente estuviera puesta en una ventana.",
+          "fr": "Le bouton de capture prend désormais toujours l'écran avec Reelix Pro masqué : il ne capture jamais Reelix lui-même, même si la source était réglée sur une fenêtre."
+        },
+        {
+          "en": "New: \"Capture a window\" - pick any open window on your PC and take a screenshot of just that window (Capture → screenshot settings).",
+          "da": "Nyt: \"Tag et vindue\" - vælg et hvilket som helst åbent vindue på din pc og tag et skærmbillede af kun det vindue (Optag → skærmbilledeindstillinger).",
+          "de": "Neu: \"Fenster aufnehmen\" - wähle ein beliebiges offenes Fenster auf deinem PC und mache einen Screenshot nur von diesem Fenster (Aufnahme → Screenshot-Einstellungen).",
+          "es": "Nuevo: \"Capturar una ventana\": elige cualquier ventana abierta de tu PC y haz una captura solo de esa ventana (Captura → ajustes de captura de pantalla).",
+          "fr": "Nouveau : « Capturer une fenêtre » - choisissez n'importe quelle fenêtre ouverte et capturez uniquement cette fenêtre (Capture → réglages de capture d'écran)."
+        }
+      ]
+    },
+    {
       "version": "3.14.1",
       "date": "2026-12-10",
       "notes": [

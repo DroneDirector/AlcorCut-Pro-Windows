@@ -12,7 +12,7 @@ contextBridge.exposeInMainWorld('reelix', {
   showInFolder: invoke('show-in-folder'),
   trash: invoke('trash'),
   copyImage: invoke('copy-image'),
-  screenshot: invoke('screenshot'),
+  screenshot: invoke('screenshot'), screenshotWindow: invoke('screenshot-window'),
   recStart: invoke('rec-start'),
   recPause: invoke('rec-pause'),
   recStop: invoke('rec-stop'),
