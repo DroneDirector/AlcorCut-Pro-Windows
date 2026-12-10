@@ -166,5 +166,7 @@ contextBridge.exposeInMainWorld('reelix', {
 });
 
 // Uncaught errors in any window -> crash window (via main)
-window.addEventListener('error', (e) => { try { ipcRenderer.send('renderer-error', { message: String(e.message || e.error), stack: e.error && e.error.stack }); } catch (_) {} });
-window.addEventListener('unhandledrejection', (e) => { try { ipcRenderer.send('renderer-error', { message: String((e.reason && e.reason.message) || e.reason), stack: e.reason && e.reason.stack }); } catch (_) {} });
+// a message that stringifies to nothing carries no information, so it is dropped rather than shown as a crash
+const reportable = (m) => { const s = String(m || '').trim(); return s && s !== 'undefined' && s !== 'null' && s !== '[object Object]'; };
+window.addEventListener('error', (e) => { try { const m = e.message || (e.error && e.error.message); if (reportable(m)) ipcRenderer.send('renderer-error', { message: String(m), stack: e.error && e.error.stack }); } catch (_) {} });
+window.addEventListener('unhandledrejection', (e) => { try { const m = (e.reason && e.reason.message) || e.reason; if (reportable(m)) ipcRenderer.send('renderer-error', { message: String(m), stack: e.reason && e.reason.stack }); } catch (_) {} });

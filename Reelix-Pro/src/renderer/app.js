@@ -739,7 +739,7 @@ async function openLocked(f) {
   openViewer({ file: r.file, name: f.name.replace(/\.rlxlock$/, '') + ' (opened, still locked)', type, ext, size: f.size, mtime: f.mtime, viewOnly: true, lockedFrom: f.file, pw });
 }
 function openViewer(f) {
-  if (f.type === 'locked') return openLocked(f);
+  if (f.type === 'locked') { openLocked(f).catch((e) => toast((e && e.message) || 'Wrong password, or the file is damaged.', 'error')); return; }
   $('#viewer').hidden = false; $('#vTitle').textContent = f.name; $('#trimBox').hidden = true;
   const media = $('#vMedia'), previewable = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'].includes(f.ext);
   media.innerHTML = f.type === 'audio' ? `<div class="aud-view"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><b>${esc(f.name)}</b><audio src="${fileUrl(f.file)}" controls autoplay></audio></div>` : f.type === 'video' ? `<video src="${fileUrl(f.file)}"${f.thumb ? ` poster="${fileUrl(f.thumb)}"` : ''} preload="auto" controls autoplay></video>` : `<img src="${fileUrl(previewable ? f.file : f.thumb || f.file)}" decoding="sync" title="Click to view at 100% (actual pixels)">`;
@@ -885,9 +885,100 @@ function openViewer(f) {
   }]);
   if (window.__reelixViewerActs) window.__reelixViewerActs(f, acts);
   acts.push(['Delete', async () => { closeModals(); await deleteFiles([f.file]); }]);
-  $('#vActions').innerHTML = '';
-  acts.forEach(([t, fn]) => { const b = document.createElement('button'); b.className = 'btn small ' + (t === 'Delete' ? 'ghost danger' : 'ghost'); b.textContent = t; b.onclick = fn; $('#vActions').append(b); });
+  renderViewerActs(acts);
 }
+// ---------- viewer action panel ----------
+// A tidy, grouped panel of icon actions instead of one long wrapping row of identical pills.
+const ACT_ICONS = {
+  star: '<path d="M12 3.5l2.6 5.3 5.8.9-4.2 4.1 1 5.8L12 17.9 6.8 19.6l1-5.8-4.2-4.1 5.8-.9z"/>',
+  album: '<rect x="7" y="7" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>',
+  rename: '<path d="M4 20h16"/><path d="M14.5 6.5l3 3L8 19l-4 1 1-4z"/>',
+  pin: '<path d="M12 16v6"/><path d="M8.5 3h7l-1 6 2.5 2.5h-10L9.5 9z"/>',
+  tag: '<path d="M3 11l8-8 9 9-8 8z"/><circle cx="8" cy="8" r="1.3"/>',
+  link: '<path d="M10 14a4 4 0 0 0 6 0l2-2a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-2 2a4 4 0 0 0 6 6l1-1"/>',
+  phone: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+  cloud: '<path d="M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6 1.3A3.5 3.5 0 0 1 17 18z"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7.5A4 4 0 0 1 15.5 6"/>',
+  share: '<circle cx="6" cy="12" r="2.3"/><circle cx="18" cy="6" r="2.3"/><circle cx="18" cy="18" r="2.3"/><path d="M8 11l8-3.6M8 13l8 3.6"/>',
+  pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>',
+  textcopy: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>',
+  sparkle: '<path d="M12 3l1.5 4.2L18 9l-4.5 1.8L12 15l-1.5-4.2L6 9l4.5-1.8z"/><path d="M18 14l.7 2 2 .7-2 .8-.7 2-.8-2-2-.8 2-.7z"/>',
+  frame: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>',
+  faceblur: '<circle cx="12" cy="12" r="8"/><path d="M9 10h.01M15 10h.01"/><path d="M8.5 15c2 1.4 5 1.4 7 0"/>',
+  eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M6.8 6.8C4.7 8.1 3 10 2 12c2 4 6 6 10 6 1.5 0 3-.3 4.3-.9M9.8 5.2A9 9 0 0 1 12 5c4 0 8 2 10 7-.6 1.2-1.3 2.3-2.2 3.2"/>',
+  scissors: '<circle cx="6" cy="7" r="2.3"/><circle cx="6" cy="17" r="2.3"/><path d="M8 8l12 8M8 16L20 8"/>',
+  gif: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10v4M11 10v4M15 10h2"/>',
+  cut: '<circle cx="6" cy="6" r="2.3"/><circle cx="6" cy="18" r="2.3"/><path d="M8 7l12 10M8 17L20 7"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.1"/><circle cx="4.5" cy="12" r="1.1"/><circle cx="4.5" cy="18" r="1.1"/>',
+  textedit: '<path d="M5 7h14M5 11h9"/><path d="M13.5 20l6.5-6.5-2.5-2.5L11 17.5V20z"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>',
+  mute: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l4 6M21 9l-4 6"/>',
+  globe: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13 0 16M12 4c-2.5 2.5-2.5 13 0 16"/>',
+  audio: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>',
+  open: '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  trash: '<path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/>',
+  dot: '<circle cx="12" cy="12" r="2.6"/>',
+};
+// first matching rule wins; keep specific labels above generic ones
+const ACT_RULES = [
+  [/favourite/, 'manage', 'star'], [/add to album/, 'manage', 'album'], [/rename/, 'manage', 'rename'],
+  [/pin on top/, 'manage', 'pin'], [/(^|\s)#|\btag\b/, 'manage', 'tag'],
+  [/get a share link/, 'share', 'link'], [/send to phone/, 'share', 'phone'], [/cloud folder/, 'share', 'cloud'],
+  [/remove the password/, 'share', 'unlock'], [/lock with password/, 'share', 'lock'], [/^share/, 'share', 'share'],
+  [/annotate/, 'edit', 'pen'], [/copy text/, 'edit', 'textcopy'], [/copy as gif|copy gif/, 'edit', 'copy'],
+  [/^copy\b/, 'edit', 'copy'], [/beautify/, 'edit', 'sparkle'], [/device frame/, 'edit', 'frame'],
+  [/blur faces/, 'edit', 'faceblur'], [/private (info|details)|hide private/, 'edit', 'eyeoff'],
+  [/^trim\b|quiet start/, 'av', 'scissors'], [/^gif$|make gif/, 'av', 'gif'],
+  [/remove pauses|remove filler|long pauses/, 'av', 'cut'], [/chapters/, 'av', 'list'],
+  [/edit by text/, 'av', 'textedit'], [/searchable/, 'av', 'search'], [/bleep/, 'av', 'mute'],
+  [/subtitles|translate/, 'av', 'globe'], [/volume|background music/, 'av', 'audio'],
+  [/open/, 'file', 'open'], [/show in folder/, 'file', 'folder'], [/delete/, 'danger', 'trash'],
+];
+const ACT_GROUPS = [['manage', 'Manage'], ['share', 'Share'], ['edit', 'Edit'], ['av', 'Audio & video'], ['file', 'File']];
+function classifyAct(label) {
+  const k = String(label).toLowerCase();
+  for (const [re, g, ic] of ACT_RULES) if (re.test(k)) return { group: g, icon: ic };
+  return { group: 'edit', icon: 'dot' };
+}
+function actTile(label, fn, icon, danger) {
+  const b = document.createElement('button');
+  b.className = 'act-tile' + (danger ? ' danger' : '');
+  b.innerHTML = `<span class="act-ic"><svg viewBox="0 0 24 24">${ACT_ICONS[icon] || ACT_ICONS.dot}</svg></span><span class="act-tx"></span>`;
+  // strip leading decorative glyphs now that every action carries its own icon
+  b.querySelector('.act-tx').textContent = String(label).replace(/^[★☆#✎✂✓]+\s*/, '').trim() || String(label);
+  b.title = b.querySelector('.act-tx').textContent;
+  b.onclick = fn;
+  return b;
+}
+function renderViewerActs(acts) {
+  const host = $('#vActions');
+  host.className = 'act-panel';
+  host.innerHTML = '';
+  const buckets = {}; let del = null;
+  for (const [label, fn] of acts) {
+    const { group, icon } = classifyAct(label);
+    if (group === 'danger') { del = [label, fn, icon]; continue; }
+    (buckets[group] = buckets[group] || []).push([label, fn, icon]);
+  }
+  for (const [key, title] of ACT_GROUPS) {
+    const items = buckets[key]; if (!items || !items.length) continue;
+    const sec = document.createElement('div'); sec.className = 'act-group';
+    const h = document.createElement('div'); h.className = 'act-head'; h.textContent = title; sec.append(h);
+    const grid = document.createElement('div'); grid.className = 'act-grid';
+    for (const [label, fn, icon] of items) grid.append(actTile(label, fn, icon));
+    sec.append(grid); host.append(sec);
+  }
+  if (del) {
+    const sec = document.createElement('div'); sec.className = 'act-group';
+    const grid = document.createElement('div'); grid.className = 'act-grid';
+    grid.append(actTile(del[0], del[1], del[2], true));
+    sec.append(grid); host.append(sec);
+  }
+}
+
 function setupTrim(f) {
   const v = $('#vMedia video'); if (!v) return;
   const box = $('#trimBox'), a = $('#trimA'), b = $('#trimB');
@@ -901,8 +992,9 @@ function setupTrim(f) {
   };
   a.oninput = () => { const [s] = upd(); v.currentTime = s; }; b.oninput = () => { const [, e] = upd(); v.currentTime = e; };
   if (v.readyState < 1) v.onloadedmetadata = upd; else upd();
-  const btn = [...$('#vActions').children].find((x) => x.textContent.includes('Trim'));
-  btn.textContent = '✓ Save trimmed copy'; btn.classList.remove('ghost');
+  const btn = [...$('#vActions').querySelectorAll('.act-tile')].find((x) => x.textContent.includes('Trim'));
+  if (!btn) return;
+  btn.querySelector('.act-tx').textContent = '✓ Save trimmed copy'; btn.classList.add('act-primary');
   btn.onclick = async () => { const [s, e] = upd(); toast('Trimming…'); const r = await api.trim(f.file, s, e); if (r && r.error) toast(r.error, 'error'); else closeModals(); };
 }
 

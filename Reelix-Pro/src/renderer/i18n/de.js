@@ -1,5 +1,9 @@
 /* Reelix Pro - de interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['de'] = d; })({
+"Tag…": "Tag…",
+"Manage": "Verwalten",
+"Audio & video": "Audio & Video",
+"File": "Datei",
 "Capture a window": "Fenster aufnehmen",
 "Choose a window…": "Fenster wählen…",
 "Pick any open window on your PC and take a screenshot of just that window. Reelix brings it to the front and hides itself first. The whole-screen screenshot button never includes Reelix either.": "Wähle ein beliebiges offenes Fenster auf deinem PC und mache einen Screenshot nur von diesem Fenster. Reelix holt es nach vorn und blendet sich zuerst aus. Auch der Vollbild-Screenshot enthält Reelix nie.",

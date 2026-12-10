@@ -236,6 +236,21 @@ span.live{font-size:11px;color:var(--rec);margin-left:8px;animation:blink 1.2s i
 .modal-media{flex:1;min-height:0;display:grid;place-items:center;background:#000;border-radius:14px;overflow:hidden}
 .modal-media img,.modal-media video{max-width:100%;max-height:60vh}
 .modal-actions{margin-top:14px;justify-content:flex-end}
+/* viewer action panel — grouped icon actions */
+.act-panel{margin-top:16px;display:flex;flex-direction:column;gap:15px;overflow-y:auto;max-height:36vh;padding:2px 6px 2px 2px}
+.act-group{display:flex;flex-direction:column;gap:8px}
+.act-head{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--tx3);padding-left:3px}
+.act-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.act-tile{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:var(--tx);font:inherit;font-size:12.6px;font-weight:600;text-align:left;cursor:pointer;transition:border-color .18s,background .18s,transform .12s;min-width:0}
+.act-tile:hover{background:var(--panel2);border-color:color-mix(in srgb,var(--accent) 40%,var(--line));transform:translateY(-1px)}
+.act-tile:active{transform:translateY(0)}
+.act-ic{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:9px;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.act-tile svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.act-tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act-tile.danger .act-ic{color:var(--rec);background:color-mix(in srgb,var(--rec) 15%,transparent)}
+.act-tile.danger:hover{border-color:color-mix(in srgb,var(--rec) 50%,var(--line));background:color-mix(in srgb,var(--rec) 10%,var(--panel))}
+.act-tile.act-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}
+.act-tile.act-primary .act-ic{background:rgba(255,255,255,.22);color:#fff}
 .trim{margin-top:12px}
 .trim-bar{position:relative;height:34px;border-radius:8px;background:var(--panel2)}
 .trim-sel{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--accent) 35%,transparent);border:2px solid var(--accent);border-radius:8px}
