@@ -40,7 +40,7 @@ Gaming features (such as the in-game overlay, crosshair, kill/death counter, con
 6.1 Your captures are stored on your computer. We do not see them unless you send them to us.
 6.2 For activation we process your license key, a technical computer identifier, the app version and the Windows version, to provide and protect licenses. This is necessary to perform our contract with you.
 6.3 Anonymous usage statistics are only sent if you switch them on, and contain no personal data or screen content.
-6.4 Crash logs and support e-mails are only sent when you choose to send them. We use them only to help you and to improve Reelix Pro, and delete them when they are no longer needed.
+6.4 Crash logs and support e-mails are only sent when you choose to send them. Automatic error reports (the error text, app and Windows version and the last lines of the log, without your user name, e-mail addresses or keys) are only sent if you switch them on in Settings. We use them only to help you and to improve Reelix Pro, and delete them when they are no longer needed.
 6.5 You can ask us about the data we hold about you, or ask us to correct or delete it, by e-mail to official.pixelnorma@gmail.com. We will answer within the time required by the data protection law that applies to you.
 
 7. UPDATES AND CHANGES TO THE SERVICES

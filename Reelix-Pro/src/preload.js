@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld('reelix', {
   pickVideo: invoke('pick-video'), phoneSend: invoke('phone-send'), privateBlur: invoke('private-blur'), speechChapters: invoke('speech-chapters'), reactionStart: invoke('reaction-start'),
   phoneStart: invoke('phone-start'), phoneStatus: invoke('phone-status'), phoneStop: invoke('phone-stop'),
   transcriptWords: invoke('transcript-words'), transcriptCut: invoke('transcript-cut'), removeFillers: invoke('remove-fillers'), indexRecording: invoke('index-recording'), findMoments: invoke('find-moments'), captionPiece: invoke('caption-piece'), isIndexed: invoke('is-indexed'),
+  reportError: (where, text) => ipcRenderer.send('report-error', where, text),
   licenses: invoke('licenses'), legalText: invoke('legal-text'),
   windowMode: invoke('window-mode'),
   desktopSources: invoke('desktop-sources'),

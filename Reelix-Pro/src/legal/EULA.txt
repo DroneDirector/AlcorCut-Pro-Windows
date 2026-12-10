@@ -38,7 +38,7 @@ Except as expressly allowed by this Agreement or by mandatory law, you must not:
 
 5.2 Anonymous usage statistics are off unless you switch them on in Settings. When switched on, Reelix Pro sends a daily count of the features used, the app version and the Windows version, together with a random ID that you can reset. It never sends file names, text, screen content, your license key or anything personal.
 
-5.3 Crash reports and logs are only sent when you choose to send them, by opening an e-mail to Pixel Norma that you can read before sending. Reelix Pro removes passwords, tokens and keys from the logs before the e-mail is made.
+5.3 Crash reports and logs are only sent when you choose to send them, by opening an e-mail to Pixel Norma that you can read before sending. Reelix Pro removes passwords, tokens and keys from the logs before the e-mail is made. If you switch on automatic error reports in Settings (off unless you turn it on), the text of an error that occurs, the app and Windows version, the last lines of the log and a one-way code for the computer are sent to Pixel Norma when a screenshot, recording or live stream fails, with your Windows user name, e-mail addresses and keys removed. No pictures, videos or files are sent.
 
 5.4 Your captures stay on your computer unless you choose to upload, share or send them to a service you have connected (see Section 7).
 

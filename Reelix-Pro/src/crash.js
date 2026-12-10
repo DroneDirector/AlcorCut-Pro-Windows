@@ -50,6 +50,32 @@ function show(kind, err, extra) {
   win.on('closed', () => { win = null; });
 }
 
+// ---------- error reports (opt-in: Settings → Support → "Send error reports to Pixel Norma automatically") ----------
+// What is sent: the app and Windows version, where it went wrong (screenshot / recording / live / app), the error
+// text with the Windows user name, e-mail addresses and keys taken out, and a one-way code for the PC.
+const REPORT_URL = 'https://nztvepxayxybcbnktvja.supabase.co/functions/v1/report';
+const sentToday = { day: '', n: 0 }, recent = new Map();
+function clean(t) {
+  return String(t || '').replace(/[A-Z]:\\Users\\[^\\\s]+/gi, 'C:\\Users\\<user>').replace(/\/Users\/[^/\s]+/g, '/Users/<user>')
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '<e-mail>').replace(/\b(live|sk|rtmp|key)_[A-Za-z0-9_-]{8,}/g, '<key>')
+    .replace(/(rtmps?:\/\/[^\s/]+\/[^\s/]+\/)[^\s'"]+/gi, '$1<stream key>').slice(0, 2000);
+}
+function report(where, message) {
+  log(`error (${where}): ${String(message).slice(0, 600)}`);
+  try {
+    const s = getSettings() || {};
+    if (!(s.privacy && s.privacy.errorReports)) return;
+    const msg = clean(message), key = where + '|' + msg.slice(0, 200), now = Date.now();
+    if (recent.has(key) && now - recent.get(key) < 10 * 60 * 1000) return;     // the same error again within 10 minutes
+    recent.set(key, now);
+    const day = new Date().toISOString().slice(0, 10); if (sentToday.day !== day) { sentToday.day = day; sentToday.n = 0; }
+    if (++sentToday.n > 40) return;                                              // at most 40 a day
+    const pc = crypto.createHash('sha256').update(os.hostname() + '|' + os.userInfo().username).digest('hex').slice(0, 16);
+    fetch(REPORT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ app: 'Reelix Pro', version: app.getVersion(), os: `${os.type()} ${os.release()}`, where, message: msg, pc, log: clean(tailLog()).slice(-3000) }) }).catch(() => {});
+  } catch (_) {}
+}
+
 // a small rolling log the report includes
 const LOG = [];
 // ...also kept in a file across sessions (logs/reelix.log, max ~1 MB, the older half is dropped when it is full)
@@ -169,4 +195,4 @@ function cleanExit() { try { fs.rmSync(RUN(), { force: true }); } catch (_) {} }
 function dumpList() {
   try { const d = path.join(app.getPath('crashDumps')); return fs.readdirSync(d, { recursive: true }).filter((f) => /\.dmp$/i.test(f)).slice(-3); } catch (_) { return []; }
 }
-module.exports = { init, log, show, cleanExit };
+module.exports = { init, log, show, cleanExit, report };

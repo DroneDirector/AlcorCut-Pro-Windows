@@ -1,5 +1,7 @@
 /* Reelix Pro - fr interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['fr'] = d; })({
+"Send error reports to Pixel Norma automatically": "Envoyer automatiquement les rapports d'erreur à Pixel Norma",
+"When a screenshot, recording or live stream fails, the error is always written to the log on this PC. With this on, it is also sent to Pixel Norma so it can be fixed: the app and Windows version, the error text (with your user name, e-mail addresses and keys taken out) and the last lines of the log. No pictures, videos or files are sent.": "Quand une capture, un enregistrement ou un direct échoue, l'erreur est toujours écrite dans le journal de ce PC. Si cette option est activée, elle est aussi envoyée à Pixel Norma pour être corrigée : version de l'application et de Windows, texte de l'erreur (sans votre nom d'utilisateur, vos e-mails ni vos clés) et dernières lignes du journal. Aucune image, vidéo ni fichier n'est envoyé.",
 "Best rated first": "Mieux notées d'abord",
 "Any rating": "Toutes les notes",
 "Any colour": "Toutes les couleurs",

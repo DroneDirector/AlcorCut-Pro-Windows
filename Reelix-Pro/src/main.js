@@ -113,7 +113,7 @@ function defaults() {
     facebook: { appId: '', token: '', userName: '', pages: [], groups: [] },
     webcam: { enabled: false, device: '', size: 22, position: 'bl', shape: 'rounded', mirror: true, extra: [], separateFile: false },
     replay: { enabled: false, seconds: 60, auto: { enabled: false, sensitivity: 'normal', cooldown: 30 } },
-    privacy: { stats: false, apps: [], mode: 'blur' },
+    privacy: { stats: false, apps: [], mode: 'blur', errorReports: false },
     profiles: { enabled: true, list: [], active: null },
     crosshair: { enabled: false, style: 'cross', color: '#00ff66', size: 10, thickness: 2, gap: 4, outline: true, opacity: 100, inRecording: false, display: 'primary', offsetX: 0, offsetY: 0 },
     battery: { enabled: true, fps: 30, background: false },
@@ -332,7 +332,8 @@ function send(ch, data) {
   try {
     if (ch === 'captured' && data) stats.bump(data.type === 'image' ? 'screenshots' : data.type === 'audio' ? 'audio' : 'videos');
     else if (ch === 'stream-stats' && data && data.frame && data.frame < 120) stats.bump('streams');
-    if (ch === 'toast' && data && data.kind === 'error') crash.log('error shown: ' + String(data.text).slice(0, 400));
+    if (ch === 'toast' && data && data.kind === 'error') crash.report(recorder ? 'recording' : stream.isLive && stream.isLive() ? 'live' : 'app', data.text);
+    if (ch === 'stream-ended' && data && data.error) crash.report('live', `The live stream stopped (code ${data.code}): ${data.error}`);
     else if (ch === 'rec-state' && data && data.state !== undefined) crash.log('recording: ' + data.state + (data.info ? ` (${data.info.res || ''} ${data.info.encoder || ''})` : ''));
     else if (ch === 'stream-ended') crash.log('stream ended' + (data && data.error ? ': ' + String(data.error).slice(0, 300) : ''));
     else if (ch === 'update' && data && (data.state === 'error' || data.state === 'ready' || data.state === 'installing')) crash.log('update: ' + data.state + (data.message ? ' ' + data.message : '') + (data.version ? ' ' + data.version : ''));
@@ -1345,6 +1346,7 @@ function ipc() {
     const r = await dialog.showOpenDialog(win, { title: 'Choose a video', properties: ['openFile'], filters: [{ name: 'Videos', extensions: ['mp4', 'mkv', 'mov', 'webm', 'avi', 'm4v'] }] });
     return r.canceled ? '' : r.filePaths[0];
   });
+  ipcMain.on('report-error', (_e, where, text) => crash.report(where === 'app' && stream.isLive && stream.isLive() ? 'live' : String(where || 'app').slice(0, 20), String(text || '').slice(0, 2000)));
   ipcMain.handle('legal-text', (_e, kind) => { try { return fs.readFileSync(path.join(__dirname, 'legal', kind === 'terms' ? 'TERMS-OF-SERVICE.txt' : 'EULA.txt'), 'utf8'); } catch (_) { return ''; } });
   ipcMain.handle('licenses', () => { try { return fs.readFileSync(path.join(__dirname, 'licenses', 'THIRD-PARTY-NOTICES.txt'), 'utf8'); } catch (_) { return ''; } });
   ipcMain.handle('open-licenses', () => shell.openPath(path.join(__dirname, 'licenses').replace('app.asar', 'app.asar.unpacked')));

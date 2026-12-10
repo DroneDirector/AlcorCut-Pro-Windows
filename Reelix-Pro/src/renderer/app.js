@@ -20,7 +20,8 @@ function save(part) {
 }
 
 // ---------- toasts, sounds, flash ----------
-function toast(text, kind = 'info', ms = 4200) {
+function toast(text, kind = 'info', ms = 4200, fromMain) {
+  if (kind === 'error' && !fromMain) { try { api.reportError(REC === 'recording' || REC === 'paused' ? 'recording' : 'app', text); } catch (_) {} }
   const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = text;
   t.onclick = () => close(); $('#toasts').append(t);
   const close = () => { t.classList.add('out'); setTimeout(() => t.remove(), 350); };
@@ -451,7 +452,7 @@ api.on('captured', (d) => {
   toast(`${d.type === 'image' ? 'Screenshot' : 'Video'} saved: ${d.file.split(/[\\/]/).pop()}`, 'ok');
   loadRecent();
 });
-api.on('toast', (t) => toast(t.text, t.kind === 'error' ? 'error' : 'info', 7000));
+api.on('toast', (t) => toast(t.text, t.kind === 'error' ? 'error' : 'info', 7000, true));
 api.on('replay-state', (r) => { $('#replayLive').hidden = !r.on; });
 api.on('theme', (m) => applyTheme(m));
 
