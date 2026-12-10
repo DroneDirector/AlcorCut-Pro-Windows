@@ -78,14 +78,14 @@
       // faint circuit lines in the empty tube
       x.strokeStyle = 'rgba(90,150,255,.07)'; x.lineWidth = 1;
       const g0 = (this.t * 14) % 8;
-      for (let gx = X0 - g0; gx < X0 + W; gx += 8) { x.beginPath(); x.moveTo(gx + 0.5, Y0 + H * 0.25); x.lineTo(gx + 0.5, Y0 + H * 0.75); x.stroke(); }
+      for (let gx = X0 - 8 + g0; gx < X0 + W; gx += 8) { x.beginPath(); x.moveTo(gx + 0.5, Y0 + H * 0.25); x.lineTo(gx + 0.5, Y0 + H * 0.75); x.stroke(); }
       x.restore();
 
       // ---- the fill ----
       let a0 = 0, a1 = 0;                       // filled span, as fractions
       if (this.indet) {
-        const p = (Math.sin(this.t * 2.2) + 1) / 2, seg = 0.28;
-        a0 = p * (1 - seg); a1 = a0 + seg;
+        const c = (this.t * 0.7) % 1;                       // 0 → 1, then starts again
+        a0 = 0; a1 = 0.04 + (1 - Math.pow(1 - c, 2.2)) * 0.96;
       } else { a0 = 0; a1 = Math.min(1, this.pos); }
       const fx0 = X0 + W * a0, fx1 = X0 + W * a1, fw = fx1 - fx0;
       if (fw > 1) {
@@ -113,7 +113,7 @@
         // diagonal energy stripes
         x.globalAlpha = 0.13; x.fillStyle = '#fff';
         const st = 14, off = (this.t * 40) % (st * 2);
-        for (let sx = fx0 - H - off; sx < fx1 + H; sx += st * 2) { x.beginPath(); x.moveTo(sx, Y0 + H); x.lineTo(sx + st, Y0 + H); x.lineTo(sx + st + H, Y0); x.lineTo(sx + H, Y0); x.closePath(); x.fill(); }
+        for (let sx = fx0 - H - st * 2 + off; sx < fx1 + H; sx += st * 2) { x.beginPath(); x.moveTo(sx, Y0 + H); x.lineTo(sx + st, Y0 + H); x.lineTo(sx + st + H, Y0); x.lineTo(sx + H, Y0); x.closePath(); x.fill(); }
         x.globalAlpha = 1;
         // a light sweeping across
         const sw = ((this.t * 0.45) % 1.4) - 0.2, sxp = fx0 + sw * Math.max(fw, W * 0.3);
@@ -125,7 +125,7 @@
         x.restore();
 
         // ---- the comet head ----
-        if (!this.indet && a1 < 0.999 && fw > H * 0.6) {
+        if (a1 < 0.999 && fw > H * 0.6) {
           const hx = fx1 - 1, hy = Y0 + H / 2, pulse = 1 + Math.sin(this.t * 9) * 0.12 + this.flash * 0.5;
           const hg = x.createRadialGradient(hx, hy, 0, hx, hy, H * 1.6 * pulse);
           hg.addColorStop(0, 'rgba(255,255,255,.95)'); hg.addColorStop(0.25, css(BLUE.ice, 0.85)); hg.addColorStop(0.6, css(BLUE.bright, 0.3)); hg.addColorStop(1, 'rgba(40,140,255,0)');
