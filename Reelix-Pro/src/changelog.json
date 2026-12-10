@@ -1,6 +1,19 @@
 {
   "versions": [
     {
+      "version": "3.12.3",
+      "date": "2026-12-10",
+      "notes": [
+        {
+          "en": "A brand-new update progress bar: a glowing electric-blue energy bar that reacts to the download, pulses with every step and bursts with light when it's done.",
+          "da": "En helt ny statuslinje for opdateringer: en lysende elektrisk blå energibjælke, der reagerer på downloaden, pulserer for hvert skridt og eksploderer i lys, når den er færdig.",
+          "de": "Ein ganz neuer Update-Fortschrittsbalken: ein leuchtender, elektrisch blauer Energiebalken, der auf den Download reagiert, bei jedem Schritt pulsiert und am Ende aufleuchtet.",
+          "es": "Una barra de progreso de actualizaciones totalmente nueva: una barra de energía azul eléctrico que reacciona a la descarga, late con cada avance y estalla en luz al terminar.",
+          "fr": "Une toute nouvelle barre de progression des mises à jour : une barre d'énergie bleu électrique qui réagit au téléchargement, pulse à chaque étape et s'illumine à la fin."
+        }
+      ]
+    },
+    {
       "version": "3.12.2",
       "date": "2026-12-10",
       "notes": [
