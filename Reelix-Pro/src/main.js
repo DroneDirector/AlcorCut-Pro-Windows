@@ -228,10 +228,10 @@ function displays() {
     w: Math.round(d.size.width * d.scaleFactor), h: Math.round(d.size.height * d.scaleFactor), scale: d.scaleFactor }));
 }
 let forceDisplay = false;   // "Record full screen": capture the whole display whatever the Source setting is
-function geoFor(region, displayOverride) {
+function geoFor(region, displayOverride, forceScreen) {
   const all = screen.getAllDisplays();
-  if (!region && !forceDisplay && settings.video.target === 'window' && settings.video.windowTitle) return { windowTitle: settings.video.windowTitle, displayIndex: 0, physX: 0, physY: 0, physW: 1920, physH: 1080, relX: 0, relY: 0 };
-  if (!region && !forceDisplay && settings.video.target === 'all') {
+  if (!region && !forceScreen && !forceDisplay && settings.video.target === 'window' && settings.video.windowTitle) return { windowTitle: settings.video.windowTitle, displayIndex: 0, physX: 0, physY: 0, physW: 1920, physH: 1080, relX: 0, relY: 0 };
+  if (!region && !forceDisplay && !forceScreen && settings.video.target === 'all') {
     const rs = all.map((d) => (process.platform === 'win32' ? screen.dipToScreenRect(null, d.bounds) : d.bounds));
     const x0 = Math.min(...rs.map((r) => r.x)), y0 = Math.min(...rs.map((r) => r.y));
     const x1 = Math.max(...rs.map((r) => r.x + r.width)), y1 = Math.max(...rs.map((r) => r.y + r.height));
@@ -254,7 +254,7 @@ function geoFor(region, displayOverride) {
 // Window recording: capture the window's area of the screen (works for every app, also GPU-drawn ones like
 // browsers, games and Reelix itself, which the old window-title capture showed as black).
 let recordingSelf = false;
-function isOwnWindowTitle(t) { return !!(win && t && (t === win.getTitle() || /^Reelix Pro\b/.test(t))); }
+function isOwnWindowTitle(t) { return !!(win && t && t === win.getTitle()); }
 async function windowGeo(title) {
   let rect = null;
   if (isOwnWindowTitle(title)) {
@@ -460,35 +460,29 @@ async function doScreenshot(region) {
   const fgP = features.foreground();
   // Reelix must never be in its own screenshot. Content protection should hide it, but it doesn't work on every
   // PC or capture mode, so for full-screen and area shots the app also hides its own window (unless turned off).
-  const shootingOwn = settings.video.target === 'window' && isOwnWindowTitle(settings.video.windowTitle) && region !== true && region == null;
-  const wasVisible = win && win.isVisible() && !win.isMinimized() && settings.general.hideOnCapture && !shootingOwn;
+  // Reelix Pro must never appear in its own screenshot, and the screenshot button always captures the screen
+  // (or the chosen area), never a window. To capture one window, use the window screenshot (Settings → Hotkeys).
+  const wasVisible = win && win.isVisible() && !win.isMinimized();
   // Freeze the screen while selecting: the picture is taken first, then the area is picked on the still picture
   let frozen = '';
   if (region === true && settings.image.freeze && !regionWin) {
     if (wasVisible) { win.hide(); await sleep(280); }
     frozen = path.join(require('os').tmpdir(), `reelix_freeze_${Date.now()}.png`);
-    try { await engine.grabFrame(geoFor(null), frozen, settings.video.engine); } catch (_) { frozen = ''; }
+    try { await engine.grabFrame(geoFor(null, undefined, true), frozen, settings.video.engine); } catch (_) { frozen = ''; }
     if (frozen) {
       region = await selectRegion(null, frozen);
       if (!region) { fs.unlink(frozen, () => {}); if (wasVisible) win.show(); return null; }
     }
   }
   if (region === true) { region = await selectRegion(); if (!region) return null; await sleep(120); }
-  if (wasVisible && !frozen) { win.hide(); await sleep(280); }
+  if (wasVisible && !frozen) { win.hide(); await sleep(320); }
   if (settings.image.delay && !frozen) { if (settings.image.delay >= 3) await countdown(settings.image.delay); else await sleep(settings.image.delay * 1000); }
   try {
     const s = capSettings();
-    let g = geoFor(region || null);
-    if (g && g.windowTitle) {
-      const wg = await windowGeo(g.windowTitle);
-      if (!wg) throw new Error(`The window "${g.windowTitle}" was not found. Open it, or pick it again under Capture → Video → Source.`);
-      await sleep(150); g = wg;
-    }
+    const g = geoFor(region || null, undefined, true);   // force the screen/area, never a window, never Reelix
     s._privBlur = await privateBoxes(g);
     const geo = frozen ? { file: frozen, crop: { x: g.relX, y: g.relY }, displayIndex: g.displayIndex, physX: g.physX, physY: g.physY, physW: g.physW, physH: g.physH, relX: 0, relY: 0 } : g;
-    if (shootingOwn && settings.general.hideFromCapture) { win.setContentProtection(false); await sleep(120); }   // they chose to shoot Reelix itself: let it be seen for this shot
     const file = await engine.screenshot({ geo, settings: s, dir: outDir('image') });
-    if (shootingOwn && settings.general.hideFromCapture) applyContentProtection();
     if (frozen) fs.unlink(frozen, () => {});
     await extras.afterScreenshot(file);
     if (settings.image.copyToClipboard) { const img = nativeImage.createFromPath(file); if (!img.isEmpty()) clipboard.writeImage(img); }
