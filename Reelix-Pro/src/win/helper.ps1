@@ -126,6 +126,10 @@ while ($true) {
         $t = [string]$req.title
         $p = Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -eq $t } | Select-Object -First 1
         if (-not $p) { $p = Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like "*$t*" } | Select-Object -First 1 }
+        # browsers and many apps change their title with the page or file: fall back to the same app's window,
+        # found by the app name at the end of the title ("... - Microsoft Edge") or by the remembered program name
+        if (-not $p -and $t -match ' [-–—] ([^-–—]+)$') { $app = $Matches[1].Trim(); $p = Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like "* - $app" } | Select-Object -First 1 }
+        if (-not $p -and $req.process) { $p = Get-Process -Name ([string]$req.process) -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
         if (-not $p) { $data = @{ found = $false } }
         else {
           $h = $p.MainWindowHandle
@@ -133,7 +137,7 @@ while ($true) {
           if ($req.front) { [RxWin]::SetForegroundWindow($h) | Out-Null; Start-Sleep -Milliseconds 200 }
           $r = New-Object RxWin+RECT
           if ([RxWin]::DwmGetWindowAttribute($h, 9, [ref]$r, 16) -ne 0) { [RxWin]::GetWindowRect($h, [ref]$r) | Out-Null }
-          $data = @{ found = $true; x = $r.Left; y = $r.Top; w = $r.Right - $r.Left; h = $r.Bottom - $r.Top; process = $p.ProcessName }
+          $data = @{ found = $true; x = $r.Left; y = $r.Top; w = $r.Right - $r.Left; h = $r.Bottom - $r.Top; process = $p.ProcessName; title = $p.MainWindowTitle }
         }
       }
       'privrects' {

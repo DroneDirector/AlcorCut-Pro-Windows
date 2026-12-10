@@ -261,8 +261,9 @@ async function windowGeo(title) {
     if (win.isMinimized()) win.restore(); if (!win.isVisible()) win.show();
     const b = win.getBounds(); rect = process.platform === 'win32' ? screen.dipToScreenRect(win, b) : b;
   } else {
-    const r = await winHelper.winRect(title, true);
+    const r = await winHelper.winRect(title, true, settings.video.windowProcess);
     if (!r || !r.found || r.w < 16 || r.h < 16) return null;
+    if (r.process && r.process !== settings.video.windowProcess) { settings.video.windowProcess = r.process; saveSettings(); }   // remembered, so the window is found again after its title changes
     rect = { x: r.x, y: r.y, width: r.w, height: r.h };
   }
   const all = screen.getAllDisplays(), cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2;
@@ -472,7 +473,13 @@ async function doScreenshot(region) {
   if (wasVisible && !frozen) { win.hide(); await sleep(280); }
   if (settings.image.delay && !frozen) { if (settings.image.delay >= 3) await countdown(settings.image.delay); else await sleep(settings.image.delay * 1000); }
   try {
-    const s = capSettings(), g = geoFor(region || null);
+    const s = capSettings();
+    let g = geoFor(region || null);
+    if (g && g.windowTitle) {
+      const wg = await windowGeo(g.windowTitle);
+      if (!wg) throw new Error(`The window "${g.windowTitle}" was not found. Open it, or pick it again under Capture → Video → Source.`);
+      await sleep(150); g = wg;
+    }
     s._privBlur = await privateBoxes(g);
     const geo = frozen ? { file: frozen, crop: { x: g.relX, y: g.relY }, displayIndex: g.displayIndex, physX: g.physX, physY: g.physY, physW: g.physW, physH: g.physH, relX: 0, relY: 0 } : g;
     const file = await engine.screenshot({ geo, settings: s, dir: outDir('image') });
