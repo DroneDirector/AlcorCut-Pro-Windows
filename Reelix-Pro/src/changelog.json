@@ -1,6 +1,19 @@
 {
   "versions": [
     {
+      "version": "3.14.1",
+      "date": "2026-12-10",
+      "notes": [
+        {
+          "en": "Fixed: a full-screen or area screenshot could include the Reelix Pro window itself. The app now always hides its own window, so it captures only what is behind it.",
+          "da": "Rettet: et skærmbillede af hele skærmen eller et område kunne komme til at indeholde selve Reelix Pro-vinduet. Appen skjuler nu altid sit eget vindue, så den kun fanger det, der er bagved.",
+          "de": "Behoben: Ein Vollbild- oder Bereichs-Screenshot konnte das Reelix-Pro-Fenster selbst enthalten. Die App blendet ihr eigenes Fenster jetzt immer aus und nimmt nur auf, was dahinter liegt.",
+          "es": "Corregido: una captura de pantalla completa o de un área podía incluir la propia ventana de Reelix Pro. Ahora la app siempre oculta su ventana y captura solo lo que hay detrás.",
+          "fr": "Corrigé : une capture plein écran ou d'une zone pouvait inclure la fenêtre de Reelix Pro elle-même. L'application masque désormais toujours sa propre fenêtre et ne capture que ce qui se trouve derrière."
+        }
+      ]
+    },
+    {
       "version": "3.14.0",
       "date": "2026-12-10",
       "notes": [
