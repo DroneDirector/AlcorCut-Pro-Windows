@@ -1,6 +1,19 @@
 {
   "versions": [
     {
+      "version": "3.11.3",
+      "date": "2026-12-10",
+      "notes": [
+        {
+          "en": "Live → Platforms: the Server and Stream key boxes now sit neatly on one line.",
+          "da": "Live → Platforme: felterne Server og Streamnøgle står nu pænt på én linje.",
+          "de": "Live → Plattformen: Die Felder Server und Streamschlüssel stehen jetzt sauber in einer Zeile.",
+          "es": "En directo → Plataformas: los campos Servidor y Clave de retransmisión quedan ahora alineados en una fila.",
+          "fr": "Direct → Plateformes : les champs Serveur et Clé de stream sont désormais alignés sur une ligne."
+        }
+      ]
+    },
+    {
       "version": "3.11.2",
       "date": "2026-12-10",
       "notes": [
