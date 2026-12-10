@@ -586,7 +586,7 @@ function toggleSel(f, range) {
 }
 function renderSelBar() {
   let bar = $('#selBar');
-  if (!bar) { bar = document.createElement('div'); bar.id = 'selBar'; bar.className = 'sel-bar'; $('.gal-main').insertBefore(bar, $('#gallery')); }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'selBar'; bar.className = 'sel-bar'; const ref = $('#moments') || $('.gal-body') || $('#gallery'); ref.parentNode.insertBefore(bar, ref); }
   const n = LIB.sel.size, inAlbum = !['all', 'fav'].includes(LIB.view) && !/^(smart|tag):/.test(LIB.view), inTag = LIB.view.startsWith('tag:');
   bar.innerHTML = `<button class="btn ghost small" data-s="mode">${n ? `${n} selected` : 'Select'}</button><button class="btn ghost small" data-s="all">Select all</button>`
     + (n ? `<button class="btn ghost small" data-s="none">Clear</button><button class="btn ghost small" data-s="fav">★ Favourite</button><button class="btn ghost small" data-s="move">Move to album…</button><button class="btn ghost small" data-s="copy">Copy to album…</button><button class="btn ghost small" data-s="tag"># Tag…</button>` + (inTag ? `<button class="btn ghost small" data-s="untag">Remove this tag</button>` : '')
