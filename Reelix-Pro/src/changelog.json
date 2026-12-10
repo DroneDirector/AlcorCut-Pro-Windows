@@ -1,6 +1,68 @@
 {
   "versions": [
     {
+      "version": "3.13.0",
+      "date": "2026-12-10",
+      "notes": [
+        {
+          "en": "Send to phone: scan a QR code to download any capture straight to your phone over Wi-Fi.",
+          "da": "Send til telefon: scan en QR-kode for at hente en optagelse direkte til din telefon via Wi-Fi.",
+          "de": "An Handy senden: QR-Code scannen und jede Aufnahme direkt über WLAN aufs Handy laden.",
+          "es": "Enviar al teléfono: escanea un código QR para descargar cualquier captura en tu teléfono por Wi-Fi.",
+          "fr": "Envoyer au téléphone : scannez un code QR pour télécharger n'importe quelle capture sur votre téléphone en Wi-Fi."
+        },
+        {
+          "en": "Clean desktop while recording: desktop icons and notifications are hidden and come back when you stop.",
+          "da": "Ryddet skrivebord under optagelse: skrivebordsikoner og notifikationer skjules og kommer tilbage, når du stopper.",
+          "de": "Aufgeräumter Desktop beim Aufnehmen: Desktopsymbole und Benachrichtigungen werden ausgeblendet und kehren nach dem Stopp zurück.",
+          "es": "Escritorio limpio al grabar: los iconos del escritorio y las notificaciones se ocultan y vuelven al detener.",
+          "fr": "Bureau propre pendant l'enregistrement : icônes du bureau et notifications masquées, puis rétablies à l'arrêt."
+        },
+        {
+          "en": "Record automatically while chosen games or apps are open.",
+          "da": "Optag automatisk, mens valgte spil eller apps er åbne.",
+          "de": "Automatisch aufnehmen, solange ausgewählte Spiele oder Apps geöffnet sind.",
+          "es": "Graba automáticamente mientras estén abiertos los juegos o apps elegidos.",
+          "fr": "Enregistrez automatiquement tant que les jeux ou applications choisis sont ouverts."
+        },
+        {
+          "en": "Blur private details in videos: e-mail addresses, phone, card and bank numbers shown on screen.",
+          "da": "Slør private oplysninger i videoer: mailadresser, telefon-, kort- og kontonumre, der vises på skærmen.",
+          "de": "Private Angaben in Videos unkenntlich machen: E-Mail-Adressen, Telefon-, Karten- und Kontonummern auf dem Bildschirm.",
+          "es": "Desenfoca datos privados en vídeos: correos, teléfonos, tarjetas y cuentas bancarias que se ven en pantalla.",
+          "fr": "Floutez les données privées dans les vidéos : e-mails, numéros de téléphone, de carte et de compte visibles à l'écran."
+        },
+        {
+          "en": "Chapters from what is said, with a list ready to paste into YouTube.",
+          "da": "Kapitler ud fra det, der bliver sagt, med en liste klar til YouTube.",
+          "de": "Kapitel aus dem Gesprochenen, mit einer Liste zum Einfügen bei YouTube.",
+          "es": "Capítulos a partir de lo que se dice, con una lista lista para pegar en YouTube.",
+          "fr": "Des chapitres à partir de ce qui est dit, avec une liste prête à coller sur YouTube."
+        },
+        {
+          "en": "Every webcam can now be saved as its own file.",
+          "da": "Hvert webkamera kan nu gemmes som sin egen fil.",
+          "de": "Jede Webcam kann jetzt als eigene Datei gespeichert werden.",
+          "es": "Ahora cada webcam se puede guardar en su propio archivo.",
+          "fr": "Chaque webcam peut maintenant être enregistrée dans son propre fichier."
+        },
+        {
+          "en": "Reaction mode: record a video or web page together with your webcam and voice.",
+          "da": "Reaktionstilstand: optag en video eller webside sammen med dit webkamera og din stemme.",
+          "de": "Reaktionsmodus: ein Video oder eine Webseite zusammen mit Webcam und Stimme aufnehmen.",
+          "es": "Modo reacción: graba un vídeo o una página web junto con tu webcam y tu voz.",
+          "fr": "Mode réaction : enregistrez une vidéo ou une page web avec votre webcam et votre voix."
+        },
+        {
+          "en": "The update progress bar now grows from the left.",
+          "da": "Opdateringens statuslinje vokser nu fra venstre.",
+          "de": "Der Update-Fortschrittsbalken wächst jetzt von links.",
+          "es": "La barra de progreso de las actualizaciones ahora crece desde la izquierda.",
+          "fr": "La barre de progression des mises à jour se remplit désormais depuis la gauche."
+        }
+      ]
+    },
+    {
       "version": "3.12.3",
       "date": "2026-12-10",
       "notes": [
