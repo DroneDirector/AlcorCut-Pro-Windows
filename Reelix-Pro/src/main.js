@@ -481,7 +481,7 @@ async function doScreenshot(region) {
     if (settings.image.copyToClipboard) { const img = nativeImage.createFromPath(file); if (!img.isEmpty()) clipboard.writeImage(img); }
     captured('image', file, await fgP);
     return file;
-  } catch (e) { send('toast', { kind: 'error', text: e.message }); throw e; }
+  } catch (e) { crash.log(`screenshot failed (${settings.video.target === 'window' ? 'window: ' + settings.video.windowTitle : region ? 'area' : 'screen'}): ${String(e && (e.stack || e.message) || e).slice(0, 1500)}`); send('toast', { kind: 'error', text: e.message }); throw e; }
   finally { if (wasVisible) win.show(); }
 }
 
@@ -494,7 +494,7 @@ async function startRecording(region) {
   if (!region && !forceDisplay && settings.video.target === 'window' && settings.video.windowTitle) {
     recordingSelf = isOwnWindowTitle(settings.video.windowTitle);
     geo = await windowGeo(settings.video.windowTitle);
-    if (!geo) { send('toast', { kind: 'error', text: `The window "${settings.video.windowTitle}" was not found. Open it, or pick it again under Capture → Video → Source.` }); recordingSelf = false; forceDisplay = false; return; }
+    if (!geo) { crash.log(`recording: window not found: ${settings.video.windowTitle}`); send('toast', { kind: 'error', text: `The window "${settings.video.windowTitle}" was not found. Open it, or pick it again under Capture → Video → Source.` }); recordingSelf = false; forceDisplay = false; return; }
     if (recordingSelf) win.setContentProtection(false);   // Reelix records itself: let its own window be seen
   }
   geo = geo || geoFor(region || null);
