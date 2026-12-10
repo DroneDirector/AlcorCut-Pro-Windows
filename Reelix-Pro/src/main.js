@@ -27,6 +27,7 @@ const stream = require('./stream');
 const crash = require('./crash');
 const extras = require('./extras');
 const textedit = require('./textedit');
+const plus2 = require('./plus2');
 const chat = require('./chat');
 const creator = require('./creator');
 const protect = require('./protect');
@@ -93,7 +94,7 @@ function defaults() {
     video: { resolution: 'native', fps: 60, bitrate: 60, rateControl: 'vbr', codec: 'hevc', accel: 'auto', container: 'mp4',
       engine: 'ddagrab', scaleMode: 'fit', cursor: true, quality: 'balanced', display: 0, systemAudio: true, mic: false,
       micDevice: '', audioBitrate: 192, countdownEnabled: false, countdown: 3, showHud: false, target: 'display', windowTitle: '', maxMinutes: 0,
-      showClicks: false, showKeys: false, spotlight: false, cursorHalo: false, haloSize: 26, haloColor: '', silenceCut: false, silenceMin: 1.2, trimEdges: false, cursorTrack: true, micGate: false, spotSize: 170, autoZoom: false, zoomLevel: 1.8, idlePause: false, secondScreen: 'off', idleCursor: false, idleCursorSec: 3, alsoVertical: 'off',
+      showClicks: false, showKeys: false, spotlight: false, cursorHalo: false, haloSize: 26, haloColor: '', silenceCut: false, silenceMin: 1.2, trimEdges: false, cursorTrack: true, micGate: false, spotSize: 170, autoZoom: false, zoomLevel: 1.8, idlePause: false, secondScreen: 'off', cleanDesktop: false, autoApps: [], idleCursor: false, idleCursorSec: 3, alsoVertical: 'off',
       splitMinutes: 0, splitGB: 0, separateTracks: false, micNoise: true, micLevel: true, blurAreas: [], extraMics: [],
       hdr: false, appAudio: { mode: 'all', app: '' }, appTracks: [] },
     presets: [],
@@ -517,6 +518,7 @@ async function startRecording(region) {
   recorder = new engine.Recorder({ geo, settings: recSettings, dir: outDir('video'), onLog: (l) => send('log', l) });
   const info = recorder.start();
   idleCursorStart(recSettings);
+  plus2.cleanStart().catch(() => {});
   // two monitors at once: the other monitor is recorded at the same time (its own file, or side by side afterwards)
   recorder2 = null;
   const allD = screen.getAllDisplays();
@@ -575,7 +577,7 @@ async function stopRecording() {
   send('rec-state', { state: 'finishing' });
   if (hud) hud.close();
   if (recordingSelf) { recordingSelf = false; applyContentProtection(); }
-  clearInterval(splitTimer); stopPerf(); idleCursorStop();
+  clearInterval(splitTimer); stopPerf(); idleCursorStop(); plus2.cleanStop().catch(() => {}); plus2.recordingStopped();
   const clicks = features.takeClicks(), cursorPath = features.takeCursor();
   features.stopOverlay();
   if (Object.keys(audioOut).length) { endAppAudio(audioGen); send('audio-stop'); await waitAudioClosed(audioGen); }
@@ -607,7 +609,7 @@ async function stopRecording() {
     // the cursor path lets "Vertical 9:16 - follow the cursor" keep the action in frame later
     if (!edited && cursorPath.length > 3) cursorStore.save(file, cursorPath);
     captured('video', file, await recFg);
-    if (r.camFileOut) captured('video', r.camFileOut, await recFg);
+    for (const cf of r.camFileOuts || (r.camFileOut ? [r.camFileOut] : [])) captured('video', cf, await recFg);
     if (file2 && fs.existsSync(file2)) {
       // name the second monitor's recording after the main one
       const named = engine.uniquePath(path.dirname(file), path.basename(file, path.extname(file)) + '_screen2', path.extname(file2).slice(1) || 'mp4');
@@ -1331,6 +1333,10 @@ function ipc() {
   ipcMain.handle('reset-settings', () => { settings = defaults(); saveSettings(); registerHotkeys(); applyContentProtection(); applyTheme(); pushPadConfig(); return settings; });
   ipcMain.handle('theme', () => resolvedTheme());
   phonecam.init({ ipcMain });
+  ipcMain.handle('pick-video', async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Choose a video', properties: ['openFile'], filters: [{ name: 'Videos', extensions: ['mp4', 'mkv', 'mov', 'webm', 'avi', 'm4v'] }] });
+    return r.canceled ? '' : r.filePaths[0];
+  });
   ipcMain.handle('legal-text', (_e, kind) => { try { return fs.readFileSync(path.join(__dirname, 'legal', kind === 'terms' ? 'TERMS-OF-SERVICE.txt' : 'EULA.txt'), 'utf8'); } catch (_) { return ''; } });
   ipcMain.handle('licenses', () => { try { return fs.readFileSync(path.join(__dirname, 'licenses', 'THIRD-PARTY-NOTICES.txt'), 'utf8'); } catch (_) { return ''; } });
   ipcMain.handle('open-licenses', () => shell.openPath(path.join(__dirname, 'licenses').replace('app.asar', 'app.asar.unpacked')));
@@ -1556,6 +1562,7 @@ app.whenReady().then(async () => {
     state: () => ({ state: recorder ? recorder.state : 'idle', elapsed: elapsed(), live: !!(stream.isLive && stream.isLive()) }) });
   extras.init({ app, win: () => win, settings: () => settings, saveSettings, send, notify, outDir, captured, doScreenshot, recording: () => !!recorder,
     displayFor: () => screen.getAllDisplays()[settings.video.display || 0] || screen.getPrimaryDisplay(), seal, unseal, license: () => license, activated });
+  plus2.init({ ipcMain, app, send, settings: () => settings, captured, engine, textedit, winh: winHelper, clipboard, activated, recording: () => !!recorder, startRecording, stopRecording });
   textedit.init({ ipcMain, app, send, settings: () => settings, captured, engine, extras, winh: winHelper, historyText: features.historyText });
   stream.init({ send, settings: () => settings, outDir, onAir: onAirEvent, defaults: () => defaults().live, sealLive, unsealLive,
     setLive: (live) => { settings.live = merge(defaults().live, live || {}); saveSettings(); return settings; } });
@@ -1600,6 +1607,6 @@ app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(
 let boostRestored = false;
 app.on('before-quit', (e) => {
   if (booster.active() && !boostRestored) { e.preventDefault(); boostRestored = true; booster.restore().finally(() => app.quit()); return; }
-  quitting = true; idleCursorStop(); if (replay) replay.stop(); features.stopOverlay(); features.stopHelper(); });
+  quitting = true; idleCursorStop(); plus2.cleanStop().catch(() => {}); if (replay) replay.stop(); features.stopOverlay(); features.stopHelper(); });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('window-all-closed', (e) => e.preventDefault());

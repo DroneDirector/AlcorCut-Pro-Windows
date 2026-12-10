@@ -274,7 +274,7 @@ function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, first
   // one or more webcams, each with its own size, corner, shape and mirror
   const camList = (Array.isArray(cam) ? cam : [cam]).filter((c) => c && c.enabled && c.device);
   const usedDev = new Set();
-  let camOut = null;
+  const camOuts = [];
   camList.forEach((c, n) => {
     if (usedDev.has(c.device)) return; usedDev.add(c.device);       // a camera can only be opened once
     const idx = firstExtraInput + inputs.filter((a) => a === '-i').length;
@@ -284,7 +284,7 @@ function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, first
     const cm = Math.round(0.025 * Math.min(outW, outH));
     // "Also save the webcam as its own file": the first camera is split off untouched for a second output
     let src = `[${idx}:v]`;
-    if (camFile && n === 0) { parts.push(`[${idx}:v]split=2[camsrc0][camfile0]`, `[camfile0]scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p[camfileo]`); src = '[camsrc0]'; camOut = '[camfileo]'; }
+    if (camFile) { parts.push(`[${idx}:v]split=2[camsrc${n}][camfile${n}]`, `[camfile${n}]scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p[camfileo${n}]`); src = `[camsrc${n}]`; camOuts.push(`[camfileo${n}]`); }
     let camChain = `${src}scale=${cw}:-2:flags=lanczos,format=rgba`;
     if (c.shape === 'circle') camChain += `,crop='min(iw,ih)':'min(iw,ih)',geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(lte(hypot(X-W/2,Y-H/2),W/2),255,0)'`;
     if (c.mirror) camChain += ',hflip';
@@ -294,7 +294,7 @@ function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, first
     label = `camo${n}`;
   });
   if (finalFmt) { parts.push(`[${label}]${finalFmt}[vout]`); label = 'vout'; }
-  return { filter: parts.join(';'), inputs, outLabel: `[${label}]`, tmpFiles: tmp, outW, outH, camOut };
+  return { filter: parts.join(';'), inputs, outLabel: `[${label}]`, tmpFiles: tmp, outW, outH, camOuts };
 }
 
 // ---------- screenshots ----------
@@ -391,11 +391,11 @@ class Recorder {
     }
 
     const extraOut = [];
-    if (g.camOut) {
-      const camSeg = segPath.replace(/seg_(\d+)\.mkv$/, 'cam_$1.mkv');
-      (this.camSegs = this.camSegs || []).push(camSeg);
-      extraOut.push('-map', g.camOut, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-an', '-f', 'matroska', camSeg);
-    }
+    (g.camOuts || []).forEach((lbl, n) => {
+      const camSeg = segPath.replace(/seg_(\d+)\.mkv$/, `cam${n}_$1.mkv`);
+      this.camSegs = this.camSegs || []; (this.camSegs[n] = this.camSegs[n] || []).push(camSeg);
+      extraOut.push('-map', lbl, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-an', '-f', 'matroska', camSeg);
+    });
     return ['-hide_banner', '-loglevel', 'error', '-stats', '-y', '-thread_queue_size', '1024', ...inp.args, ...g.inputs,
       '-filter_complex', g.filter, '-map', g.outLabel, '-r', String(fps), ...encArgs, '-an', '-f', 'matroska', segPath, ...extraOut];
   }
@@ -426,7 +426,7 @@ class Recorder {
         else if (!this.forceGdi) this.forceGdi = true;
         else return;
         this.segments.pop();
-        if (this.camSegs && this.camSegs.length && /cam_\d+\.mkv$/.test(this.camSegs[this.camSegs.length - 1]) && this.camSegs.length > this.segments.length) this.camSegs.pop();
+        (this.camSegs || []).forEach((list) => { if (list && list.length > this.segments.length) list.pop(); });
         this.onLog('restarting capture with fallback: ' + (this.forceCpu ? 'cpu ' : '') + (this.forceGdi ? 'gdi' : ''));
         this._startSegment();
         if (this.onFallback) this.onFallback(this.note);
@@ -467,7 +467,9 @@ class Recorder {
     if (this.state === 'recording') await this._stopProc();
     this.state = 'finishing';
     const out = await this._finalizePart({ segs: this.segments, audio: this.audio, n: this.partNo || 1 }, !!this.partNo);
-    this.camFileOut = await this._finalizeCam(out).catch(() => null);
+    this.camFileOuts = [];
+    for (let n = 0; n < (this.camSegs || []).length; n++) { const f = await this._finalizeCam(out, n).catch(() => null); if (f) this.camFileOuts.push(f); }
+    this.camFileOut = this.camFileOuts[0] || null;
     this.cleanup();
     this.state = 'idle';
     return out;
@@ -533,12 +535,12 @@ class Recorder {
   }
 
   /** The separate webcam file (when switched on): all webcam pieces joined next to the recording. */
-  async _finalizeCam(out) {
-    const segs = (this.camSegs || []).filter((f) => fs.existsSync(f) && fs.statSync(f).size > 1024);
+  async _finalizeCam(out, n = 0) {
+    const segs = ((this.camSegs || [])[n] || []).filter((f) => fs.existsSync(f) && fs.statSync(f).size > 1024);
     if (!segs.length) return null;
-    const list = path.join(this.tmpDir, 'list_cam.txt');
+    const list = path.join(this.tmpDir, `list_cam${n}.txt`);
     fs.writeFileSync(list, segs.map((f) => `file '${f.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
-    const camOut = uniquePath(path.dirname(out), path.basename(out, path.extname(out)) + '_webcam', 'mp4');
+    const camOut = uniquePath(path.dirname(out), path.basename(out, path.extname(out)) + (n ? `_webcam${n + 1}` : '_webcam'), 'mp4');
     const r = await run(['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', camOut]);
     return r.code === 0 && fs.existsSync(camOut) ? camOut : null;
   }
@@ -928,10 +930,10 @@ async function loudnorm(file, target, onProgress) {
   return out;
 }
 // ---------- blur faces in a video: time ranges with boxes (0-1) found on the PC by renderer/faces.js ----------
-async function blurBoxes(file, segs, onProgress) {
+async function blurBoxes(file, segs, onProgress, suffix) {
   const info = await probe(file); if (!info.w) throw new Error('This video could not be read.');
   let list = (segs || []).filter((b) => b.b > b.a && b.w > 0 && b.h > 0).slice(0, 400);
-  if (!list.length) throw new Error('No faces were found in this video.');
+  if (!list.length) throw new Error(suffix ? 'Nothing to blur was found in this video.' : 'No faces were found in this video.');
   const W = info.w, H = info.h, rad = Math.max(8, Math.round(Math.min(W, H) / 28));
   const parts = [`[0:v]split=2[base][bt]`, `[bt]boxblur=luma_radius=${rad}:luma_power=3:chroma_radius=${Math.max(4, Math.round(rad / 2))}:chroma_power=2[bl]`, `[bl]split=${list.length}${list.map((_, i) => `[s${i}]`).join('')}`];
   let cur = 'base';
@@ -941,7 +943,7 @@ async function blurBoxes(file, segs, onProgress) {
     cur = `v${i}`;
   });
   const script = path.join(os.tmpdir(), `reelix_faces_${Date.now()}.txt`); fs.writeFileSync(script, parts.join(';\n'));
-  const out = uniquePath(path.dirname(file), path.basename(file, path.extname(file)) + '_faces_blurred', 'mp4');
+  const out = uniquePath(path.dirname(file), path.basename(file, path.extname(file)) + (suffix || '_faces_blurred'), 'mp4');
   const r = await runProgress(['-hide_banner', '-loglevel', 'error', '-stats', '-y', '-i', file, '-filter_complex_script', script, '-map', `[${cur}]`, '-map', '0:a?', ...exportEncoder(0), '-c:a', 'copy', '-movflags', '+faststart', out], info.duration, onProgress);
   fs.rm(script, { force: true }, () => {});
   if (r.code !== 0) throw new Error('Blurring failed: ' + r.err.slice(-300));

@@ -187,12 +187,16 @@
         <label class="tg"><input type="checkbox" data-bind="video.countdownEnabled"><i></i>Countdown before recording</label>
         <label class="tg"><input type="checkbox" data-bind="video.showHud"><i></i>Floating recording HUD</label>
         <label class="tg"><input type="checkbox" data-bind="video.idleCursor"><i></i>Hide the pointer when it stops moving</label>
+        <label class="tg"><input type="checkbox" data-bind="video.cleanDesktop"><i></i>Clean desktop while recording (hide desktop icons and notifications)</label>
       </div>
       <div class="row gap mt">
         <label class="field">Hide the still pointer after<select data-bind="video.idleCursorSec" data-num><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="8">8 s</option></select></label>
         <label class="field">Two monitors<select data-bind="video.secondScreen"><option value="off">Record one monitor</option><option value="separate">Also record the other monitor (own file)</option><option value="side">Record both, side by side in one video</option></select></label>
         <label class="field">Also make a vertical 9:16 copy<select data-bind="video.alsoVertical"><option value="off">No</option><option value="blur">Yes - full picture on a blurred background</option><option value="crop">Yes - cropped to the middle</option><option value="follow">Yes - follows the pointer</option></select></label>
       </div>
+      <div class="row gap mt"><label class="field wide">Record automatically while these apps are open<select id="autoAppAdd"><option value="">Add a running app…</option></select></label><button class="btn ghost small" id="reactBtn">Reaction mode…</button></div>
+      <div class="chip-list" id="autoAppList"></div>
+      <p class="hint">A recording starts when one of these apps or games opens and stops when it closes. Reaction mode opens a window with a video or web page and records it together with your webcam and voice.</p>
       <p class="hint">The vertical copy is made right after each recording is saved, so you get a horizontal and a vertical video of the same take. A zoom hotkey (Settings → Hotkeys) zooms in on the pointer while you record; the zoom is added when the recording is saved.</p>
       <div class="row gap mt"><label class="field">Auto-stop after<select data-bind="video.maxMinutes" data-num><option value="0">Never</option><option value="1">1 min</option><option value="5">5 min</option><option value="10">10 min</option><option value="30">30 min</option><option value="60">1 hour</option><option value="120">2 hours</option></select></label></div>
     </div>
@@ -205,7 +209,7 @@
         <label class="field">Size<input type="range" class="slider" min="8" max="45" data-bind="webcam.size" data-num></label>
       </div>
       <div class="row gap mt"><div><span class="lbl">Position</span><div class="pos-grid corners" id="camPos" data-key="webcam.position"></div></div>
-        <div class="toggles"><label class="tg"><input type="checkbox" data-bind="webcam.mirror"><i></i>Mirror</label><label class="tg"><input type="checkbox" data-bind="webcam.separateFile"><i></i>Also save the webcam as its own file</label></div></div>
+        <div class="toggles"><label class="tg"><input type="checkbox" data-bind="webcam.mirror"><i></i>Mirror</label><label class="tg"><input type="checkbox" data-bind="webcam.separateFile"><i></i>Also save each webcam as its own file</label></div></div>
       <div class="card-h mt"><span class="lbl">More cameras (optional)</span><button class="link" id="addCam">+ Add camera</button></div>
       <div id="extraCams" class="extra-list"></div>
     </div>
@@ -1349,6 +1353,19 @@
     <p class="s">Click a word to jump there. Select words and press Delete (or "Cut selected") to cut them out of the video. Cut words are crossed out; select them and press "Bring back" to keep them after all.</p>
     <div class="te-words" id="teWords"></div>
     <div class="row gap modal-actions"><span class="s" id="teInfo"></span><button class="btn ghost" id="teCut">Cut selected</button><button class="btn ghost" id="teBack">Bring back</button><button class="btn" id="teSave">Save the edited video</button></div></div>
+</div>
+<div class="modal" id="sendPhoneModal" hidden>
+  <div class="modal-box narrow"><div class="modal-h"><b>Send to phone</b><button class="icon-x" data-close>✕</button></div>
+    <p class="s">Scan the code with your phone's camera to download <b id="spName"></b>. The phone must be on the same Wi-Fi as this PC.</p>
+    <img id="spQr" alt="" style="width:220px;height:220px;border-radius:12px;background:#fff;display:block;margin:6px auto">
+    <p class="hint">The first time, the phone shows a warning about the connection, because the secure link is made by Reelix Pro itself: tap "Advanced" and then "Proceed".</p>
+    <div class="row gap modal-actions"><button class="btn" data-close>Done</button></div></div>
+</div>
+<div class="modal" id="reactModal" hidden>
+  <div class="modal-box narrow"><div class="modal-h"><b>Reaction mode</b><button class="icon-x" data-close>✕</button></div>
+    <p class="s">Opens a window with a video or web page and records it together with your webcam and microphone. Close the window to stop the recording.</p>
+    <label class="field wide">Web page (for example a video link)<input id="reactUrl" placeholder="https://…"></label>
+    <div class="row gap modal-actions"><button class="btn ghost" id="reactFile">Choose a video on this PC…</button><button class="btn" id="reactGo">Start with this page</button></div></div>
 </div>
 <div class="modal" id="recoverModal" hidden>
   <div class="modal-box narrow"><div class="modal-h"><b>A recording was interrupted</b><button class="icon-x" id="rcvLater2">✕</button></div>

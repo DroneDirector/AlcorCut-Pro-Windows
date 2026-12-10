@@ -14,6 +14,7 @@ const DEVICE = '@phone';   // the value stored in settings.webcam.device for the
 const LAN_PORT = 53710;
 let lan = null, local = null, localPort = 0, token = '', last = null, lastAt = 0, frames = 0;
 const raw = new Set(), multi = new Set();
+const shared = new Map();   // id -> file, for "Send to phone"
 
 function lanIp() {
   const all = [];
@@ -76,6 +77,13 @@ async function start() {
         req.on('end', () => { onFrame(Buffer.concat(parts)); res.writeHead(204); res.end(); });
         return;
       }
+      if (u.pathname === '/get') {          // "Send to phone": the phone downloads one capture
+        const f = shared.get(u.searchParams.get('f') || '');
+        if (!f || !fs.existsSync(f)) { res.writeHead(404); return res.end('This file is no longer shared.'); }
+        const st = fs.statSync(f), name = path.basename(f);
+        res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': st.size, 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}`, 'Cache-Control': 'no-store' });
+        return fs.createReadStream(f).pipe(res);
+      }
       if (u.pathname === '/') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(PAGE); }
       res.writeHead(404); res.end();
     });
@@ -88,7 +96,7 @@ function stop() {
   for (const r of [...raw, ...multi]) { try { r.end(); } catch (_) {} }
   raw.clear(); multi.clear();
   if (lan) { lan.close(); lan = null; }
-  last = null; lastAt = 0; token = '';
+  last = null; lastAt = 0; token = ''; shared.clear();
 }
 
 const live = () => !!lan && Date.now() - lastAt < 2500;
@@ -101,6 +109,16 @@ function init({ ipcMain }) {
       const s = await start();
       const qr = await require('qrcode').toDataURL(s.url, { margin: 1, width: 360 });
       return { url: s.url, qr, view: viewUrl() };
+    } catch (e) { return { error: e.code === 'EADDRINUSE' ? `Port ${LAN_PORT} is in use by another program.` : e.message }; }
+  });
+  ipcMain.handle('phone-send', async (_e, file) => {
+    try {
+      if (!file || !fs.existsSync(file)) return { error: 'The file was not found.' };
+      const s = await start();
+      const id = crypto.randomBytes(6).toString('base64url'); shared.set(id, file);
+      const url = s.url.replace('/?t=', '/get?t=') + '&f=' + id;
+      const qr = await require('qrcode').toDataURL(url, { margin: 1, width: 360 });
+      return { url, qr, name: path.basename(file) };
     } catch (e) { return { error: e.code === 'EADDRINUSE' ? `Port ${LAN_PORT} is in use by another program.` : e.message }; }
   });
   ipcMain.handle('phone-status', () => ({ running: !!lan, live: live(), frames, view: viewUrl() }));

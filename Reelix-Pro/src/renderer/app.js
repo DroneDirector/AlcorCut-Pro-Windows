@@ -802,6 +802,18 @@ function openViewer(f) {
       }
     } catch (e) { toast('Face blurring failed: ' + e.message, 'error'); }
   }]);
+  acts.push(['Send to phone…', async () => {
+    const r = await api.phoneSend(f.file); if (!r || r.error) return toast((r && r.error) || 'Could not share the file', 'error');
+    $('#spName').textContent = r.name; $('#spQr').src = r.qr; $('#sendPhoneModal').hidden = false;
+  }]);
+  if (f.type === 'video') acts.push(['Blur private details (e-mails, phone and card numbers)', async () => {
+    toast('Looking for private details… (the progress is shown at the bottom)', 'info');
+    const r = await api.privateBlur(f.file); if (r && r.error) toast(r.error, 'error'); else if (r && r.none) toast('No private details were found.', 'info'); else if (r) { toast('Saved a blurred copy', 'ok'); loadRecent(); }
+  }]);
+  if (f.type === 'video') acts.push(['Make chapters from what is said', async () => {
+    toast('Making chapters… (the progress is shown at the bottom)', 'info');
+    const r = await api.speechChapters(f.file); if (r && r.error) toast(r.error, 'error'); else if (r && r.none) toast('The recording is too short for chapters.', 'info'); else if (r) { toast('Chapters added - the list is copied, paste it into the YouTube description', 'ok'); loadRecent(); }
+  }]);
   if (f.type === 'video') acts.push(['Edit by text…', () => window.__reelixTextEdit && window.__reelixTextEdit(f)]);
   if (f.type === 'video') acts.push(['Remove filler words and long pauses', async () => {
     toast('Removing filler words and long pauses… (the progress is shown at the bottom)', 'info');
@@ -1965,4 +1977,38 @@ api.on('slowdown', (d) => { if (d) toast(`${d.why} ${d.fix}`, 'error', 14000); }
       }));
     }, 300);
   });
+})();
+
+// ---------- send to phone, reaction mode, record while apps are open ----------
+(() => {
+  const T = (x) => (window.i18n ? window.i18n.t(x) : x);
+  [$('#sendPhoneModal'), $('#reactModal')].forEach((m) => $$('[data-close]', m).forEach((b) => (b.onclick = () => { m.hidden = true; })));
+  $('#reactBtn').onclick = () => { $('#reactModal').hidden = false; };
+  const go = async (src) => {
+    $('#reactModal').hidden = true;
+    const r = await api.reactionStart(src);
+    if (!r || r.error) return toast((r && r.error) || T('Reaction mode could not start'), 'error');
+    toast(r.webcam ? T('Recording - close the reaction window to stop') : T('Recording without a webcam - choose a camera under Webcam overlay to be in the video'), 'info');
+  };
+  $('#reactGo').onclick = () => { const u = $('#reactUrl').value.trim(); if (!u) return toast(T('Type a web address first'), 'info'); go({ url: u }); };
+  $('#reactFile').onclick = async () => { const f = await api.pickVideo(); if (f) go({ file: f }); };
+  // apps that start a recording when they open
+  const paint = async (load) => {
+    if (!S) return;
+    const v = S.video; v.autoApps = v.autoApps || [];
+    if (load) {
+      const apps = await api.appsList().catch(() => []);
+      const names = [...new Set(apps.map((a) => a.name))].filter((n) => !/^(Reelix Pro|explorer|ApplicationFrameHost|TextInputHost|SystemSettings)$/i.test(n)).sort();
+      $('#autoAppAdd').innerHTML = `<option value="">${esc(T('Add a running app…'))}</option>` + names.map((n) => `<option>${esc(n)}</option>`).join('');
+    }
+    const box = $('#autoAppList');
+    box.innerHTML = v.autoApps.length ? v.autoApps.map((n, i) => `<span class="chip">${esc(n)}<button data-i="${i}" title="${esc(T('Remove'))}">✕</button></span>`).join('') : `<span class="hint">${esc(T('No apps chosen.'))}</span>`;
+    $$('button', box).forEach((b) => (b.onclick = () => { v.autoApps.splice(+b.dataset.i, 1); save(); paint(); }));
+  };
+  const wait = setInterval(() => {
+    if (!S || !$('#autoAppAdd')) return; clearInterval(wait);
+    $('#autoAppAdd').onchange = () => { const n = $('#autoAppAdd').value; const v = S.video; v.autoApps = v.autoApps || []; if (n && !v.autoApps.includes(n)) { v.autoApps.push(n); save(); } $('#autoAppAdd').value = ''; paint(); };
+    $('#autoAppAdd').addEventListener('focus', () => paint(true));
+    paint(true);
+  }, 400);
 })();
