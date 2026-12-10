@@ -1,6 +1,33 @@
 {
   "versions": [
     {
+      "version": "3.14.4",
+      "date": "2026-12-10",
+      "notes": [
+        {
+          "en": "Fixed: the gallery selection bar (Delete, Move, Tag and more) did not appear when captures were selected.",
+          "da": "Rettet: galleriets markeringslinje (Slet, Flyt, Tag med mere) dukkede ikke op, når optagelser var valgt.",
+          "de": "Behoben: Die Auswahlleiste der Galerie (Löschen, Verschieben, Tag und mehr) erschien nicht, wenn Aufnahmen ausgewählt waren.",
+          "es": "Corregido: la barra de selección de la galería (Eliminar, Mover, Etiqueta y más) no aparecía al seleccionar capturas.",
+          "fr": "Corrigé : la barre de sélection de la galerie (Supprimer, Déplacer, Étiquette, etc.) n'apparaissait pas quand des captures étaient sélectionnées."
+        },
+        {
+          "en": "A red Delete button now also appears next to Storage as soon as you select one or more captures.",
+          "da": "En rød Slet-knap vises nu også ved siden af Lagerplads, så snart du vælger en eller flere optagelser.",
+          "de": "Eine rote Löschen-Schaltfläche erscheint jetzt auch neben Speicherplatz, sobald du eine oder mehrere Aufnahmen auswählst.",
+          "es": "Ahora también aparece un botón rojo de Eliminar junto a Almacenamiento en cuanto seleccionas una o más capturas.",
+          "fr": "Un bouton rouge Supprimer apparaît désormais aussi à côté de Stockage dès que vous sélectionnez une ou plusieurs captures."
+        },
+        {
+          "en": "Capture a window / window recording source: the window list now shows every open window, folder, game and app on your PC, not just Reelix.",
+          "da": "Tag et vindue / vindueskilde til optagelse: vinduelisten viser nu alle åbne vinduer, mapper, spil og programmer på din pc, ikke kun Reelix.",
+          "de": "Fenster aufnehmen / Fensterquelle: Die Fensterliste zeigt jetzt jedes offene Fenster, jeden Ordner, jedes Spiel und jede App auf deinem PC, nicht nur Reelix.",
+          "es": "Capturar una ventana / fuente de ventana: la lista de ventanas ahora muestra todas las ventanas, carpetas, juegos y apps abiertas de tu PC, no solo Reelix.",
+          "fr": "Capturer une fenêtre / source fenêtre : la liste des fenêtres affiche désormais toutes les fenêtres, dossiers, jeux et applications ouverts sur votre PC, pas seulement Reelix."
+        }
+      ]
+    },
+    {
       "version": "3.14.3",
       "date": "2026-12-10",
       "notes": [
