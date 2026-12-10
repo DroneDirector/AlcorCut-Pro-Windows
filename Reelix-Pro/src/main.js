@@ -458,7 +458,10 @@ function idleCursorStop() {
 async function doScreenshot(region) {
   if (!activated()) { needActivation(); return null; }
   const fgP = features.foreground();
-  const wasVisible = win && win.isVisible() && !win.isMinimized() && !settings.general.hideFromCapture && settings.general.hideOnCapture;
+  // Reelix must never be in its own screenshot. Content protection should hide it, but it doesn't work on every
+  // PC or capture mode, so for full-screen and area shots the app also hides its own window (unless turned off).
+  const shootingOwn = settings.video.target === 'window' && isOwnWindowTitle(settings.video.windowTitle) && region !== true && region == null;
+  const wasVisible = win && win.isVisible() && !win.isMinimized() && settings.general.hideOnCapture && !shootingOwn;
   // Freeze the screen while selecting: the picture is taken first, then the area is picked on the still picture
   let frozen = '';
   if (region === true && settings.image.freeze && !regionWin) {
@@ -483,7 +486,9 @@ async function doScreenshot(region) {
     }
     s._privBlur = await privateBoxes(g);
     const geo = frozen ? { file: frozen, crop: { x: g.relX, y: g.relY }, displayIndex: g.displayIndex, physX: g.physX, physY: g.physY, physW: g.physW, physH: g.physH, relX: 0, relY: 0 } : g;
+    if (shootingOwn && settings.general.hideFromCapture) { win.setContentProtection(false); await sleep(120); }   // they chose to shoot Reelix itself: let it be seen for this shot
     const file = await engine.screenshot({ geo, settings: s, dir: outDir('image') });
+    if (shootingOwn && settings.general.hideFromCapture) applyContentProtection();
     if (frozen) fs.unlink(frozen, () => {});
     await extras.afterScreenshot(file);
     if (settings.image.copyToClipboard) { const img = nativeImage.createFromPath(file); if (!img.isEmpty()) clipboard.writeImage(img); }
