@@ -75,7 +75,7 @@ class License {
   _read() {
     try {
       const raw = fs.readFileSync(this.file, 'utf8');
-      if (raw.startsWith('enc:') && this.sealer) { const dec = this.sealer.unseal(raw.slice(4)); return dec ? JSON.parse(dec) : null; }
+      if (raw.startsWith('enc:') && this.sealer) { const dec = this.sealer.unseal(raw); return dec && !dec.startsWith('enc:') ? JSON.parse(dec) : null; }
       if (raw.startsWith('enc:')) return null;   // sealed, but no DPAPI here: treat as not activated
       return JSON.parse(raw);                     // legacy plain record (re-sealed on next write)
     } catch (_) { return null; }

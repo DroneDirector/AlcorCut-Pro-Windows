@@ -1,6 +1,19 @@
 {
   "versions": [
     {
+      "version": "3.12.1",
+      "date": "2026-12-10",
+      "notes": [
+        {
+          "en": "Fixed: activating with a key could look like it failed and ask for the key again, even with an internet connection.",
+          "da": "Rettet: aktivering med en nøgle kunne se ud til at mislykkes og bede om nøglen igen, selv med internetforbindelse.",
+          "de": "Behoben: Die Aktivierung mit einem Schlüssel konnte scheinbar fehlschlagen und erneut nach dem Schlüssel fragen, obwohl eine Internetverbindung bestand.",
+          "es": "Corregido: la activación con una clave podía parecer fallida y volver a pedir la clave, aun con conexión a internet.",
+          "fr": "Corrigé : l'activation avec une clé pouvait sembler échouer et redemander la clé, même avec une connexion internet."
+        }
+      ]
+    },
+    {
       "version": "3.12.0",
       "date": "2026-12-10",
       "notes": [
