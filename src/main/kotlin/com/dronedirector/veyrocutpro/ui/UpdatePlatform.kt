@@ -7,6 +7,8 @@ import java.io.File
 object UpdatePlatform {
     const val repo = "DroneDirector/AlcorCut-Pro-Windows"
     const val tagPrefix = "v"
+    /** Google Play version? (phone only). */
+    const val store = false
     /** Only the installed app updates itself (not a copy started from the project folder). */
     val supported: Boolean get() = System.getProperty("os.name").lowercase().contains("win") && System.getProperty("jpackage.app-path") != null
     const val installNote = "The app closes, installs the update and opens again — Windows may ask you to allow the install. Save your work first."
@@ -42,3 +44,7 @@ object UpdatePlatform {
         } catch (t: Throwable) { t.message ?: t.toString() }
     }
 }
+
+/** Only the phone's Google Play version has these. */
+@androidx.compose.runtime.Composable fun StoreUpdatesPanel() {}
+@androidx.compose.runtime.Composable fun StoreUpdateHost() {}
