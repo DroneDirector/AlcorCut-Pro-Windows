@@ -103,13 +103,13 @@ jobs:
       - name: Publish to the public update folder (Updates-for-Programs / Reelix Pro)
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.UPDATES_REPO_TOKEN }}
+          GH_TOKEN: ${{ secrets.UPDATES_REPO_TOKEN || secrets.UPDATES_TOKEN }}
         run: |
           # The app looks for updates in the public repo DroneDirector/Updates-for-Programs:
           #   "Reelix Pro/latest.yml" + "Reelix Pro/changelog.json" in the folder, and the installer (too big for a
           #   git folder) as an asset of that repo's "reelix-pro-latest" release.
           if [ -z "$GH_TOKEN" ]; then
-            echo "::warning::The UPDATES_REPO_TOKEN secret is not set, so the public update folder was not updated."
+            echo "::warning::The UPDATES_TOKEN secret is not set, so the public update folder was not updated."
             exit 0
           fi
           set -e
