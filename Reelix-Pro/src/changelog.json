@@ -1,6 +1,68 @@
 {
   "versions": [
     {
+      "version": "3.12.0",
+      "date": "2026-12-10",
+      "notes": [
+        {
+          "en": "Record each app's sound on its own track: choose up to 4 apps (for example your game and Discord) under Settings → Recording.",
+          "da": "Optag hver apps lyd på sit eget spor: vælg op til 4 apps (for eksempel dit spil og Discord) under Indstillinger → Optagelse.",
+          "de": "Nimm den Ton jeder App auf einer eigenen Spur auf: Wähle bis zu 4 Apps (zum Beispiel dein Spiel und Discord) unter Einstellungen → Aufnahme.",
+          "es": "Graba el sonido de cada app en su propia pista: elige hasta 4 apps (por ejemplo tu juego y Discord) en Ajustes → Grabación.",
+          "fr": "Enregistrez le son de chaque application sur sa propre piste : choisissez jusqu'à 4 applications (par exemple votre jeu et Discord) dans Paramètres → Enregistrement."
+        },
+        {
+          "en": "Use your phone as a camera over Wi-Fi: scan a QR code and the phone works like a webcam in your recordings.",
+          "da": "Brug din telefon som kamera via Wi-Fi: scan en QR-kode, så virker telefonen som et webkamera i dine optagelser.",
+          "de": "Nutze dein Handy über WLAN als Kamera: QR-Code scannen, und das Handy funktioniert in deinen Aufnahmen wie eine Webcam.",
+          "es": "Usa tu teléfono como cámara por Wi-Fi: escanea un código QR y el teléfono funciona como una webcam en tus grabaciones.",
+          "fr": "Utilisez votre téléphone comme caméra en Wi-Fi : scannez un code QR et le téléphone fonctionne comme une webcam dans vos enregistrements."
+        },
+        {
+          "en": "Edit by text: delete words in a recording's transcript and those parts are cut from the video.",
+          "da": "Rediger med tekst: slet ord i en optagelses tekst, så klippes de dele ud af videoen.",
+          "de": "Per Text bearbeiten: Lösche Wörter im Text einer Aufnahme, und diese Stellen werden aus dem Video geschnitten.",
+          "es": "Editar con texto: borra palabras en la transcripción de una grabación y esas partes se cortan del vídeo.",
+          "fr": "Montage par le texte : supprimez des mots dans la transcription d'un enregistrement et ces passages sont coupés de la vidéo."
+        },
+        {
+          "en": "Remove filler words and long pauses with one click.",
+          "da": "Fjern fyldord og lange pauser med ét klik.",
+          "de": "Füllwörter und lange Pausen mit einem Klick entfernen.",
+          "es": "Quita muletillas y pausas largas con un clic.",
+          "fr": "Supprimez les mots de remplissage et les longues pauses en un clic."
+        },
+        {
+          "en": "Search your recordings by what was said or shown on screen, and jump straight to the moment.",
+          "da": "Søg i dine optagelser efter det, der blev sagt eller vist på skærmen, og spring direkte til øjeblikket.",
+          "de": "Durchsuche deine Aufnahmen nach Gesprochenem oder nach Text auf dem Bildschirm und springe direkt zur Stelle.",
+          "es": "Busca en tus grabaciones por lo que se dijo o se mostró en pantalla y salta directamente a ese momento.",
+          "fr": "Recherchez dans vos enregistrements ce qui a été dit ou affiché à l'écran, et allez directement au bon moment."
+        },
+        {
+          "en": "Live captions on stream: what you say appears on screen, with an option to translate into English.",
+          "da": "Live-undertekster på streamen: det, du siger, vises på skærmen, med mulighed for oversættelse til engelsk.",
+          "de": "Live-Untertitel im Stream: Was du sagst, erscheint im Bild, auf Wunsch ins Englische übersetzt.",
+          "es": "Subtítulos en directo: lo que dices aparece en pantalla, con opción de traducir al inglés.",
+          "fr": "Sous-titres en direct : ce que vous dites s'affiche à l'écran, avec une option de traduction en anglais."
+        },
+        {
+          "en": "Record two monitors at once, as separate files or side by side in one video.",
+          "da": "Optag to skærme på én gang, som separate filer eller side om side i én video.",
+          "de": "Zwei Bildschirme gleichzeitig aufnehmen, als getrennte Dateien oder nebeneinander in einem Video.",
+          "es": "Graba dos monitores a la vez, en archivos separados o uno junto al otro en un vídeo.",
+          "fr": "Enregistrez deux écrans à la fois, en fichiers séparés ou côte à côte dans une vidéo."
+        },
+        {
+          "en": "A new glowing progress bar while checking for and downloading updates.",
+          "da": "En ny lysende statuslinje, mens der søges efter og hentes opdateringer.",
+          "de": "Ein neuer leuchtender Fortschrittsbalken beim Suchen und Herunterladen von Updates.",
+          "es": "Una nueva barra de progreso luminosa al buscar y descargar actualizaciones.",
+          "fr": "Une nouvelle barre de progression lumineuse pendant la recherche et le téléchargement des mises à jour."
+        }
+      ]
+    },
+    {
       "version": "3.11.3",
       "date": "2026-12-10",
       "notes": [
