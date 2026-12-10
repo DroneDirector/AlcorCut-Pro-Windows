@@ -174,7 +174,7 @@ const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&
 async function loadCams() {
   if (camsLoaded) return; camsLoaded = true;
   const cams = await api.listWebcams(); camList = cams;
-  $('#camSel').innerHTML = cams.length ? cams.map((c) => `<option>${escH(c)}</option>`).join('') : '<option value="">No webcam found</option>';
+  $('#camSel').innerHTML = (cams.length ? cams.map((c) => `<option>${escH(c)}</option>`).join('') : '<option value="">No webcam found</option>') + '<option value="@phone">Phone camera (over Wi-Fi)</option>';
   if (!S.webcam.device && cams[0]) { S.webcam.device = cams[0]; save(); }
   $('#camSel').value = S.webcam.device;
   try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); st.getTracks().forEach((t) => t.stop()); } catch (_) {}
@@ -189,7 +189,7 @@ function paintExtraCams() {
   box.innerHTML = list.length ? '' : '<div class="s">Only the camera above is used.</div>';
   list.forEach((c, i) => {
     const r = document.createElement('div'); r.className = 'extra-row';
-    r.innerHTML = `<label class="field wide">Camera ${i + 2}<select data-x="device">${camList.map((d) => `<option>${escH(d)}</option>`).join('')}</select></label>
+    r.innerHTML = `<label class="field wide">Camera ${i + 2}<select data-x="device">${camList.map((d) => `<option>${escH(d)}</option>`).join('')}<option value="@phone">Phone camera (over Wi-Fi)</option></select></label>
       <label class="field">Corner<select data-x="position"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></label>
       <label class="field">Shape<select data-x="shape"><option value="rounded">Rectangle</option><option value="circle">Circle</option></select></label>
       <label class="field">Size<input type="range" class="slider" min="8" max="45" data-x="size" value="${c.size || 18}"></label>
@@ -802,6 +802,15 @@ function openViewer(f) {
       }
     } catch (e) { toast('Face blurring failed: ' + e.message, 'error'); }
   }]);
+  if (f.type === 'video') acts.push(['Edit by text…', () => window.__reelixTextEdit && window.__reelixTextEdit(f)]);
+  if (f.type === 'video') acts.push(['Remove filler words and long pauses', async () => {
+    toast('Removing filler words and long pauses… (the progress is shown at the bottom)', 'info');
+    const r = await api.removeFillers(f.file); if (r && r.error) toast(r.error, 'error'); else if (r && r.none) toast('No filler words or long pauses were found.', 'info'); else if (r) { toast('Saved a tidied copy', 'ok'); loadRecent(); }
+  }]);
+  if (f.type === 'video') acts.push(['Make searchable', async () => {
+    toast('Making the recording searchable… (the progress is shown at the bottom)', 'info');
+    const r = await api.indexRecording(f.file, { screen: S.history.indexScreen !== false }); if (r && r.error) toast(r.error, 'error'); else { toast('Done - search the Gallery for anything that was said', 'ok'); loadRecent(); }
+  }]);
   if (f.type === 'video') acts.push(['Bleep bad words', async () => {
     toast('Listening for bad words… this uses the offline speech engine', 'info', 6000);
     const r = await api.bleep(f.file, {}); if (r && r.error) return toast(r.error, 'error', 9000);
@@ -948,7 +957,14 @@ $('#updDl').onclick = () => api.updateDownload();
 $('#updInstall').onclick = () => { const b = $('#updInstall'); b.disabled = true; b.textContent = 'Installing…'; api.updateInstall(); };
 api.on('update', (u) => {
   const orb = $('#updOrb'); orb.classList.toggle('spin', u.state === 'checking' || u.state === 'downloading');
-  $('#updDl').hidden = u.state !== 'available'; $('#updInstall').hidden = u.state !== 'ready'; $('#updProg').hidden = u.state !== 'downloading';
+  $('#updDl').hidden = u.state !== 'available'; $('#updInstall').hidden = u.state !== 'ready';
+  // the glowing bar: runs while checking, fills while downloading, full while installing
+  const showBar = ['checking', 'downloading', 'installing'].includes(u.state);
+  $('#updProg').hidden = !showBar;
+  if (showBar && window.ReelixGlowBar) {
+    const bar = window.__updBar || (window.__updBar = new window.ReelixGlowBar($('#updProg')));
+    if (u.state === 'checking') bar.scan(true); else bar.set(u.state === 'installing' ? 1 : (u.percent || 0) / 100);
+  }
   $('#updBadge').hidden = !(u.state === 'available' || u.state === 'ready');
   if (u.state === 'checking') { $('#updTitle').textContent = 'Checking for updates…'; $('#updStats').textContent = ''; }
   if (u.state === 'none') { $('#updTitle').textContent = `You're up to date (v${u.version})`; }
@@ -959,7 +975,7 @@ api.on('update', (u) => {
     toast(`Update ${u.version} available — open Updates to install`, 'info');
   }
   if (u.state === 'downloading') {
-    $('#updTitle').textContent = 'Downloading delta update…'; $('#updBar').style.width = u.percent.toFixed(1) + '%';
+    $('#updTitle').textContent = 'Downloading delta update…';
     $('#updStats').textContent = `${u.percent.toFixed(0)}% · ${fmtBytes(u.transferred)} of ${fmtBytes(u.total)} · ${fmtBytes(u.speed)}/s`;
   }
   if (u.state === 'installing') { $('#updTitle').textContent = 'Installing the update…'; $('#updStats').textContent = 'Reelix Pro closes now and the installer opens in a moment.'; }
@@ -1020,6 +1036,8 @@ api.on('update', (u) => {
   if (!actUpdating) return;
   const msg = $('#actMsg'); msg.className = 'act-msg';
   if (u.state === 'downloading') msg.textContent = `Downloading update… ${u.percent.toFixed(0)}%`;
+  $('#actProg').hidden = !['downloading', 'ready'].includes(u.state);
+  if (window.ReelixGlowBar && !$('#actProg').hidden) { const b = window.__actBar || (window.__actBar = new window.ReelixGlowBar($('#actProg'))); b.set(u.state === 'ready' ? 1 : (u.percent || 0) / 100); }
   if (u.state === 'ready') { msg.className = 'act-msg ok'; msg.textContent = 'Update ready. Restarting, then enter your key again.'; setTimeout(() => api.updateInstall(), 1800); }
   if (u.state === 'error') { msg.className = 'act-msg err'; msg.textContent = 'Update failed: ' + u.message; actUpdating = false; }
 });
@@ -1849,4 +1867,102 @@ api.on('slowdown', (d) => { if (d) toast(`${d.why} ${d.fix}`, 'error', 14000); }
   $('#slSignin').onclick = async () => { const t = S.share.target; $('#slCloudState').textContent = 'Waiting for the browser…'; const r = await api.shareSignin(t); toast(r && r.ok ? 'Connected' : (r && r.error) || 'Sign-in failed', r && r.ok ? 'ok' : 'error'); setTimeout(show, 600); };
   const pg = $('section[data-page="general"]');
   new MutationObserver(() => { if (pg.classList.contains('active')) show(); }).observe(pg, { attributes: true, attributeFilter: ['class'] });
+})();
+
+// ---------- phone as a camera ----------
+(() => {
+  let timer = null;
+  const paint = async () => {
+    const st = await api.phoneStatus().catch(() => null); if (!st) return;
+    $('#phoneState').textContent = st.live ? '✓ ' + t('The phone is connected and sending pictures.') : st.running ? t('Waiting for the phone…') : t('The phone camera is off.');
+  };
+  $('#phoneBtn').onclick = async () => {
+    const r = await api.phoneStart();
+    if (!r || r.error) return toast((r && r.error) || 'Could not start the phone camera', 'error');
+    $('#phoneQr').src = r.qr; $('#phoneUrl').textContent = r.url; $('#phoneView').src = r.view + '?' + Date.now();
+    if (S.webcam.device !== '@phone' && !(S.webcam.extra || []).some((c) => c.device === '@phone')) { S.webcam.device = '@phone'; S.webcam.enabled = true; save(); $('#camSel').value = '@phone'; }
+    $('#phoneModal').hidden = false; paint(); clearInterval(timer); timer = setInterval(() => { if ($('#phoneModal').hidden) { clearInterval(timer); $('#phoneView').src = ''; } else paint(); }, 1000);
+  };
+  $$('[data-close]', $('#phoneModal')).forEach((b) => (b.onclick = () => { $('#phoneModal').hidden = true; }));
+  $('#phoneOff').onclick = async () => { await api.phoneStop(); $('#phoneView').src = ''; paint(); };
+  function t(x) { return window.i18n ? window.i18n.t(x) : x; }
+})();
+
+// ---------- edit by text ----------
+(() => {
+  let W = [], cut = new Set(), file = null;
+  const T = (x) => (window.i18n ? window.i18n.t(x) : x);
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  function paint() {
+    const box = $('#teWords');
+    box.innerHTML = W.map((w, i) => `<span data-i="${i}" class="${cut.has(i) ? 'cut' : ''}">${esc(w.t)}</span>`).join(' ');
+    const sec = [...cut].reduce((s, i) => s + (W[i].b - W[i].a), 0);
+    $('#teInfo').textContent = cut.size ? `${cut.size} ${T('words cut')} (${fmt(sec)})` : '';
+  }
+  function selected() {
+    const sel = window.getSelection(); if (!sel || sel.isCollapsed) return [];
+    const spans = [...$('#teWords').querySelectorAll('span')].filter((s) => sel.containsNode(s, true));
+    return spans.map((s) => +s.dataset.i);
+  }
+  const apply = (on) => { const s = selected(); if (!s.length) return; s.forEach((i) => (on ? cut.add(i) : cut.delete(i))); window.getSelection().removeAllRanges(); paint(); };
+  window.__reelixTextEdit = async (f) => {
+    file = f.file; W = []; cut = new Set();
+    $('#teVideo').src = fileUrl(f.file); $('#teWords').innerHTML = `<span class="s">${esc(T('Listening to the recording… the first time can take a while.'))}</span>`;
+    $('#textEditModal').hidden = false;
+    const r = await api.transcriptWords(f.file);
+    if (!r || r.error) { $('#teWords').innerHTML = `<span class="s">${esc((r && r.error) || T('No speech was found.'))}</span>`; return; }
+    W = r.words; if (!W.length) { $('#teWords').innerHTML = `<span class="s">${esc(T('No speech was found.'))}</span>`; return; }
+    paint();
+  };
+  $('#teWords').addEventListener('click', (e) => { const s = e.target.closest('span[data-i]'); if (!s || !window.getSelection().isCollapsed) return; const v = $('#teVideo'); v.currentTime = W[+s.dataset.i].a; v.play().catch(() => {}); });
+  $('#teCut').onclick = () => apply(true);
+  $('#teBack').onclick = () => apply(false);
+  document.addEventListener('keydown', (e) => { if ($('#textEditModal').hidden) return; if (e.key === 'Delete' || e.key === 'Backspace') { if (selected().length) { e.preventDefault(); apply(true); } } });
+  // while playing, the current word is lit up, and cut parts are skipped
+  $('#teVideo').addEventListener('timeupdate', () => {
+    const v = $('#teVideo'), t = v.currentTime;
+    const i = W.findIndex((w) => t >= w.a && t < w.b);
+    $$('#teWords span.now').forEach((s) => s.classList.remove('now'));
+    if (i >= 0) { const s = $(`#teWords span[data-i="${i}"]`); if (s) s.classList.add('now'); if (cut.has(i) && !v.paused) { let j = i; while (cut.has(j + 1)) j++; v.currentTime = W[j].b + 0.01; } }
+  });
+  $$('[data-close]', $('#textEditModal')).forEach((b) => (b.onclick = () => { $('#textEditModal').hidden = true; $('#teVideo').pause(); }));
+  $('#teSave').onclick = async () => {
+    if (!cut.size) return toast(T('Nothing is cut yet.'), 'info');
+    // keep everything except the cut words (gaps next to a cut word go with it)
+    const cuts = []; let start = null;
+    for (let i = 0; i < W.length; i++) {
+      if (cut.has(i) && start === null) start = i > 0 ? (W[i - 1].b + W[i].a) / 2 : 0;
+      if (cut.has(i) && !cut.has(i + 1)) { const end = i + 1 < W.length ? (W[i].b + W[i + 1].a) / 2 : W[i].b + 0.25; cuts.push([start, end]); start = null; }
+    }
+    const keep = []; let at = 0;
+    for (const [a, b] of cuts) { if (a > at) keep.push([at, a]); at = b; }
+    keep.push([at, 1e9]);
+    $('#textEditModal').hidden = true; $('#teVideo').pause();
+    toast(T('Making the edited video… (the progress is shown at the bottom)'), 'info');
+    const r = await api.transcriptCut(file, keep);
+    if (r && r.error) toast(r.error, 'error'); else { toast(T('Saved the edited video'), 'ok'); loadRecent(); }
+  };
+})();
+
+// ---------- search finds moments inside recordings ----------
+(() => {
+  let tm = null;
+  const fmt = (s) => `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ':' : ''}${String(Math.floor((s % 3600) / 60)).padStart(Math.floor(s / 3600) ? 2 : 1, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  $('#galSearch').addEventListener('input', () => {
+    clearTimeout(tm);
+    tm = setTimeout(async () => {
+      const q = $('#galSearch').value.trim(), box = $('#moments');
+      if (q.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
+      const hits = await api.findMoments(q).catch(() => []);
+      if (!hits.length) { box.hidden = true; box.innerHTML = ''; return; }
+      box.innerHTML = `<div class="moments-h">${esc(window.i18n ? window.i18n.t('Moments in your recordings') : 'Moments in your recordings')}</div>` + hits.slice(0, 30).map((h, i) =>
+        `<button class="moment" data-i="${i}"><b>${esc(h.file.split(/[\\/]/).pop())}</b><span class="mono">${fmt(h.t)}</span><span class="tag">${h.kind === 'said' ? '🗣' : '🖥'}</span><span class="s">${esc(h.text)}</span></button>`).join('');
+      box.hidden = false;
+      $$('.moment', box).forEach((b) => (b.onclick = () => {
+        const h = hits[+b.dataset.i], f = (recent || []).find((x) => x.file === h.file) || { file: h.file, name: h.file.split(/[\\/]/).pop(), type: 'video', ext: (h.file.split('.').pop() || '').toLowerCase() };
+        openViewer(f);
+        setTimeout(() => { const v = $('#vMedia video'); if (v) { const go = () => { v.currentTime = Math.max(0, h.t - 1); v.play().catch(() => {}); }; if (v.readyState >= 1) go(); else v.addEventListener('loadedmetadata', go, { once: true }); } }, 60);
+      }));
+    }, 300);
+  });
 })();

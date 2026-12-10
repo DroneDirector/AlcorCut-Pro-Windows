@@ -26,6 +26,7 @@ const features = require('./features');
 const stream = require('./stream');
 const crash = require('./crash');
 const extras = require('./extras');
+const textedit = require('./textedit');
 const chat = require('./chat');
 const creator = require('./creator');
 const protect = require('./protect');
@@ -46,6 +47,7 @@ const crosshair = require('./crosshair');
 const sessions = require('./sessions');
 const vault = require('./vault');
 const share = require('./share');
+const phonecam = require('./phonecam');
 const plus = require('./plus');
 const activeTmp2 = () => [recorder && recorder.tmpDir, replay && replay.tmpDir];
 fps.init({ foreground: () => winHelper.foreground(), log: (l) => crash.log(l) });
@@ -82,7 +84,7 @@ const R = (...p) => path.join(__dirname, 'renderer', ...p);
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'settings.json');
 const THUMBS = () => path.join(app.getPath('userData'), 'thumbs');
 
-let win = null, hud = null, regionWin = null, tray = null, recorder = null;
+let win = null, hud = null, regionWin = null, tray = null, recorder = null, recorder2 = null;
 let recStart = 0, pausedTotal = 0, pausedAt = 0, quitting = false;
 
 // ---------------- settings ----------------
@@ -91,9 +93,9 @@ function defaults() {
     video: { resolution: 'native', fps: 60, bitrate: 60, rateControl: 'vbr', codec: 'hevc', accel: 'auto', container: 'mp4',
       engine: 'ddagrab', scaleMode: 'fit', cursor: true, quality: 'balanced', display: 0, systemAudio: true, mic: false,
       micDevice: '', audioBitrate: 192, countdownEnabled: false, countdown: 3, showHud: false, target: 'display', windowTitle: '', maxMinutes: 0,
-      showClicks: false, showKeys: false, spotlight: false, cursorHalo: false, haloSize: 26, haloColor: '', silenceCut: false, silenceMin: 1.2, trimEdges: false, cursorTrack: true, micGate: false, spotSize: 170, autoZoom: false, zoomLevel: 1.8, idlePause: false, idleCursor: false, idleCursorSec: 3, alsoVertical: 'off',
+      showClicks: false, showKeys: false, spotlight: false, cursorHalo: false, haloSize: 26, haloColor: '', silenceCut: false, silenceMin: 1.2, trimEdges: false, cursorTrack: true, micGate: false, spotSize: 170, autoZoom: false, zoomLevel: 1.8, idlePause: false, secondScreen: 'off', idleCursor: false, idleCursorSec: 3, alsoVertical: 'off',
       splitMinutes: 0, splitGB: 0, separateTracks: false, micNoise: true, micLevel: true, blurAreas: [], extraMics: [],
-      hdr: false, appAudio: { mode: 'all', app: '' } },
+      hdr: false, appAudio: { mode: 'all', app: '' }, appTracks: [] },
     presets: [],
     repeat: { seconds: 5, count: 0 },
     draw: { color: '#3d8bff', size: 6, fade: false },
@@ -105,7 +107,7 @@ function defaults() {
     scroll: { clicks: 5, delay: 450, maxSteps: 40 },
     timelapse: { interval: 5, makeVideo: true, fps: 30 },
     schedules: [],
-    history: { ocr: true },
+    history: { ocr: true, indexVideos: false, indexScreen: true },
     facebook: { appId: '', token: '', userName: '', pages: [], groups: [] },
     webcam: { enabled: false, device: '', size: 22, position: 'bl', shape: 'rounded', mirror: true, extra: [], separateFile: false },
     replay: { enabled: false, seconds: 60, auto: { enabled: false, sensitivity: 'normal', cooldown: 30 } },
@@ -402,6 +404,7 @@ async function captured(type, file, fg) {
   creator.afterCapture(type, file).catch(() => {});
   discord.queueSend(type, file);
   sessions.noteCapture(type, file);
+  if (type === 'video') textedit.auto(file);
   plus.noteCapture(type, file);
   if (settings.storage.autoCloud && settings.storage.cloudDir) {
     try { fs.copyFileSync(file, engine.uniquePath(settings.storage.cloudDir, path.basename(file, path.extname(file)), path.extname(file).slice(1))); } catch (_) {}
@@ -496,6 +499,15 @@ async function startRecording(region) {
   if (settings.video.countdownEnabled) await countdown(settings.video.countdown || 3);
   await stopReplay();
   const recSettings = capSettings();
+  // phone camera: only used when the phone is sending pictures, otherwise the recording would wait for it
+  if (recSettings.webcam && recSettings.webcam.enabled) {
+    const usesPhone = recSettings.webcam.device === phonecam.DEVICE || (recSettings.webcam.extra || []).some((c) => c.device === phonecam.DEVICE);
+    if (usesPhone && !phonecam.live()) {
+      send('toast', { kind: 'info', text: 'The phone camera is not connected, so it is left out of this recording.' });
+      if (recSettings.webcam.device === phonecam.DEVICE) recSettings.webcam.enabled = false;
+      recSettings.webcam.extra = (recSettings.webcam.extra || []).filter((c) => c.device !== phonecam.DEVICE);
+    }
+  }
   const priv = await privateBoxes(geo);
   if (priv.length) recSettings.video.blurAreas = (recSettings.video.blurAreas || []).concat(priv);
   if (onBattery() && settings.battery && settings.battery.enabled !== false) {   // laptop on battery: lighter recording
@@ -505,6 +517,20 @@ async function startRecording(region) {
   recorder = new engine.Recorder({ geo, settings: recSettings, dir: outDir('video'), onLog: (l) => send('log', l) });
   const info = recorder.start();
   idleCursorStart(recSettings);
+  // two monitors at once: the other monitor is recorded at the same time (its own file, or side by side afterwards)
+  recorder2 = null;
+  const allD = screen.getAllDisplays();
+  if (recSettings.video.secondScreen && recSettings.video.secondScreen !== 'off' && allD.length > 1 && !geo.windowTitle && !geo.allDisplays && !geo.file) {
+    const other = allD.findIndex((_, i) => i !== geo.displayIndex);
+    try {
+      const g2 = geoFor(null, other);
+      const s2 = JSON.parse(JSON.stringify(recSettings));
+      s2.webcam = { ...s2.webcam, enabled: false }; s2.video.blurAreas = await privateBoxes(g2); s2.video.alsoVertical = 'off';
+      recorder2 = new engine.Recorder({ geo: g2, settings: s2, dir: outDir('video'), onLog: (l) => send('log', l) });
+      recorder2.noCamFile = true;
+      recorder2.start();
+    } catch (e) { recorder2 = null; send('toast', { kind: 'error', text: 'The second monitor could not be recorded: ' + e.message }); }
+  }
   recStart = Date.now(); pausedTotal = 0; pausedAt = 0;
   recorder.onPart = (file, marks) => extras.saveMarkers(file, marks);
   recorder.onFallback = (note) => send('toast', { kind: 'info', text: note || 'Switched to a compatible capture mode.' });
@@ -512,7 +538,14 @@ async function startRecording(region) {
   const wantAudio = settings.video.systemAudio || settings.video.mic;
   appPid = appAudioOn() ? await winHelper.rootPid(settings.video.appAudio.app) : 0;
   if (appAudioOn() && !appPid) send('toast', { kind: 'info', text: `${settings.video.appAudio.app} is not running, so all sound is recorded.` });
-  if (wantAudio) recorder.setAudio(openAudio(++audioGen));
+  // extra app tracks: each chosen app (game, Discord, browser…) is also recorded on its own audio track
+  appTracks = [];
+  if (process.platform === 'win32') for (const name of (settings.video.appTracks || []).slice(0, 4)) {
+    const pid = await winHelper.rootPid(name).catch(() => 0);
+    if (pid) appTracks.push({ name, pid }); else send('toast', { kind: 'info', text: `${name} is not running, so it gets no track of its own.` });
+  }
+  recorder.appTrackNames = appTracks.map((a) => a.name);
+  if (wantAudio || appTracks.length) recorder.setAudio(openAudio(++audioGen));
   send('rec-state', { state: 'recording', info, audio: wantAudio, gen: audioGen, sys: !!settings.video.systemAudio && !(appAudioOn() && appPid), mic: !!settings.video.mic });
   if (info.note) send('toast', { kind: 'info', text: info.note });
   features.startOverlay(settings.video.display || 0, captureRectDip(region || null));
@@ -530,9 +563,10 @@ async function startRecording(region) {
 }
 async function pauseRecording() {
   if (!recorder) return;
-  const appCap = audioOut[audioGen] && audioOut[audioGen].sys && audioOut[audioGen].sys.pause ? audioOut[audioGen].sys : null;
-  if (recorder.state === 'recording') { pausedAt = Date.now(); if (appCap) appCap.pause(); await recorder.pause(); }
-  else if (recorder.state === 'paused') { pausedTotal += Date.now() - pausedAt; pausedAt = 0; recorder.resume(); if (appCap) appCap.resume(); }
+  const st = audioOut[audioGen] || {};
+  const caps = Object.keys(st).filter((k) => k !== '_pending' && st[k] && st[k].pause).map((k) => st[k]);
+  if (recorder.state === 'recording') { pausedAt = Date.now(); caps.forEach((c) => c.pause()); await recorder.pause(); if (recorder2) recorder2.pause().catch(() => {}); }
+  else if (recorder.state === 'paused') { pausedTotal += Date.now() - pausedAt; pausedAt = 0; recorder.resume(); caps.forEach((c) => c.resume()); if (recorder2) try { recorder2.resume(); } catch (_) {} }
   broadcastState();
 }
 async function stopRecording() {
@@ -546,7 +580,8 @@ async function stopRecording() {
   features.stopOverlay();
   if (Object.keys(audioOut).length) { endAppAudio(audioGen); send('audio-stop'); await waitAudioClosed(audioGen); }
   try {
-    let file = await r.stop();
+    const r2 = recorder2; recorder2 = null;
+    let [file, file2] = await Promise.all([r.stop(), r2 ? r2.stop().catch(() => null) : null]);
     if (clicks.length) {
       send('toast', { kind: 'info', text: clicks.some((c) => c.live) ? 'Adding the zoom…' : 'Adding auto-zoom…' });
       try { file = await engine.autoZoom(file, clicks, settings, r.outSize); } catch (e) { send('toast', { kind: 'error', text: e.message }); }
@@ -573,6 +608,17 @@ async function stopRecording() {
     if (!edited && cursorPath.length > 3) cursorStore.save(file, cursorPath);
     captured('video', file, await recFg);
     if (r.camFileOut) captured('video', r.camFileOut, await recFg);
+    if (file2 && fs.existsSync(file2)) {
+      // name the second monitor's recording after the main one
+      const named = engine.uniquePath(path.dirname(file), path.basename(file, path.extname(file)) + '_screen2', path.extname(file2).slice(1) || 'mp4');
+      try { fs.renameSync(file2, named); file2 = named; } catch (_) {}
+      if (settings.video.secondScreen === 'side') {
+        const id = 'both' + Date.now(), lbl = 'Putting both monitors side by side';
+        engine.sideBySide(file, file2, (p) => send('task-progress', { id, label: lbl, p }))
+          .then((out) => { send('task-progress', { id, label: lbl, p: 1, done: true }); if (out) { fs.rm(file2, { force: true }, () => {}); captured('video', out); } })
+          .catch((e) => { send('task-progress', { id, label: lbl, p: 1, done: true }); send('toast', { kind: 'error', text: e.message }); captured('video', file2); });
+      } else captured('video', file2, await recFg);
+    }
     // Horizontal and vertical at the same time: a 9:16 copy is made right after the recording is saved
     const vert = settings.video.alsoVertical;
     if (vert && vert !== 'off') {
@@ -595,7 +641,7 @@ let autoStopTimer = null, replay = null, splitTimer = null, partStart = 0, recFg
 const audioOut = {};          // gen -> { sys: stream, mic: stream }
 const audioWaits = {};        // gen -> resolve
 const appAudioOn = () => settings.video.systemAudio && settings.video.appAudio && settings.video.appAudio.mode !== 'all' && settings.video.appAudio.app;
-let appPid = 0;
+let appPid = 0, appTracks = [];
 function openAudio(gen) {
   const files = {}, streams = {};
   for (const k of ['sys', 'mic']) {
@@ -613,10 +659,17 @@ function openAudio(gen) {
     files[k] = path.join(recorder.tmpDir, `${k}_${gen}.webm`);
     streams[k] = fs.createWriteStream(files[k]);
   }
+  appTracks.forEach((a, i) => {
+    const f = path.join(recorder.tmpDir, `app${i}_${gen}.wav`);
+    const cap = winHelper.appAudio(a.pid, 'include', f);
+    if (!cap) return;
+    files['app' + i] = f; streams['app' + i] = cap;
+    cap.done.then(() => { const e = cap.error(); if (e) send('toast', { kind: 'error', text: `${a.name}: ${e}` }); });
+  });
   audioOut[gen] = streams;
   return files;
 }
-function endAppAudio(gen) { const st = audioOut[gen]; if (st && st.sys && st.sys.pause) closeAudio(gen, 'sys'); }
+function endAppAudio(gen) { const st = audioOut[gen]; if (!st) return; for (const k of Object.keys(st)) if (k !== '_pending' && st[k] && st[k].pause) closeAudio(gen, k); }
 function waitAudioClosed(gen) {
   return new Promise((res) => {
     const streams = audioOut[gen];
@@ -1277,6 +1330,7 @@ function ipc() {
   });
   ipcMain.handle('reset-settings', () => { settings = defaults(); saveSettings(); registerHotkeys(); applyContentProtection(); applyTheme(); pushPadConfig(); return settings; });
   ipcMain.handle('theme', () => resolvedTheme());
+  phonecam.init({ ipcMain });
   ipcMain.handle('legal-text', (_e, kind) => { try { return fs.readFileSync(path.join(__dirname, 'legal', kind === 'terms' ? 'TERMS-OF-SERVICE.txt' : 'EULA.txt'), 'utf8'); } catch (_) { return ''; } });
   ipcMain.handle('licenses', () => { try { return fs.readFileSync(path.join(__dirname, 'licenses', 'THIRD-PARTY-NOTICES.txt'), 'utf8'); } catch (_) { return ''; } });
   ipcMain.handle('open-licenses', () => shell.openPath(path.join(__dirname, 'licenses').replace('app.asar', 'app.asar.unpacked')));
@@ -1502,6 +1556,7 @@ app.whenReady().then(async () => {
     state: () => ({ state: recorder ? recorder.state : 'idle', elapsed: elapsed(), live: !!(stream.isLive && stream.isLive()) }) });
   extras.init({ app, win: () => win, settings: () => settings, saveSettings, send, notify, outDir, captured, doScreenshot, recording: () => !!recorder,
     displayFor: () => screen.getAllDisplays()[settings.video.display || 0] || screen.getPrimaryDisplay(), seal, unseal, license: () => license, activated });
+  textedit.init({ ipcMain, app, send, settings: () => settings, captured, engine, extras, winh: winHelper, historyText: features.historyText });
   stream.init({ send, settings: () => settings, outDir, onAir: onAirEvent, defaults: () => defaults().live, sealLive, unsealLive,
     setLive: (live) => { settings.live = merge(defaults().live, live || {}); saveSettings(); return settings; } });
   createMain();

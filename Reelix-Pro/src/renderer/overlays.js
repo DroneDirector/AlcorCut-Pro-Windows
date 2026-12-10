@@ -203,6 +203,25 @@
       x.textAlign = 'center'; x.globalAlpha = 0.7; x.font = font(500, h * 0.05); x.fillText(`${P.total} vote${P.total === 1 ? '' : 's'} · type the number in chat`, w / 2, h * 0.96); x.globalAlpha = 1;
     },
   };
+  // live captions: what you say, turned into text on your PC (renderer/captions.js)
+  T.captions = {
+    name: 'Live captions (what you say)', group: 'Badges',
+    fields: [F.text, F.bg, ['translate', 'Translate into English', 'check'], ['lines', 'Lines shown', 'number']],
+    defaults: { textColor: '#ffffff', bg: '#000000', translate: false, lines: 2 },
+    place: (W, H) => ({ x: Math.round(W * 0.12), y: Math.round(H * 0.8), w: Math.round(W * 0.76), h: Math.round(H * 0.14) }),
+    draw(x, w, h, p, t, l) {
+      const C = window.__reelixCaptions; if (C) C.seen(p);
+      const lines = C ? C.lines(Math.max(1, Math.min(4, +p.lines || 2))) : [];
+      if (!lines.length) return;
+      const n = lines.length, lh = h / Math.max(2, n), px = lh * 0.62;
+      x.font = font(700, px); x.textBaseline = 'middle'; x.textAlign = 'center';
+      lines.forEach((s, i) => {
+        const sz = fit(x, s, w * 0.96, 700, px), tw = x.measureText(s).width, y = h - (n - i - 0.5) * lh;
+        rr(x, w / 2 - tw / 2 - sz * 0.4, y - lh * 0.44, tw + sz * 0.8, lh * 0.88, lh * 0.18); x.fillStyle = rgba(p.bg, 0.66); x.fill();
+        x.fillStyle = p.textColor; x.fillText(s, w / 2, y);
+      });
+    },
+  };
   T.startingSoon = fullScreen('Starting soon', 'Grab a drink - we go live in a moment');
   T.brb = fullScreen('Be right back', 'Stay tuned');
   T.ending = fullScreen('Thanks for watching', 'See you next stream');

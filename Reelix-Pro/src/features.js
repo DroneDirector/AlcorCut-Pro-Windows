@@ -29,6 +29,7 @@ async function record(file, type, fg) {
   }
 }
 function historyFor(file) { loadHistory(); return history[file] || null; }
+function historyText(file, text) { loadHistory(); const h = history[file] || (history[file] = { type: 'video', date: Date.now(), app: '', process: '', text: '' }); h.text = text; saveHistory(); }
 
 // ============ overlay: clicks, keys, spotlight (visible IN recordings) ============
 let overlay = null, unsub = null, clickLog = [], captureRect = null, cursorLog = [], lastCur = 0;
@@ -373,4 +374,4 @@ function init(c) {
   ipcMain.on('pin-opacity', (e, o) => { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.setOpacity(Math.max(0.2, Math.min(1, o))); });
 }
 
-module.exports = { zoomToggle, zoomActive: () => !!zoomTimer, init, record, historyFor, startOverlay, stopOverlay, takeClicks, takeCursor, scrollingCapture, ocrCapture, tool, pin, windowShot, timelapseToggle, foreground: () => winh.foreground(), stopHelper: () => winh.stop() };
+module.exports = { historyText, zoomToggle, zoomActive: () => !!zoomTimer, init, record, historyFor, startOverlay, stopOverlay, takeClicks, takeCursor, scrollingCapture, ocrCapture, tool, pin, windowShot, timelapseToggle, foreground: () => winh.foreground(), stopHelper: () => winh.stop() };

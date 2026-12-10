@@ -278,7 +278,8 @@ function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, first
   camList.forEach((c, n) => {
     if (usedDev.has(c.device)) return; usedDev.add(c.device);       // a camera can only be opened once
     const idx = firstExtraInput + inputs.filter((a) => a === '-i').length;
-    inputs.push('-f', 'dshow', '-rtbufsize', '256M', '-i', `video=${c.device}`);
+    if (c.device === '@phone') inputs.push('-use_wallclock_as_timestamps', '1', '-f', 'mjpeg', '-thread_queue_size', '512', '-i', require('./phonecam').ffmpegUrl());
+    else inputs.push('-f', 'dshow', '-rtbufsize', '256M', '-i', `video=${c.device}`);
     const cw = even((c.size || 22) / 100 * outW);
     const cm = Math.round(0.025 * Math.min(outW, outH));
     // "Also save the webcam as its own file": the first camera is split off untouched for a second output
@@ -487,6 +488,8 @@ class Recorder {
     const sys = ok(part.audio && part.audio.sys) ? part.audio.sys : null, mic = ok(part.audio && part.audio.mic) ? part.audio.mic : null;
     const args = ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list];
     const ab = `${v.audioBitrate || 192}k`;
+    // apps recorded on their own tracks (Settings → Recording → Also record these apps on their own tracks)
+    const apps = Object.keys((part.audio) || {}).filter((k) => /^app\d+$/.test(k) && ok(part.audio[k])).sort();
     let fc = [], maps = ['-map', '0:v'], meta = [];
     let idx = 1;
     const si = sys ? idx++ : 0, mi = mic ? idx++ : 0;
@@ -509,15 +512,21 @@ class Recorder {
       else fc.push('[s2]anullsink', '[m2]anullsink');
     } else if (mic) { fc.push(`[${mi}:a]${micChain}[ma]`); maps.push('-map', '[ma]'); meta.push('-metadata:s:a:0', 'title=Microphone'); }
     else if (sys) { maps.push('-map', `${si}:a`); meta.push('-metadata:s:a:0', 'title=System audio'); }
+    let tr = meta.filter((x) => /^-metadata:s:a:/.test(x)).length;
+    for (const k of apps) {
+      args.push('-i', part.audio[k]);
+      const ai = idx++, name = (this.appTrackNames || [])[+k.slice(3)] || 'App';
+      maps.push('-map', `${ai}:a`); meta.push(`-metadata:s:a:${tr++}`, `title=${name}`);
+    }
     if (fc.length) args.push('-filter_complex', fc.join(';'));
     if (chapIdx) args.push('-map_chapters', String(chapIdx));
     args.push(...maps, ...meta, '-c:v', 'copy');
-    if (sys || mic) args.push('-c:a', 'aac', '-b:a', ab, '-shortest');
+    if (sys || mic || apps.length) args.push('-c:a', 'aac', '-b:a', ab, '-shortest');
     if (ext === 'mp4' || ext === 'mov') args.push('-movflags', '+faststart');
     args.push(out);
     const r = await run(args);
     if (r.code !== 0) throw new Error('Finalizing failed: ' + r.err.slice(-400));
-    [sys, mic].forEach((f) => f && fs.rm(f, { force: true }, () => {}));
+    [sys, mic, ...apps.map((k) => part.audio[k])].forEach((f) => f && fs.rm(f, { force: true }, () => {}));
     segs.forEach((f) => fs.rm(f, { force: true }, () => {}));
     if (this.onPart) this.onPart(out, part.markers || []);
     return out;
@@ -739,6 +748,18 @@ const EXPORT_PRESETS = {
   verticalBlur: { label: 'Vertical 9:16 - full picture on blurred background', vertical: 'blur', suffix: 'vertical' },
   youtube: { label: 'YouTube (high quality H.264)', youtube: true, suffix: 'youtube' },
 };
+/** Two recordings next to each other in one video (same height), with the sound of the first. */
+async function sideBySide(a, b, onProgress) {
+  const [ia, ib] = await Promise.all([probe(a), probe(b)]);
+  const h = even(Math.min(1440, ia.h || 1080, ib.h || 1080));
+  const out = uniquePath(path.dirname(a), path.basename(a, path.extname(a)) + '_both', 'mp4');
+  const r = await runProgress(['-hide_banner', '-loglevel', 'error', '-stats', '-y', '-i', a, '-i', b,
+    '-filter_complex', `[0:v]scale=-2:${h}:flags=lanczos,setsar=1[l];[1:v]scale=-2:${h}:flags=lanczos,setsar=1[r];[l][r]hstack=inputs=2:shortest=1,format=yuv420p[v]`,
+    '-map', '[v]', '-map', '0:a?', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-c:a', 'copy', '-movflags', '+faststart', out], ia.duration || 0, onProgress);
+  if (r.code !== 0) throw new Error('Putting the monitors side by side failed: ' + r.err.slice(-300));
+  return out;
+}
+
 async function exportPreset(file, id, onProgress) {
   const P = EXPORT_PRESETS[id]; if (!P) throw new Error('Unknown preset');
   const info = await probe(file);
@@ -926,4 +947,4 @@ async function blurBoxes(file, segs, onProgress) {
   if (r.code !== 0) throw new Error('Blurring failed: ' + r.err.slice(-300));
   return out;
 }
-module.exports = { blurBoxes, loudnorm, LOUDNESS, setCursorLookup, musicMix, audioFinish, silenceCut, probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };
+module.exports = { sideBySide, blurBoxes, loudnorm, LOUDNESS, setCursorLookup, musicMix, audioFinish, silenceCut, probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };

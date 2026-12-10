@@ -1122,3 +1122,19 @@ html.light .layer-menu{background:#fff}
 .act-blocked .btn{margin:0 auto 10px;display:block}
 /* live platforms: every box in a row sits on the same line, even if a label wraps */
 .dest .row { align-items: flex-end; }
+/* edit by text */
+.te-words{max-height:34vh;overflow:auto;padding:14px 16px;margin-top:10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line, rgba(255,255,255,.1));line-height:1.9;font-size:15px;user-select:text}
+.te-words span[data-i]{cursor:pointer;border-radius:4px;padding:1px 1px}
+.te-words span[data-i]:hover{background:rgba(255,255,255,.08)}
+.te-words span.cut{text-decoration:line-through;opacity:.38;background:rgba(239,68,68,.14)}
+.te-words span.now{background:var(--accent, #3b82f6);color:#fff}
+/* moments found inside recordings */
+.moments{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line, rgba(255,255,255,.1));max-height:260px;overflow:auto}
+.moments-h{font-weight:700;font-size:13px;opacity:.8;margin-bottom:2px}
+.moment{display:grid;grid-template-columns:minmax(0,220px) auto auto 1fr;gap:10px;align-items:center;text-align:left;padding:8px 10px;border:0;border-radius:10px;background:rgba(255,255,255,.05);color:inherit;font:inherit;cursor:pointer}
+.moment:hover{background:rgba(255,255,255,.1)}
+.moment b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.moment .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the glowing update bar */
+.glowbar-host{margin:14px 0 6px}
+#actProg{margin:12px 0 0}

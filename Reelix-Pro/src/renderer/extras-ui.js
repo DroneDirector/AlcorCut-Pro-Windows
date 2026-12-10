@@ -79,6 +79,14 @@
       sel.innerHTML = `<option value="">${esc(T('— choose an app —'))}</option>` + names.map((n) => { const a = apps.find((x) => x.name === n); return `<option value="${esc(n)}">${esc(n)}${a && a.title ? ' — ' + esc(a.title.slice(0, 40)) : ''}</option>`; }).join('');
     }
     sel.value = cur || ''; sel.disabled = S().video.appAudio.mode === 'all';
+    // extra app tracks
+    const v = S().video; v.appTracks = v.appTracks || [];
+    const add = $('#appTrackAdd');
+    add.innerHTML = `<option value="">${esc(T('Add a running app…'))}</option>` + [...sel.options].filter((o) => o.value).map((o) => `<option value="${esc(o.value)}">${esc(o.value)}</option>`).join('');
+    const box = $('#appTrackList');
+    box.innerHTML = v.appTracks.length ? v.appTracks.map((n, i) => `<span class="chip">${esc(n)}<button data-i="${i}" title="${esc(T('Remove'))}">✕</button></span>`).join('') : `<span class="hint">${esc(T('No extra app tracks.'))}</span>`;
+    box.querySelectorAll('button').forEach((b) => (b.onclick = () => { v.appTracks.splice(+b.dataset.i, 1); save(); paintApps(); }));
+    add.onchange = () => { const n = add.value; if (n && !v.appTracks.includes(n) && v.appTracks.length < 4) { v.appTracks.push(n); save(); } paintApps(); };
   }
   $('#appRefresh').onclick = () => paintApps(true);
   $('#appMode').addEventListener('change', () => paintApps());

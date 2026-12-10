@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data: blob:; media-src 'self' file: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' reelix-asset: 'wasm-unsafe-eval'; connect-src 'self' reelix-asset: data: blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data: blob: http://127.0.0.1:*; media-src 'self' file: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' reelix-asset: 'wasm-unsafe-eval'; connect-src 'self' reelix-asset: data: blob:">
 <title>Reelix Pro</title>
 <script src="look.js"></script>
 <link rel="stylesheet" href="styles.css">
@@ -190,6 +190,7 @@
       </div>
       <div class="row gap mt">
         <label class="field">Hide the still pointer after<select data-bind="video.idleCursorSec" data-num><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="8">8 s</option></select></label>
+        <label class="field">Two monitors<select data-bind="video.secondScreen"><option value="off">Record one monitor</option><option value="separate">Also record the other monitor (own file)</option><option value="side">Record both, side by side in one video</option></select></label>
         <label class="field">Also make a vertical 9:16 copy<select data-bind="video.alsoVertical"><option value="off">No</option><option value="blur">Yes - full picture on a blurred background</option><option value="crop">Yes - cropped to the middle</option><option value="follow">Yes - follows the pointer</option></select></label>
       </div>
       <p class="hint">The vertical copy is made right after each recording is saved, so you get a horizontal and a vertical video of the same take. A zoom hotkey (Settings → Hotkeys) zooms in on the pointer while you record; the zoom is added when the recording is saved.</p>
@@ -199,6 +200,7 @@
       <div class="card-h"><h3>Webcam overlay</h3><label class="tg"><input type="checkbox" data-bind="webcam.enabled"><i></i>Enabled</label></div>
       <div class="row gap">
         <label class="field wide">Camera<select data-bind="webcam.device" id="camSel"></select></label>
+        <button class="btn ghost small" id="phoneBtn">Use my phone as a camera…</button>
         <label class="field">Shape<select data-bind="webcam.shape"><option value="rounded">Rectangle</option><option value="circle">Circle</option></select></label>
         <label class="field">Size<input type="range" class="slider" min="8" max="45" data-bind="webcam.size" data-num></label>
       </div>
@@ -211,6 +213,9 @@
       <div class="card-h"><h3>Sound from apps</h3><span class="s">Needs "System audio" on · Windows 10 (2004) or newer</span></div>
       <div class="row gap"><label class="field">Record<select data-bind="video.appAudio.mode" id="appMode"><option value="all">All sounds</option><option value="only">Only one app</option><option value="except">Everything except one app</option></select></label>
         <label class="field wide">App<select data-bind="video.appAudio.app" id="appSel"></select></label><button class="btn ghost small" id="appRefresh">Refresh list</button></div>
+      <div class="row gap mt"><label class="field wide">Also record these apps on their own tracks<select id="appTrackAdd"><option value="">Add a running app…</option></select></label></div>
+      <div class="chip-list" id="appTrackList"></div>
+      <p class="hint">Each app you add here (for example your game and Discord) is also saved on its own audio track, so you can set their volumes separately when editing. Up to 4 apps.</p>
       <p class="hint">Example: record only the game, or everything except Discord or your music player. Start the app first so it appears in the list.</p>
     </div>
     <div data-cmode="video" class="card">
@@ -419,7 +424,10 @@
     </div>
     <div data-cmode="image" class="card">
       <h3>Search</h3>
-      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="history.ocr"><i></i>Read the text in screenshots so the Gallery can find them by the words in them</label></div>
+      <div class="toggles"><label class="tg"><input type="checkbox" data-bind="history.ocr"><i></i>Read the text in screenshots so the Gallery can find them by the words in them</label>
+        <label class="tg"><input type="checkbox" data-bind="history.indexVideos"><i></i>Make new recordings searchable by what is said in them</label>
+        <label class="tg"><input type="checkbox" data-bind="history.indexScreen"><i></i>…and by the text shown on screen</label></div>
+      <p class="hint">Searchable recordings are found by the Gallery search, which also lists the exact moments, so a click opens the video right there. Older recordings can be made searchable from their ⋮ menu. This runs on your PC: nothing is uploaded.</p>
     </div>
   </section>
   <!-- LIVE -->
@@ -724,6 +732,7 @@
           </select>
         </div>
         <div class="gal-title" id="galTitle"></div>
+        <div class="moments" id="moments" hidden></div>
         <div class="gallery" id="gallery"></div>
       </div>
     </div>
@@ -1167,7 +1176,7 @@
         <h3 id="updTitle">You're on version <span id="curVer"></span></h3>
         <p class="s upd-copy" data-noi18n>© Pixel Norma · <span id="curVer2"></span></p>
         <p class="sub" id="updSub">Delta updates download only the changed blocks of the app — usually a fraction of a full installer.</p>
-        <div class="progress" id="updProg" hidden><i id="updBar"></i></div>
+        <div class="glowbar-host" id="updProg" hidden></div>
         <div class="s" id="updStats"></div>
         <div class="notes" id="updNotes" hidden></div>
         <div class="row gap mt">
@@ -1287,7 +1296,7 @@
     <div class="act-field" id="actField">
       <input id="actKey" spellcheck="false" autocomplete="off" maxlength="40" placeholder="RLX-XXXXX-XXXXX-XXXXX-XXXXX">
     </div>
-    <div class="act-msg" id="actMsg"></div>
+    <div class="act-msg" id="actMsg"></div><div class="glowbar-host" id="actProg" hidden></div>
     <button class="btn glow act-btn" id="actBtn">Activate</button>
     <p class="hint">The first activation needs an internet connection. After that, Reelix Pro works offline.</p>
     <div class="act-blocked" id="actBlocked" hidden>
@@ -1323,6 +1332,24 @@
     <div class="ses-shots" id="sesShots"></div>
     <div class="row gap modal-actions"><button class="btn ghost" data-close>Close</button><button class="btn" id="sesGallery">Open in gallery</button></div></div>
 </div>
+<div class="modal" id="phoneModal" hidden>
+  <div class="modal-box narrow"><div class="modal-h"><b>Use your phone as a camera</b><button class="icon-x" data-close>✕</button></div>
+    <p class="s">Make sure your phone is on the same Wi-Fi as this PC, then scan the code with the phone's camera.</p>
+    <div class="row gap" style="align-items:flex-start">
+      <img id="phoneQr" alt="" style="width:180px;height:180px;border-radius:12px;background:#fff">
+      <img id="phoneView" alt="" style="flex:1;min-width:0;max-height:180px;object-fit:contain;border-radius:12px;background:#000">
+    </div>
+    <p class="s" id="phoneState">Waiting for the phone…</p>
+    <p class="hint">The phone shows a warning about the connection the first time, because the secure link is made by Reelix Pro itself. Tap "Advanced" and then "Proceed" (or "Show details" and "visit this website" on iPhone). If Windows asks about the firewall, allow private networks. Link: <span id="phoneUrl" class="mono"></span></p>
+    <div class="row gap modal-actions"><button class="btn ghost" id="phoneOff">Stop phone camera</button><button class="btn" data-close>Done</button></div></div>
+</div>
+<div class="modal" id="textEditModal" hidden>
+  <div class="modal-box wide"><div class="modal-h"><b>Edit by text</b><button class="icon-x" data-close>✕</button></div>
+    <video id="teVideo" controls preload="auto" style="width:100%;max-height:38vh;background:#000;border-radius:10px"></video>
+    <p class="s">Click a word to jump there. Select words and press Delete (or "Cut selected") to cut them out of the video. Cut words are crossed out; select them and press "Bring back" to keep them after all.</p>
+    <div class="te-words" id="teWords"></div>
+    <div class="row gap modal-actions"><span class="s" id="teInfo"></span><button class="btn ghost" id="teCut">Cut selected</button><button class="btn ghost" id="teBack">Bring back</button><button class="btn" id="teSave">Save the edited video</button></div></div>
+</div>
 <div class="modal" id="recoverModal" hidden>
   <div class="modal-box narrow"><div class="modal-h"><b>A recording was interrupted</b><button class="icon-x" id="rcvLater2">✕</button></div>
     <p class="s">Reelix or Windows closed while you were recording, so the video was never finished. It can be saved now.</p>
@@ -1345,5 +1372,5 @@
 </div>
 <div class="toasts" id="toasts"></div>
 <div class="flash" id="flash"></div>
-<script src="i18n.js"></script><script src="sounds.js"></script><script src="library.js"></script><script src="overlays.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="faces.js"></script><script src="compose.js"></script><script src="backgrounds.js"></script><script src="app.js"></script><script src="live.js"></script><script src="extras-ui.js"></script><script src="booster-ui.js"></script><script src="highlights.js"></script><script src="livefx.js"></script><script src="plus-ui.js"></script><script src="palette.js"></script>
+<script src="i18n.js"></script><script src="sounds.js"></script><script src="library.js"></script><script src="overlays.js"></script><script src="captions.js"></script><script src="studio.js"></script><script src="fx.js"></script><script src="faces.js"></script><script src="compose.js"></script><script src="backgrounds.js"></script><script src="glowbar.js"></script><script src="app.js"></script><script src="live.js"></script><script src="extras-ui.js"></script><script src="booster-ui.js"></script><script src="highlights.js"></script><script src="livefx.js"></script><script src="plus-ui.js"></script><script src="palette.js"></script>
 </body></html>
