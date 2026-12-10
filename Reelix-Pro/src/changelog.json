@@ -1,6 +1,68 @@
 {
   "versions": [
     {
+      "version": "3.14.0",
+      "date": "2026-12-10",
+      "notes": [
+        {
+          "en": "Gallery: move the mouse across a video to preview it, and a timeline view grouped by day with a month bar.",
+          "da": "Galleri: før musen hen over en video for at se den, og en tidslinjevisning opdelt efter dag med en månedsbjælke.",
+          "de": "Galerie: Maus über ein Video bewegen für eine Vorschau, und eine Zeitleiste nach Tagen mit Monatsleiste.",
+          "es": "Galería: pasa el ratón por un vídeo para previsualizarlo, y una vista de línea de tiempo por días con barra de meses.",
+          "fr": "Galerie : survolez une vidéo pour la prévisualiser, et une vue chronologique par jour avec une barre des mois."
+        },
+        {
+          "en": "Find duplicates, see what uses your storage, and shrink, move or clear out old captures.",
+          "da": "Find dubletter, se hvad der bruger plads, og gør gamle optagelser mindre, flyt dem eller ryd op.",
+          "de": "Duplikate finden, Speicherbelegung sehen und alte Aufnahmen verkleinern, verschieben oder aufräumen.",
+          "es": "Busca duplicados, mira qué ocupa espacio y reduce, mueve o elimina capturas antiguas.",
+          "fr": "Trouvez les doublons, voyez ce qui occupe l'espace et réduisez, déplacez ou supprimez les anciennes captures."
+        },
+        {
+          "en": "Star ratings and colour labels, with filters.",
+          "da": "Stjernebedømmelser og farvemærker med filtre.",
+          "de": "Sternebewertungen und Farbmarkierungen mit Filtern.",
+          "es": "Valoraciones con estrellas y etiquetas de color, con filtros.",
+          "fr": "Notes en étoiles et étiquettes de couleur, avec filtres."
+        },
+        {
+          "en": "Batch tools for selected captures: convert, resize, rename and save as ZIP.",
+          "da": "Værktøjer til flere valgte optagelser: konverter, skift størrelse, omdøb og gem som ZIP.",
+          "de": "Stapelwerkzeuge für ausgewählte Aufnahmen: umwandeln, Größe ändern, umbenennen und als ZIP speichern.",
+          "es": "Herramientas por lotes para capturas seleccionadas: convertir, cambiar tamaño, renombrar y guardar como ZIP.",
+          "fr": "Outils par lot pour les captures sélectionnées : convertir, redimensionner, renommer et enregistrer en ZIP."
+        },
+        {
+          "en": "Compare two captures with a slider, and a full-screen slideshow.",
+          "da": "Sammenlign to optagelser med en skyder, og en diasshow i fuld skærm.",
+          "de": "Zwei Aufnahmen per Schieberegler vergleichen, und eine Vollbild-Diashow.",
+          "es": "Compara dos capturas con un deslizador, y una presentación a pantalla completa.",
+          "fr": "Comparez deux captures avec un curseur, et un diaporama plein écran."
+        },
+        {
+          "en": "Fixed: screenshots of a window failed when the window's title changed (for example a browser tab), and browser windows could come out black.",
+          "da": "Rettet: skærmbilleder af et vindue mislykkedes, når vinduets titel ændrede sig (for eksempel en browserfane), og browservinduer kunne blive sorte.",
+          "de": "Behoben: Screenshots eines Fensters schlugen fehl, wenn sich der Fenstertitel änderte (zum Beispiel ein Browser-Tab), und Browserfenster konnten schwarz sein.",
+          "es": "Corregido: las capturas de una ventana fallaban si cambiaba el título (por ejemplo una pestaña del navegador), y las ventanas del navegador podían salir en negro.",
+          "fr": "Corrigé : les captures d'une fenêtre échouaient quand son titre changeait (par exemple un onglet de navigateur), et les fenêtres de navigateur pouvaient être noires."
+        },
+        {
+          "en": "Errors in screenshots, recordings and live streams are written to the log, and can be sent to Pixel Norma automatically if you switch that on.",
+          "da": "Fejl i skærmbilleder, optagelser og livestreams skrives i loggen og kan sendes automatisk til Pixel Norma, hvis du slår det til.",
+          "de": "Fehler bei Screenshots, Aufnahmen und Livestreams werden protokolliert und können automatisch an Pixel Norma gesendet werden, wenn du das einschaltest.",
+          "es": "Los errores en capturas, grabaciones y directos se guardan en el registro y pueden enviarse automáticamente a Pixel Norma si lo activas.",
+          "fr": "Les erreurs de captures, d'enregistrements et de directs sont consignées dans le journal et peuvent être envoyées automatiquement à Pixel Norma si vous l'activez."
+        },
+        {
+          "en": "Choices now appear as buttons instead of asking you to type a number.",
+          "da": "Valg vises nu som knapper i stedet for at bede dig skrive et tal.",
+          "de": "Auswahlen erscheinen jetzt als Schaltflächen, statt eine Zahl eintippen zu müssen.",
+          "es": "Las opciones aparecen ahora como botones en lugar de pedirte que escribas un número.",
+          "fr": "Les choix s'affichent désormais sous forme de boutons au lieu de demander de taper un numéro."
+        }
+      ]
+    },
+    {
       "version": "3.13.0",
       "date": "2026-12-10",
       "notes": [
