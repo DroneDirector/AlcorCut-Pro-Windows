@@ -377,6 +377,13 @@ $$('[data-pad]').forEach((b) => b.addEventListener('click', () => {
 }));
 function stopPadListen() { if (!padListen) return; padListen.classList.remove('listening'); padListen = null; padMax = []; refresh(); }
 addEventListener('keydown', (e) => { if (padListen && e.code === 'Escape') { e.preventDefault(); stopPadListen(); } });
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+  const onGallery = $('#gallery') && $('#gallery').offsetParent !== null;
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+  const modalOpen = [...document.querySelectorAll('.modal')].some((m) => !m.hidden) || document.querySelector('.cmp-wrap, .slideshow, .pick-modal');
+  if (onGallery && !typing && !modalOpen && LIB.sel.size) { e.preventDefault(); deleteFiles([...LIB.sel]); }
+});
 api.on('pad-input', (d) => {
   const st = $('#padStatus');
   if (d.pads.length) { st.textContent = '' + d.pads.map((p) => p.replace(/\(.*?\)/g, '').trim()).join(', ') + ' connected'; st.classList.add('ok'); }
@@ -565,7 +572,7 @@ function thumbEl(f, i, named) {
     if (f.type === 'video') hoverScrub(d, f);
     d.ondragstart = (e) => { if (!LIB.sel.has(f.file)) { LIB.sel.clear(); LIB.sel.add(f.file); } e.dataTransfer.setData('text/reelix', JSON.stringify([...LIB.sel])); };
   }
-  d.onclick = (e) => { if (named && (e.ctrlKey || e.shiftKey || LIB.sel.size)) toggleSel(f, e.shiftKey); else openViewer(f); };
+  d.onclick = (e) => { if (named && (e.ctrlKey || e.shiftKey)) toggleSel(f, e.shiftKey); else openViewer(f); };
   return d;
 }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

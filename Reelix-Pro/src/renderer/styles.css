@@ -174,7 +174,7 @@ body.recording .rec-time{opacity:1}
 
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
 .gallery .thumb{width:auto;height:150px}
-.gallery .thumb .n{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;font-size:11.5px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gallery .thumb .n{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:22px 10px 8px;font-size:11.5px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gallery .thumb .t{top:8px;bottom:auto}
 
 /* watermark */
@@ -521,10 +521,10 @@ main{overflow-x:hidden}
 .gal-tools input{flex:1;min-width:200px}
 .gal-title{font-size:13px;color:var(--tx2);margin:2px 2px 10px}
 .sel-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.thumb .star{position:absolute;top:6px;right:6px;border:0;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.45);color:rgba(255,255,255,.55);cursor:pointer;font-size:14px;opacity:0;transition:opacity .2s}
+.thumb .star{position:absolute;top:6px;right:6px;z-index:4;border:0;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.45);color:rgba(255,255,255,.55);cursor:pointer;font-size:14px;opacity:0;transition:opacity .2s}
 .thumb .star.on{color:#fff;background:rgba(var(--accent-rgb),.85);opacity:1}
 .thumb:hover .star{opacity:1}
-.thumb .check{position:absolute;top:8px;left:8px;width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:rgba(0,0,0,.35);cursor:pointer;opacity:0;transition:opacity .2s}
+.thumb .check{position:absolute;top:8px;left:8px;z-index:4;width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:rgba(0,0,0,.35);cursor:pointer;opacity:0;transition:opacity .2s}
 .thumb:hover .check,.thumb.sel .check{opacity:1}
 .thumb.sel{outline:3px solid var(--a);outline-offset:-3px}
 .thumb.sel .check{background:var(--a);border-color:#fff}
@@ -1156,7 +1156,7 @@ html.light .layer-menu{background:#fff}
 .thumb .rate i.on{color:#fbbf24}
 .thumb .rate:hover i{color:rgba(255,255,255,.35)}
 .thumb .rate i:hover,.thumb .rate i:has(~ i:hover){color:#fde68a}
-.thumb .scrub{position:absolute;inset:0;background-repeat:no-repeat;border-radius:inherit;z-index:2;pointer-events:none}
+.thumb .scrub{position:absolute;inset:0;background-repeat:no-repeat;border-radius:inherit;z-index:1;pointer-events:none}
 .thumb .scrub i{position:absolute;left:0;bottom:0;height:3px;background:var(--accent,#3b82f6);box-shadow:0 0 6px var(--accent,#3b82f6)}
 .pick-list{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .pick-list .btn{justify-content:flex-start;text-align:left}
