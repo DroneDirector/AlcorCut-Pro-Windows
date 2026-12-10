@@ -518,7 +518,7 @@ async function loadRecent() {
   recent.slice(0, 12).forEach((f, i) => strip.append(thumbEl(f, i)));
   renderGallery();
 }
-function galItems() { return LIB.filter(recent, { type: galFilter, query: $('#galSearch').value, sort: $('#galSort').value }); }
+function galItems() { return LIB.filter(recent, { type: galFilter, query: $('#galSearch').value, sort: $('#galSort').value, minRating: +($('#galRate') ? $('#galRate').value : 0), label: $('#galLabel') ? $('#galLabel').value : '' }); }
 function renderGallery() {
   renderTree();
   const g = $('#gallery'); g.innerHTML = '';
@@ -527,17 +527,41 @@ function renderGallery() {
   const smartName = { today: 'Today', week: 'Last 7 days', month: 'Last 30 days', videos: 'Videos only', images: 'Screenshots only', big: 'Large files', loose: 'Not in an album', untagged: 'Without tags' };
   $('#galTitle').textContent = v === 'all' ? `All captures · ${list.length}` : v === 'fav' ? `Favourites · ${list.length}` : v.startsWith('smart:') ? `${smartName[v.slice(6)] || ''} · ${list.length}` : v.startsWith('tag:') ? `#${v.slice(4)} · ${list.length}` : `${LIB.pathOf(v)} · ${list.length}`;
   if (!list.length) g.innerHTML = `<div class="empty">${$('#galSearch').value ? 'Nothing matches your search.' : 'No captures here yet.'}</div>`;
-  list.forEach((f, i) => g.append(thumbEl(f, i, true)));
+  // timeline view: grouped by day, with a month bar on the side to jump through time
+  const dates = $('#galDates'), tl = !!window.__galTimeline && ['new', 'old'].includes($('#galSort').value);
+  g.classList.toggle('timeline', tl); dates.hidden = !tl; dates.innerHTML = '';
+  let lastDay = '', lastMonth = '';
+  list.forEach((f, i) => {
+    if (tl) {
+      const d = new Date(f.mtime), day = d.toDateString(), month = d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      if (day !== lastDay) {
+        lastDay = day;
+        const h = document.createElement('div'); h.className = 'gal-day';
+        const today = new Date().toDateString(), yest = new Date(Date.now() - 864e5).toDateString();
+        h.textContent = day === today ? T('Today') : day === yest ? T('Yesterday') : d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        if (month !== lastMonth) {
+          lastMonth = month; h.id = 'm-' + d.getFullYear() + '-' + d.getMonth();
+          const b = document.createElement('button'); b.textContent = month; b.onclick = () => $('#' + h.id).scrollIntoView({ behavior: 'smooth', block: 'start' }); dates.append(b);
+        }
+        g.append(h);
+      }
+    }
+    g.append(thumbEl(f, i, true));
+  });
   renderSelBar();
 }
 function thumbEl(f, i, named) {
   const d = document.createElement('div'); d.className = 'thumb' + (named && LIB.sel.has(f.file) ? ' sel' : ''); d.style.animationDelay = Math.min(i, 20) * 0.03 + 's';
   d.draggable = !!named;
   d.innerHTML = `${f.type === 'locked' ? '<div class="aud-thumb lock-thumb"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div>' : f.thumb ? `<img loading="lazy" src="${fileUrl(f.thumb)}">` : f.type === 'audio' ? '<div class="aud-thumb"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>' : ''}<span class="t">${f.type === 'video' ? '▶ ' : f.type === 'audio' ? '♪ ' : ''}${f.ext}</span>`
-    + (named ? `<div class="n">${esc(f.name)} · ${fmtBytes(f.size)}</div><button class="star ${LIB.isFav(f.file) ? 'on' : ''}" title="Favourite">★</button><span class="check" title="Select"></span>` : '');
+    + (named ? `<div class="n">${esc(f.name)} · ${fmtBytes(f.size)}</div><button class="star ${LIB.isFav(f.file) ? 'on' : ''}" title="Favourite">★</button><span class="check" title="Select"></span>`
+      + (LIB.labelOf(f.file) ? `<span class="lbl lbl-${LIB.labelOf(f.file)}"></span>` : '')
+      + `<div class="rate${LIB.ratingOf(f.file) ? ' has' : ''}">${[1, 2, 3, 4, 5].map((n) => `<i data-r="${n}" class="${n <= LIB.ratingOf(f.file) ? 'on' : ''}">★</i>`).join('')}</div>` : '');
   if (named) {
     d.querySelector('.star').onclick = (e) => { e.stopPropagation(); LIB.toggleFav([f.file]); renderGallery(); };
     d.querySelector('.check').onclick = (e) => { e.stopPropagation(); toggleSel(f, e.shiftKey); };
+    $$('.rate i', d).forEach((s) => (s.onclick = (e) => { e.stopPropagation(); const n = +s.dataset.r; LIB.setRating([f.file], LIB.ratingOf(f.file) === n ? 0 : n); renderGallery(); }));
+    if (f.type === 'video') hoverScrub(d, f);
     d.ondragstart = (e) => { if (!LIB.sel.has(f.file)) { LIB.sel.clear(); LIB.sel.add(f.file); } e.dataTransfer.setData('text/reelix', JSON.stringify([...LIB.sel])); };
   }
   d.onclick = (e) => { if (named && (e.ctrlKey || e.shiftKey || LIB.sel.size)) toggleSel(f, e.shiftKey); else openViewer(f); };
@@ -563,6 +587,8 @@ function renderSelBar() {
       + ([...LIB.sel].some((f) => /\.(png|jpe?g)$/i.test(f)) ? `<button class="btn ghost small" data-s="pdf">Make a PDF guide…</button>` : '')
       + ([...LIB.sel].filter((f) => /\.(png|jpe?g|webp|bmp)$/i.test(f)).length === 2 ? `<button class="btn ghost small" data-s="ba">Before / after</button>` : '')
       + ([...LIB.sel].filter((f) => /\.(png|jpe?g|webp|bmp)$/i.test(f)).length >= 2 ? `<button class="btn ghost small" data-s="combine">Combine…</button>` : '')
+      + `<button class="btn ghost small" data-s="rate">★ Rate…</button><button class="btn ghost small" data-s="label">● Colour…</button><button class="btn ghost small" data-s="convert">Convert…</button><button class="btn ghost small" data-s="resize">Resize…</button><button class="btn ghost small" data-s="rename">Rename…</button><button class="btn ghost small" data-s="zip">Save as ZIP…</button>`
+      + (n === 2 ? `<button class="btn ghost small" data-s="compare">Compare</button>` : '')
       + `<button class="btn ghost small danger" data-s="del">Delete…</button>` : '');
   $$('button', bar).forEach((b) => (b.onclick = () => selAction(b.dataset.s)));
 }
@@ -598,6 +624,7 @@ async function selAction(a) {
     return;
   }
   if (a === 'del') return deleteFiles(files);
+  if (['rate', 'label', 'convert', 'resize', 'rename', 'zip', 'compare'].includes(a)) return batchAction(a, files);
   if (a === 'tag') return tagFiles(files);
   if (a === 'untag') { LIB.removeTag(files, LIB.view.slice(4)); LIB.sel.clear(); return renderGallery(); }
 }
@@ -1804,9 +1831,19 @@ api.on('settings-apply', (d) => { if (!d || !S) return; for (const [k, v] of Obj
 $('#dcTest').onclick = async () => { const r = await api.discordTest(($('#dcUrl').value || '').trim()); toast(r && r.ok ? 'Test message sent to Discord' : (r && r.error) || 'Could not reach Discord', r && r.ok ? 'ok' : 'error', 9000); };
 
 // a small chooser built on the ask dialog: numbered options, the user picks one
-async function pickOne(title, opts) {
-  const v = await ask({ title, text: opts.map(([, l], i) => `${i + 1}. ${l}`).join('\n') + '\n\nType the number:', input: '1', ok: 'OK' });
-  const i = parseInt(v, 10) - 1; return opts[i] ? opts[i][0] : null;
+/** A small window with one button per choice. -> the chosen value, or null */
+function pickOne(title, opts) {
+  return new Promise((res) => {
+    const m = document.createElement('div'); m.className = 'modal pick-modal';
+    m.innerHTML = `<div class="modal-box narrow"><div class="modal-h"><b>${esc(T(title))}</b><button class="icon-x">✕</button></div><div class="pick-list">${opts.map(([v, l], i) => `<button class="btn ghost" data-i="${i}">${esc(T(l))}</button>`).join('')}</div></div>`;
+    document.body.append(m);
+    const done = (v) => { m.remove(); document.removeEventListener('keydown', key); res(v); };
+    const key = (e) => { if (e.key === 'Escape') done(null); };
+    document.addEventListener('keydown', key);
+    $('.icon-x', m).onclick = () => done(null);
+    m.addEventListener('click', (e) => { if (e.target === m) done(null); });
+    $$('.pick-list button', m).forEach((b) => (b.onclick = () => done(opts[+b.dataset.i][0])));
+  });
 }
 
 // ---------- game session summary ----------
@@ -2012,3 +2049,215 @@ api.on('slowdown', (d) => { if (d) toast(`${d.why} ${d.fix}`, 'error', 14000); }
     paint(true);
   }, 400);
 })();
+
+// ---------- gallery: hover previews of videos ----------
+function T(x) { return window.i18n ? window.i18n.t(x) : x; }
+const spriteCache = new Map();
+function hoverScrub(card, f) {
+  let sp = null, bar = null;
+  card.addEventListener('mouseenter', async () => {
+    if (!spriteCache.has(f.file)) spriteCache.set(f.file, api.scrubSprite(f.file).catch(() => null));
+    sp = await spriteCache.get(f.file);
+  });
+  card.addEventListener('mousemove', (e) => {
+    if (!sp) return;
+    const r = card.getBoundingClientRect(), p = Math.min(0.999, Math.max(0, (e.clientX - r.left) / r.width));
+    let pv = card.querySelector('.scrub');
+    if (!pv) {
+      pv = document.createElement('div'); pv.className = 'scrub';
+      pv.style.backgroundImage = `url("${fileUrl(sp.file)}")`; pv.style.backgroundSize = `${sp.n * 100}% 100%`;
+      bar = document.createElement('i'); pv.append(bar); card.append(pv);
+    }
+    const i = Math.floor(p * sp.n);
+    pv.style.backgroundPosition = `${(i / (sp.n - 1)) * 100}% 0`;
+    bar.style.width = p * 100 + '%';
+  });
+  card.addEventListener('mouseleave', () => { const pv = card.querySelector('.scrub'); if (pv) pv.remove(); });
+}
+(() => {
+  window.__galTimeline = (() => { try { return localStorage.getItem('rx-gal-timeline') === '1'; } catch (_) { return false; } })();
+  const paintTl = () => $('#galTimeline').classList.toggle('on', !!window.__galTimeline);
+  $('#galTimeline').onclick = () => {
+    window.__galTimeline = !window.__galTimeline; try { localStorage.setItem('rx-gal-timeline', window.__galTimeline ? '1' : '0'); } catch (_) {}
+    if (window.__galTimeline && !['new', 'old'].includes($('#galSort').value)) $('#galSort').value = 'new';
+    paintTl(); renderGallery();
+  };
+  paintTl();
+  $('#galRate').onchange = () => renderGallery();
+  $('#galLabel').onchange = () => renderGallery();
+})();
+
+// ---------- gallery: batch tools for a selection ----------
+async function batchAction(a, files) {
+  const done = (r, what) => {
+    if (!r) return;
+    const n = (r.out || []).length, bad = (r.failed || []).length;
+    toast(bad ? `${n} ${T(what)}, ${bad} ${T('failed')}` : `${n} ${T(what)}`, bad ? 'error' : 'ok');
+    LIB.sel.clear(); loadRecent();
+  };
+  if (a === 'rate') {
+    const v = await pickOne(T('Star rating'), [['5', '★★★★★'], ['4', '★★★★'], ['3', '★★★'], ['2', '★★'], ['1', '★'], ['0', T('No rating')]]); if (v === null || v === undefined || v === false) return;
+    LIB.setRating(files, +v); LIB.sel.clear(); return renderGallery();
+  }
+  if (a === 'label') {
+    const v = await pickOne(T('Colour label'), [['red', T('Red')], ['orange', T('Orange')], ['yellow', T('Yellow')], ['green', T('Green')], ['blue', T('Blue')], ['purple', T('Purple')], ['none', T('No colour')]]); if (!v) return;
+    LIB.setLabel(files, v === 'none' ? '' : v); LIB.sel.clear(); return renderGallery();
+  }
+  if (a === 'convert') {
+    const vids = files.some((f) => /\.(mp4|mkv|mov|webm|avi|m4v)$/i.test(f));
+    const opts = [['jpg', T('Pictures to JPG')], ['png', T('Pictures to PNG')], ['webp', T('Pictures to WebP')]];
+    if (vids) opts.push(['mp4', T('Videos to MP4')], ['gif', T('Videos to GIF (first 15 seconds)')]);
+    const v = await pickOne(T('Convert to'), opts); if (!v) return;
+    toast(T('Converting… (the progress is shown at the bottom)'), 'info');
+    return done(await api.convertFiles(files, v), 'converted');
+  }
+  if (a === 'resize') {
+    const v = await pickOne(T('Resize'), [['p50', T('Pictures: half size')], ['w1920', T('Pictures: max 1920 px wide')], ['w1280', T('Pictures: max 1280 px wide')], ['h1080', T('Videos: 1080p')], ['h720', T('Videos: 720p')]]); if (!v) return;
+    const o = v[0] === 'p' ? { percent: +v.slice(1) } : v[0] === 'w' ? { width: +v.slice(1) } : { height: +v.slice(1) };
+    toast(T('Resizing… (the progress is shown at the bottom)'), 'info');
+    return done(await api.resizeFiles(files, o), 'resized (copies saved next to the originals)');
+  }
+  if (a === 'rename') {
+    const base = await ask({ title: `${T('Rename')} ${files.length}`, text: T('The captures get this name with a number, oldest first - for example "Tutorial 01", "Tutorial 02"…'), input: 'Capture', ok: T('Rename') });
+    if (!base) return;
+    const list = (recent || []).filter((f) => files.includes(f.file)).sort((x, y) => x.mtime - y.mtime);
+    const w = String(list.length).length < 2 ? 2 : String(list.length).length;
+    let ok = 0;
+    for (let i = 0; i < list.length; i++) {
+      const name = `${base} ${String(i + 1).padStart(w, '0')}`;
+      const r = await api.renameFile(list[i].file, name);
+      if (r && !r.error) { ok++; if (r.file) LIB.fileRenamed(list[i].file, r.file); }
+    }
+    toast(`${ok} ${T('renamed')}`, ok === list.length ? 'ok' : 'error'); LIB.sel.clear(); return loadRecent();
+  }
+  if (a === 'zip') { const r = await api.zipFiles(files); if (r && r.error) toast(r.error, 'error'); else if (r && r.file) toast(T('ZIP file saved'), 'ok'); return; }
+  if (a === 'compare') return openCompare(files.map((x) => (recent || []).find((f) => f.file === x)).filter(Boolean));
+}
+
+// ---------- compare two captures with a slider ----------
+function openCompare(pair) {
+  if (pair.length !== 2) return;
+  const [a, b] = pair.sort((x, y) => x.mtime - y.mtime);
+  const vid = (f) => f.type === 'video';
+  const el = (f) => vid(f) ? `<video src="${fileUrl(f.file)}" muted loop playsinline></video>` : `<img src="${fileUrl(f.file)}">`;
+  const m = document.createElement('div'); m.className = 'cmp-wrap';
+  m.innerHTML = `<div class="cmp-top"><b>${esc(a.name)}</b><span>⇆</span><b>${esc(b.name)}</b><button class="icon-x">✕</button></div>
+    <div class="cmp"><div class="cmp-a">${el(a)}</div><div class="cmp-b">${el(b)}</div><div class="cmp-line"><span>⇆</span></div></div>
+    <div class="cmp-hint s">${esc(T('Drag across the picture to compare. Videos play together.'))}</div>`;
+  document.body.append(m);
+  const box = $('.cmp', m), top = $('.cmp-b', m), line = $('.cmp-line', m);
+  const set = (p) => { p = Math.max(0, Math.min(1, p)); top.style.clipPath = `inset(0 0 0 ${p * 100}%)`; line.style.left = p * 100 + '%'; };
+  set(0.5);
+  let drag = false;
+  const at = (e) => { const r = box.getBoundingClientRect(); set((e.clientX - r.left) / r.width); };
+  box.addEventListener('pointerdown', (e) => { drag = true; box.setPointerCapture(e.pointerId); at(e); });
+  box.addEventListener('pointermove', (e) => { if (drag) at(e); });
+  box.addEventListener('pointerup', () => { drag = false; });
+  const vs = $$('video', m);
+  if (vs.length) { vs.forEach((v) => v.play().catch(() => {})); if (vs.length === 2) vs[0].addEventListener('timeupdate', () => { if (Math.abs(vs[1].currentTime - vs[0].currentTime) > 0.25) vs[1].currentTime = vs[0].currentTime; }); }
+  const close = () => { m.remove(); document.removeEventListener('keydown', key); };
+  const key = (e) => { if (e.key === 'Escape') close(); };
+  $('.icon-x', m).onclick = close; document.addEventListener('keydown', key);
+}
+
+// ---------- gallery: a window built on the fly ----------
+function sheet(title, body) {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="modal-box wide"><div class="modal-h"><b>${esc(T(title))}</b><button class="icon-x">✕</button></div><div class="sheet-body">${body}</div></div>`;
+  document.body.append(m);
+  const close = () => { m.remove(); document.removeEventListener('keydown', key); };
+  const key = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', key); $('.icon-x', m).onclick = close;
+  return { m, close };
+}
+
+// ---------- duplicate finder ----------
+$('#galDupes').onclick = async () => {
+  const items = galItems().filter((f) => f.type === 'image' || f.type === 'video').map((f) => ({ file: f.file, name: f.name, size: f.size, mtime: f.mtime, thumb: f.thumb, type: f.type }));
+  if (items.length < 2) return toast(T('There are not enough captures here to compare.'), 'info');
+  toast(T('Looking for duplicates… (the progress is shown at the bottom)'), 'info');
+  const groups = await api.findDuplicates(items);
+  if (!groups || !groups.length) return toast(T('No duplicates found.'), 'ok');
+  const extra = groups.reduce((s, g) => s + g.slice(1).reduce((a, f) => a + f.size, 0), 0);
+  const { m, close } = sheet('Duplicates', `<p class="s">${groups.length} ${esc(T('groups of near-identical captures'))} · ${fmtBytes(extra)} ${esc(T('could be freed'))}. ${esc(T('The newest one in each group is kept; untick any you want to keep too.'))}</p>
+    <div class="dup-list">${groups.map((g, gi) => `<div class="dup-g">${g.map((f, i) => `<label class="dup-i${i === 0 ? ' keep' : ''}"><img src="${fileUrl(f.thumb || f.file)}"><span>${esc(f.name)}<br><em>${fmtBytes(f.size)} · ${new Date(f.mtime).toLocaleString()}</em></span><input type="checkbox" data-g="${gi}" data-i="${i}" ${i ? 'checked' : ''}><b>${i === 0 ? esc(T('Kept')) : esc(T('Delete'))}</b></label>`).join('')}</div>`).join('')}</div>
+    <div class="row gap modal-actions"><button class="btn ghost" data-x="no">Cancel</button><button class="btn danger" data-x="go">${esc(T('Move the ticked ones to the Recycle Bin'))}</button></div>`);
+  $$('input[type=checkbox]', m).forEach((c) => (c.onchange = () => { c.parentElement.classList.toggle('keep', !c.checked); $('b', c.parentElement).textContent = c.checked ? T('Delete') : T('Kept'); }));
+  $('[data-x=no]', m).onclick = close;
+  $('[data-x=go]', m).onclick = async () => {
+    const del = $$('input:checked', m).map((c) => groups[+c.dataset.g][+c.dataset.i].file);
+    close(); if (del.length && await deleteFiles(del) !== false) loadRecent();
+  };
+};
+
+// ---------- storage overview and clean-up ----------
+$('#galStorage').onclick = () => {
+  const all = recent || [], now = Date.now(), DAY = 864e5;
+  const sum = (l) => l.reduce((s, f) => s + (f.size || 0), 0);
+  const vids = all.filter((f) => f.type === 'video'), imgs = all.filter((f) => f.type === 'image'), other = all.filter((f) => f.type !== 'video' && f.type !== 'image');
+  const total = Math.max(1, sum(all));
+  const ages = [['Last 30 days', 0, 30], ['1-6 months old', 30, 182], ['6-12 months old', 182, 365], ['Over a year old', 365, 1e9]].map(([l, a, b]) => [l, all.filter((f) => now - f.mtime >= a * DAY && now - f.mtime < b * DAY)]);
+  const bar = (n, c) => `<i style="width:${(n / total) * 100}%;background:${c}"></i>`;
+  const { m, close } = sheet('Storage', `
+    <div class="stor-total"><b>${fmtBytes(sum(all))}</b> ${esc(T('in'))} ${all.length} ${esc(T('captures'))}</div>
+    <div class="stor-bar">${bar(sum(vids), '#2f7bff')}${bar(sum(imgs), '#38c8ff')}${bar(sum(other), '#7c8db5')}</div>
+    <div class="stor-legend"><span><i style="background:#2f7bff"></i>${esc(T('Videos'))} ${fmtBytes(sum(vids))}</span><span><i style="background:#38c8ff"></i>${esc(T('Screenshots'))} ${fmtBytes(sum(imgs))}</span><span><i style="background:#7c8db5"></i>${esc(T('Other'))} ${fmtBytes(sum(other))}</span></div>
+    <table class="stor-ages">${ages.map(([l, list]) => `<tr><td>${esc(T(l))}</td><td>${list.length}</td><td>${fmtBytes(sum(list))}</td></tr>`).join('')}</table>
+    <h4>${esc(T('Free up space'))}</h4>
+    <div class="row gap"><label class="field">${esc(T('Captures older than'))}<select id="stAge"><option value="30">30 ${esc(T('days'))}</option><option value="90" selected>3 ${esc(T('months'))}</option><option value="182">6 ${esc(T('months'))}</option><option value="365">1 ${esc(T('year'))}</option></select></label>
+      <label class="tg"><input type="checkbox" id="stKeep" checked><i></i>${esc(T('Leave favourites and rated captures alone'))}</label></div>
+    <p class="s" id="stInfo"></p>
+    <div class="row gap modal-actions"><button class="btn ghost" data-x="shrink">${esc(T('Shrink old videos'))}</button><button class="btn ghost" data-x="move">${esc(T('Move old captures to…'))}</button><button class="btn ghost danger" data-x="del">${esc(T('Move old captures to the Recycle Bin'))}</button></div>
+    <p class="hint">${esc(T('Shrinking keeps the picture quality close to the original but uses a newer, smaller video format; the original goes to the Recycle Bin. Automatic clean-up can be set up under Settings → Storage.'))}</p>`);
+  const pick = () => {
+    const days = +$('#stAge', m).value, keep = $('#stKeep', m).checked;
+    return all.filter((f) => now - f.mtime > days * DAY && !(keep && (LIB.isFav(f.file) || LIB.ratingOf(f.file))));
+  };
+  const info = () => { const l = pick(), v = l.filter((f) => f.type === 'video'); $('#stInfo', m).textContent = `${l.length} ${T('captures')} (${fmtBytes(sum(l))}), ${T('of which')} ${v.length} ${T('videos')} (${fmtBytes(sum(v))})`; };
+  $('#stAge', m).onchange = info; $('#stKeep', m).onchange = info; info();
+  $('[data-x=shrink]', m).onclick = async () => {
+    const l = pick().filter((f) => f.type === 'video').map((f) => f.file); if (!l.length) return toast(T('No old videos to shrink.'), 'info');
+    if (!(await ask({ title: `${T('Shrink')} ${l.length} ${T('videos')}?`, text: T('Each video is made smaller; the original goes to the Recycle Bin. This can take a while.'), ok: T('Shrink') }))) return;
+    close(); toast(T('Shrinking… (the progress is shown at the bottom)'), 'info');
+    const r = await api.shrinkVideos(l); const saved = (r.out || []).reduce((s, x) => s + (x.saved || 0), 0);
+    toast(`${(r.out || []).length} ${T('videos shrunk')} · ${fmtBytes(saved)} ${T('freed')}`, 'ok'); loadRecent();
+  };
+  $('[data-x=move]', m).onclick = async () => {
+    const l = pick().map((f) => f.file); if (!l.length) return toast(T('Nothing to move.'), 'info');
+    const dir = await api.pickFolder(''); if (!dir) return;
+    close(); toast(T('Moving… (the progress is shown at the bottom)'), 'info');
+    const r = await api.moveFiles(l, dir); (r.out || []).forEach((x) => LIB.fileRenamed(x.from, x.to));
+    toast(`${(r.out || []).length} ${T('moved')}`, 'ok'); loadRecent();
+  };
+  $('[data-x=del]', m).onclick = async () => { const l = pick().map((f) => f.file); if (!l.length) return toast(T('Nothing to remove.'), 'info'); close(); if (await deleteFiles(l) !== false) loadRecent(); };
+};
+
+// ---------- slideshow ----------
+$('#galShow').onclick = () => {
+  const list = galItems().filter((f) => f.type === 'image' || f.type === 'video');
+  if (!list.length) return toast(T('Nothing to show here.'), 'info');
+  let i = 0, paused = false, timer = null;
+  const ov = document.createElement('div'); ov.className = 'slideshow';
+  ov.innerHTML = `<div class="ss-stage"></div><div class="ss-bar"><span class="ss-n"></span><span class="ss-name"></span><span class="ss-keys">${esc(T('← → to browse · Space to pause · Esc to close'))}</span></div><div class="ss-prog"><i></i></div>`;
+  document.body.append(ov);
+  try { ov.requestFullscreen && ov.requestFullscreen().catch(() => {}); } catch (_) {}
+  const stage = $('.ss-stage', ov), prog = $('.ss-prog i', ov);
+  const show = () => {
+    clearTimeout(timer); const f = list[i];
+    const el = f.type === 'video' ? Object.assign(document.createElement('video'), { src: fileUrl(f.file), autoplay: true, muted: false, playsInline: true }) : Object.assign(document.createElement('img'), { src: fileUrl(f.file) });
+    el.className = 'ss-item'; stage.innerHTML = ''; stage.append(el); requestAnimationFrame(() => el.classList.add('in'));
+    $('.ss-n', ov).textContent = `${i + 1} / ${list.length}`; $('.ss-name', ov).textContent = f.name;
+    prog.style.transition = 'none'; prog.style.width = '0%';
+    if (f.type === 'video') { el.onended = () => { if (!paused) next(); }; el.ontimeupdate = () => { if (el.duration) prog.style.width = (el.currentTime / el.duration) * 100 + '%'; }; }
+    else if (!paused) { requestAnimationFrame(() => { prog.style.transition = 'width 5s linear'; prog.style.width = '100%'; }); timer = setTimeout(next, 5000); }
+  };
+  const next = () => { i = (i + 1) % list.length; show(); }, prev = () => { i = (i - 1 + list.length) % list.length; show(); };
+  const close = () => { clearTimeout(timer); document.removeEventListener('keydown', key); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); ov.remove(); };
+  const key = (e) => {
+    if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev();
+    else if (e.key === ' ') { e.preventDefault(); paused = !paused; const v = $('video', stage); if (v) { if (paused) v.pause(); else v.play().catch(() => {}); } if (paused) { clearTimeout(timer); prog.style.transition = 'none'; } else show(); }
+  };
+  document.addEventListener('keydown', key);
+  ov.addEventListener('click', (e) => { if (e.target.closest('.ss-bar')) return; const x = e.clientX / innerWidth; if (x < 0.3) prev(); else next(); });
+  show();
+};

@@ -732,12 +732,20 @@
             <option value="new">Newest first</option><option value="old">Oldest first</option>
             <option value="az">Name A–Z</option><option value="za">Name Z–A</option>
             <option value="big">Largest first</option><option value="small">Smallest first</option>
-            <option value="type">Type (videos, then images)</option><option value="app">App</option>
+            <option value="type">Type (videos, then images)</option><option value="app">App</option><option value="rating">Best rated first</option>
           </select>
+          <select id="galRate" title="Star rating"><option value="0">Any rating</option><option value="1">★ and up</option><option value="2">★★ and up</option><option value="3">★★★ and up</option><option value="4">★★★★ and up</option><option value="5">★★★★★</option></select>
+          <select id="galLabel" title="Colour label"><option value="">Any colour</option><option value="red">● Red</option><option value="orange">● Orange</option><option value="yellow">● Yellow</option><option value="green">● Green</option><option value="blue">● Blue</option><option value="purple">● Purple</option></select>
+        </div>
+        <div class="gal-tools gal-tools2">
+          <button class="btn ghost small" id="galTimeline">Timeline view</button>
+          <button class="btn ghost small" id="galShow">▶ Slideshow</button>
+          <button class="btn ghost small" id="galDupes">Find duplicates…</button>
+          <button class="btn ghost small" id="galStorage">Storage…</button>
         </div>
         <div class="gal-title" id="galTitle"></div>
         <div class="moments" id="moments" hidden></div>
-        <div class="gallery" id="gallery"></div>
+        <div class="gal-body"><div class="gallery" id="gallery"></div><nav class="gal-dates" id="galDates" hidden></nav></div>
       </div>
     </div>
   </section>

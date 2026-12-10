@@ -28,6 +28,7 @@ const crash = require('./crash');
 const extras = require('./extras');
 const textedit = require('./textedit');
 const plus2 = require('./plus2');
+const gallery2 = require('./gallery2');
 const chat = require('./chat');
 const creator = require('./creator');
 const protect = require('./protect');
@@ -1562,6 +1563,7 @@ app.whenReady().then(async () => {
     state: () => ({ state: recorder ? recorder.state : 'idle', elapsed: elapsed(), live: !!(stream.isLive && stream.isLive()) }) });
   extras.init({ app, win: () => win, settings: () => settings, saveSettings, send, notify, outDir, captured, doScreenshot, recording: () => !!recorder,
     displayFor: () => screen.getAllDisplays()[settings.video.display || 0] || screen.getPrimaryDisplay(), seal, unseal, license: () => license, activated });
+  gallery2.init({ ipcMain, dialog, send, engine, win: () => win, thumbsDir: THUMBS });
   plus2.init({ ipcMain, app, send, settings: () => settings, captured, engine, textedit, winh: winHelper, clipboard, activated, recording: () => !!recorder, startRecording, stopRecording });
   textedit.init({ ipcMain, app, send, settings: () => settings, captured, engine, extras, winh: winHelper, historyText: features.historyText });
   stream.init({ send, settings: () => settings, outDir, onAir: onAirEvent, defaults: () => defaults().live, sealLive, unsealLive,
