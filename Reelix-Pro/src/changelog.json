@@ -1,6 +1,19 @@
 {
   "versions": [
     {
+      "version": "3.11.2",
+      "date": "2026-12-10",
+      "notes": [
+        {
+          "en": "New versions are found the moment they are released (before, it could take up to 5 minutes).",
+          "da": "Nye versioner findes, så snart de er udgivet (før kunne det tage op til 5 minutter).",
+          "de": "Neue Versionen werden sofort nach der Veröffentlichung gefunden (vorher konnte es bis zu 5 Minuten dauern).",
+          "es": "Las nuevas versiones se encuentran en cuanto se publican (antes podía tardar hasta 5 minutos).",
+          "fr": "Les nouvelles versions sont trouvées dès leur sortie (avant, cela pouvait prendre jusqu'à 5 minutes)."
+        }
+      ]
+    },
+    {
       "version": "3.11.1",
       "date": "2026-12-09",
       "notes": [

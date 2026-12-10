@@ -956,6 +956,23 @@ function applyTheme() {
 }
 
 // ---------------- updater (differential / delta via blockmap) ----------------
+// latest.yml is read straight from GitHub's API (no 5-minute download-server cache), so a new version
+// is seen the moment it is published; the public download folder is the fallback.
+const UPD_API = 'https://api.github.com/repos/DroneDirector/Updates-for-Programs/contents/Reelix%20Pro';
+const UPD_RAW = 'https://raw.githubusercontent.com/DroneDirector/Updates-for-Programs/main/Reelix%20Pro';
+function useUpdateFeed(api) {
+  try {
+    autoUpdater.setFeedURL({ provider: 'generic', url: api ? UPD_API : UPD_RAW });
+    autoUpdater.requestHeaders = api ? { Accept: 'application/vnd.github.raw', 'User-Agent': 'ReelixPro' } : null;
+  } catch (_) {}
+}
+async function checkUpdatesFresh() {
+  if (!app.isPackaged) return autoUpdater.checkForUpdates();
+  useUpdateFeed(true);
+  try { return await autoUpdater.checkForUpdates(); }
+  catch (_) { useUpdateFeed(false); return autoUpdater.checkForUpdates(); }
+}
+
 function setupUpdater() {
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = true;
@@ -1145,7 +1162,8 @@ function ipc() {
     let remote = [];
     try {
       const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 6000);
-      const r = await fetch('https://raw.githubusercontent.com/DroneDirector/Updates-for-Programs/main/Reelix%20Pro/changelog.json', { signal: ac.signal, cache: 'no-store' });
+      let r = await fetch(UPD_API + '/changelog.json', { signal: ac.signal, cache: 'no-store', headers: { Accept: 'application/vnd.github.raw' } }).catch(() => null);
+      if (!r || !r.ok) r = await fetch(UPD_RAW + '/changelog.json', { signal: ac.signal, cache: 'no-store' });
       clearTimeout(t); if (r.ok) remote = (await r.json()).versions || [];
     } catch (_) {}
     const byV = new Map(); for (const e of [...local, ...remote]) if (e && e.version) byV.set(e.version, e);
@@ -1188,7 +1206,7 @@ function ipc() {
     // A key from a newer batch needs the newer app version that knows it.
     if (r.reason === 'unknown' && app.isPackaged) {
       try {
-        const u = await autoUpdater.checkForUpdates();
+        const u = await checkUpdatesFresh();
         if (u && u.updateInfo && u.updateInfo.version !== app.getVersion()) return { ok: false, reason: 'update', version: u.updateInfo.version };
       } catch (_) {}
     }
@@ -1407,8 +1425,8 @@ function ipc() {
   ipcMain.on('win', (_e, a) => { if (!win) return; if (a === 'min') win.minimize(); else if (a === 'max') { if (settings.general.windowMode !== 'windowed') { settings.general.windowMode = 'windowed'; saveSettings(); applyWindowMode('windowed'); } else (win.isMaximized() ? win.unmaximize() : win.maximize()); } else if (a === 'close') win.close(); });
   ipcMain.handle('window-mode', (_e, m) => { settings.general.windowMode = m; saveSettings(); applyWindowMode(m); return m; });
   ipcMain.on('hud', (_e, a) => { if (a === 'stop') stopRecording(); else if (a === 'pause') pauseRecording(); else if (a === 'marker') addMarker(); });
-  ipcMain.handle('update-check', () => autoUpdater.checkForUpdates().catch((e) => send('update', { state: 'error', message: String(e.message || e).split('\n')[0] })));
-  ipcMain.handle('update-download', () => autoUpdater.downloadUpdate().catch(() => {}));
+  ipcMain.handle('update-check', () => checkUpdatesFresh().catch((e) => send('update', { state: 'error', message: String(e.message || e).split('\n')[0] })));
+  ipcMain.handle('update-download', () => { autoUpdater.requestHeaders = null; return autoUpdater.downloadUpdate().catch(() => {}); });
   // one click = install: close everything that could keep Reelix Pro alive, then hand over to the installer
   let installing = false;
   ipcMain.handle('update-install', async () => {
@@ -1521,7 +1539,7 @@ app.whenReady().then(async () => {
   applyTheme();
   setupUpdater();
   engine.detectEncoders().then((d) => { send('encoders', d); setTimeout(startReplay, 1500); });
-  if (settings.general.autoUpdate && app.isPackaged) setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 4000);
+  if (settings.general.autoUpdate && app.isPackaged) setTimeout(() => checkUpdatesFresh().catch(() => {}), 4000);
 });
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
 let boostRestored = false;
