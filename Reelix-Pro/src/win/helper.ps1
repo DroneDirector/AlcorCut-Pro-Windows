@@ -40,6 +40,22 @@ public static class RxWin {
     }, IntPtr.Zero);
     return res;
   }
+  // Every real, visible top-level window: "pid<TAB>title". Minimised, cloaked, tiny and title-less windows are left out.
+  public static System.Collections.Generic.List<string> WinList() {
+    var res = new System.Collections.Generic.List<string>();
+    EnumWindows((h, l) => {
+      if (!IsWindowVisible(h) || IsIconic(h)) return true;
+      int cloaked = 0; DwmGetWindowAttribute(h, 14, out cloaked, 4); if (cloaked != 0) return true;
+      var sb = new StringBuilder(512); GetWindowText(h, sb, 512);
+      string t = sb.ToString(); if (t.Length == 0) return true;
+      RECT r; if (DwmGetWindowAttribute(h, 9, out r, 16) != 0) GetWindowRect(h, out r);
+      if (r.Right - r.Left < 100 || r.Bottom - r.Top < 60) return true;
+      uint pid; GetWindowThreadProcessId(h, out pid);
+      res.Add(pid.ToString() + "\t" + t);
+      return true;
+    }, IntPtr.Zero);
+    return res;
+  }
 }
 "@
 [RxWin]::SetProcessDPIAware() | Out-Null
@@ -139,6 +155,19 @@ while ($true) {
           if ([RxWin]::DwmGetWindowAttribute($h, 9, [ref]$r, 16) -ne 0) { [RxWin]::GetWindowRect($h, [ref]$r) | Out-Null }
           $data = @{ found = $true; x = $r.Left; y = $r.Top; w = $r.Right - $r.Left; h = $r.Bottom - $r.Top; process = $p.ProcessName; title = $p.MainWindowTitle }
         }
+      }
+      'windows' {
+        $skip = @('Program Manager', 'Windows Input Experience', 'Microsoft Text Input Application', 'Reelix Pro')
+        $seen = @{}
+        $data = @{ windows = @([RxWin]::WinList() | ForEach-Object {
+          $i = $_.IndexOf([char]9); if ($i -lt 1) { return }
+          $wpid = [int]$_.Substring(0, $i); $title = $_.Substring($i + 1)
+          if ($skip -contains $title) { return }
+          $proc = (Get-Process -Id $wpid -ErrorAction SilentlyContinue).ProcessName
+          if (-not $proc -or $proc -eq 'Reelix Pro') { return }
+          $key = "$title|$proc"; if ($seen.ContainsKey($key)) { return }; $seen[$key] = 1
+          @{ title = $title; process = $proc }
+        } | Where-Object { $_ }) }
       }
       'privrects' {
         # windows of the user's private apps, so they can be blurred or covered in captures

@@ -599,6 +599,8 @@ function renderSelBar() {
       + (n === 2 ? `<button class="btn ghost small" data-s="compare">Compare</button>` : '')
       + `<button class="btn ghost small danger" data-s="del">Delete…</button>` : '');
   $$('button', bar).forEach((b) => (b.onclick = () => selAction(b.dataset.s)));
+  const del = $('#galDelete');
+  if (del) { del.hidden = !n; del.textContent = n ? `${T('Delete')} (${n})` : T('Delete'); }
 }
 async function selAction(a) {
   const files = [...LIB.sel];
@@ -2283,3 +2285,6 @@ $('#galShow').onclick = () => {
     if (r && r.error) toast(r.error, 'error'); else if (r) { toast(T('Window screenshot saved'), 'ok'); loadRecent(); }
   };
 })();
+
+// visible Delete button next to Storage, shown when captures are selected
+if ($('#galDelete')) $('#galDelete').onclick = () => { if (LIB.sel.size) deleteFiles([...LIB.sel]); };

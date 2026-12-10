@@ -34,6 +34,7 @@ module.exports = {
   scroll: (x, y, clicks) => call('scroll', { x, y, clicks }, 8000),
   gpu: () => call('gpu', {}, 6000).catch(() => null),
   winRect: (title, front, proc) => call('winrect', { title, front: !!front, process: proc || '' }, 8000).catch(() => ({ found: false })),
+  windows: () => call('windows', {}, 7000).then((d) => d.windows || []).catch(() => []),
   ocr: (p) => call('ocr', { path: p }, 60000).then((d) => d.text || ''),
   ocrBoxes: (p) => call('ocrboxes', { path: p }, 60000).then((d) => d.words || []),
   apps: () => call('apps', {}, 10000).then((d) => d.apps || []).catch(() => []),

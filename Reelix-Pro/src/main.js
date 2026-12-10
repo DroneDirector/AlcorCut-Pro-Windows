@@ -1408,8 +1408,13 @@ function ipc() {
   });
   ipcMain.handle('stats-forget', () => { stats.forget(); return true; });
   ipcMain.handle('stats-send', () => stats.sendPending());
-  ipcMain.handle('list-windows', async () => (await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } }))
-    .map((s) => s.name).filter((n) => n && n !== 'Reelix Pro'));
+  ipcMain.handle('list-windows', async () => {
+    let list = [];
+    try { list = (await winHelper.windows()).map((w) => w.title); } catch (_) {}
+    if (!list.length) { try { list = (await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } })).map((s) => s.name); } catch (_) {} }
+    const seen = new Set();
+    return list.filter((n) => n && n !== 'Reelix Pro' && !seen.has(n) && seen.add(n));
+  });
   ipcMain.handle('list-webcams', () => engine.listWebcams());
   ipcMain.handle('replay-save', () => saveReplay());
   ipcMain.handle('trim', async (_e, f, a, b) => { try { const o = await engine.trim(f, a, b); send('captured', { type: 'video', file: o }); return o; } catch (e) { return { error: e.message }; } });
