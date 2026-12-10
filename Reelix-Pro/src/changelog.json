@@ -1,6 +1,26 @@
 {
   "versions": [
     {
+      "version": "3.14.3",
+      "date": "2026-12-10",
+      "notes": [
+        {
+          "en": "Gallery: clicking a photo or video now always opens it. Select captures with the checkbox in the corner (or Ctrl/Shift-click); the Delete key removes the selected ones.",
+          "da": "Galleri: et klik på et foto eller en video åbner det nu altid. Vælg optagelser med afkrydsningsfeltet i hjørnet (eller Ctrl/Skift-klik); Delete-tasten fjerner de valgte.",
+          "de": "Galerie: Ein Klick auf ein Foto oder Video öffnet es jetzt immer. Wähle Aufnahmen mit dem Kästchen in der Ecke (oder Strg/Umschalt-Klick); die Entf-Taste entfernt die ausgewählten.",
+          "es": "Galería: al hacer clic en una foto o vídeo ahora siempre se abre. Selecciona capturas con la casilla de la esquina (o Ctrl/Mayús-clic); la tecla Supr elimina las seleccionadas.",
+          "fr": "Galerie : cliquer sur une photo ou une vidéo l'ouvre désormais toujours. Sélectionnez les captures avec la case dans le coin (ou Ctrl/Maj-clic) ; la touche Suppr supprime celles qui sont sélectionnées."
+        },
+        {
+          "en": "Fixed: hovering a video no longer hides the selection checkbox and rating stars.",
+          "da": "Rettet: at holde musen over en video skjuler ikke længere afkrydsningsfeltet og bedømmelsesstjernerne.",
+          "de": "Behoben: Beim Überfahren eines Videos werden das Auswahlkästchen und die Bewertungssterne nicht mehr verdeckt.",
+          "es": "Corregido: pasar el ratón sobre un vídeo ya no oculta la casilla de selección ni las estrellas de valoración.",
+          "fr": "Corrigé : survoler une vidéo ne masque plus la case de sélection ni les étoiles de notation."
+        }
+      ]
+    },
+    {
       "version": "3.14.2",
       "date": "2026-12-10",
       "notes": [
