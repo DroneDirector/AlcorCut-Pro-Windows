@@ -109,9 +109,10 @@ async function scrollingCapture() {
   } finally { ctx.hideMain(false, true); }
   if (!frames.length) return null;
   const stitched = stitch(frames);
-  const raw = tmpPng('stitched');
-  fs.writeFileSync(raw, nativeImage.createFromBitmap(stitched.buf, { width: stitched.w, height: stitched.h }).toPNG());
-  const out = await engine.screenshot({ geo: { file: raw, physW: stitched.w, physH: stitched.h }, settings: s, dir: ctx.outDir('image') });
+  // feed the raw BGRA pixels straight to the encoder: a tall stitched page overflows nativeImage and came out black
+  const raw = tmpPng('stitched').replace(/\.png$/, '.bgra');
+  fs.writeFileSync(raw, stitched.buf);
+  const out = await engine.screenshot({ geo: { raw, physW: stitched.w, physH: stitched.h }, settings: s, dir: ctx.outDir('image') });
   fs.rm(raw, { force: true }, () => {});
   ctx.captured('image', out);
   return out;

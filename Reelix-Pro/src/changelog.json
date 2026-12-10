@@ -1,6 +1,19 @@
 {
   "versions": [
     {
+      "version": "3.14.6",
+      "date": "2026-12-10",
+      "notes": [
+        {
+          "en": "Fixed: scrolling screenshots of long pages came out black. The stitched image is now saved correctly at any height.",
+          "da": "Rettet: rullende skærmbilleder af lange sider blev sorte. Det sammensatte billede gemmes nu korrekt i enhver højde.",
+          "de": "Behoben: Scrollende Screenshots langer Seiten wurden schwarz. Das zusammengefügte Bild wird jetzt in jeder Höhe korrekt gespeichert.",
+          "es": "Corregido: las capturas con desplazamiento de páginas largas salían en negro. La imagen unida ahora se guarda correctamente a cualquier altura.",
+          "fr": "Corrigé : les captures par défilement de longues pages apparaissaient en noir. L'image assemblée est désormais enregistrée correctement à n'importe quelle hauteur."
+        }
+      ]
+    },
+    {
       "version": "3.14.5",
       "date": "2026-12-10",
       "notes": [

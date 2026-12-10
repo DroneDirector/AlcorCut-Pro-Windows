@@ -178,6 +178,8 @@ function uniquePath(dir, base, ext) {
  */
 function inputArgs(engine, geo, fps, cursor, single, hdr) {
   const w = even(geo.physW), h = even(geo.physH);
+  // raw BGRA pixels fed straight from memory (scrolling capture) — avoids re-encoding a huge bitmap in the renderer
+  if (geo.raw) return { args: ['-f', 'rawvideo', '-pixel_format', 'bgra', '-video_size', `${geo.physW}x${geo.physH}`, '-i', geo.raw], pre: '', w: geo.physW, h: geo.physH };
   if (geo.file) return { args: ['-i', geo.file], pre: geo.crop ? `crop=${geo.physW}:${geo.physH}:${geo.crop.x}:${geo.crop.y},` : '', w: geo.physW, h: geo.physH };
   if (geo.windowTitle) {
     return { args: ['-f', 'gdigrab', '-framerate', String(single ? 30 : fps), '-draw_mouse', cursor ? '1' : '0', '-i', 'title=' + geo.windowTitle],
@@ -330,7 +332,7 @@ async function screenshot({ geo, settings, dir, name, forceFormat }) {
   };
 
   let r = await tryEngine(settings.video.engine || 'ddagrab');
-  if (r.code !== 0 && settings.video.engine !== 'gdigrab' && !geo.file && !geo.windowTitle) r = await tryEngine('gdigrab');
+  if (r.code !== 0 && settings.video.engine !== 'gdigrab' && !geo.file && !geo.raw && !geo.windowTitle) r = await tryEngine('gdigrab');
   if (r.code !== 0 || !fs.existsSync(out)) throw new Error('Screenshot failed: ' + r.err.slice(-400));
   return out;
 }
