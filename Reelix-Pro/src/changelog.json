@@ -1,6 +1,19 @@
 {
   "versions": [
     {
+      "version": "3.12.2",
+      "date": "2026-12-10",
+      "notes": [
+        {
+          "en": "The update progress bar now glows in a vibrant electric blue.",
+          "da": "Opdateringens statuslinje lyser nu i en levende elektrisk blå.",
+          "de": "Der Update-Fortschrittsbalken leuchtet jetzt in kräftigem Elektroblau.",
+          "es": "La barra de progreso de las actualizaciones brilla ahora en un azul eléctrico intenso.",
+          "fr": "La barre de progression des mises à jour brille désormais d'un bleu électrique éclatant."
+        }
+      ]
+    },
+    {
       "version": "3.12.1",
       "date": "2026-12-10",
       "notes": [

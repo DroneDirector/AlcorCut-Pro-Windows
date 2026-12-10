@@ -3,10 +3,6 @@
  * leading edge, a light that sweeps across the fill, sparks flying off the tip and a rim that moves around. */
 'use strict';
 (function () {
-  function colour(name, fb) {
-    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-    return v || fb;
-  }
   // any CSS colour → [r, g, b]
   const probe = document.createElement('canvas').getContext('2d');
   function rgb(c) { probe.fillStyle = '#000'; probe.fillStyle = c; const h = probe.fillStyle; if (h[0] === '#') { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; } const m = h.match(/[\d.]+/g) || [0, 0, 0]; return m.slice(0, 3).map(Number); }
@@ -33,8 +29,8 @@
       let frac;
       if (this.indet) frac = 0.05 + (((now - this.t0) / 1400) % 1) * 0.95;
       else { this.shown += (this.target - this.shown) * 0.12; frac = this.shown; }
-      const acc = rgb(colour('--accent', '#3b82f6')), acc2 = rgb(colour('--accent2', '#60a5fa'));
-      const dark = mix(acc, [0, 0, 0], 0.25), light = mix(acc2, [255, 255, 255], 0.55), fg = [255, 255, 255];
+      // vibrant electric blue: deep blue → bright blue → icy cyan at the tip
+      const acc = [30, 136, 255], dark = [0, 60, 255], light = [120, 230, 255], fg = [255, 255, 255];
       const r = H / 2;
       const round = (X, Y, w, h, rad) => { x.beginPath(); x.roundRect(X, Y, w, h, Math.min(rad, w / 2, h / 2)); };
       // glass track
@@ -47,7 +43,9 @@
       const fw = Math.max(0, Math.min(W, W * frac));
       if (fw > H * 0.5) {
         // glow under the fill
-        round(-3, -3, fw + 6, H + 6, H); x.fillStyle = css(acc, 0.2); x.fill();
+        x.save(); x.shadowColor = css([40, 160, 255], 0.95); x.shadowBlur = H * 1.1;
+        round(0, 0, fw, H, r); x.fillStyle = css(acc, 0.6); x.fill(); x.restore();
+        round(-3, -3, fw + 6, H + 6, H); x.fillStyle = css([60, 170, 255], 0.28); x.fill();
         // gradient fill
         const g = x.createLinearGradient(0, 0, Math.max(1, fw), 0);
         g.addColorStop(0, css(dark, 1)); g.addColorStop(0.55, css(acc, 1)); g.addColorStop(1, css(light, 1));
@@ -76,7 +74,7 @@
       }
       // moving rim
       const rg = x.createLinearGradient(phase * W * 2 - W, 0, phase * W * 2, 0);
-      rg.addColorStop(0, css(fg, 0.1)); rg.addColorStop(0.5, css(acc, 0.6)); rg.addColorStop(1, css(fg, 0.1));
+      rg.addColorStop(0, css(fg, 0.1)); rg.addColorStop(0.5, css(light, 0.85)); rg.addColorStop(1, css(fg, 0.1));
       round(0.75, 0.75, W - 1.5, H - 1.5, r); x.strokeStyle = rg; x.lineWidth = 1.5; x.stroke();
     }
   }
