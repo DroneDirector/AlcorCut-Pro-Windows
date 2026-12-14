@@ -1,5 +1,6 @@
 /* Reelix Pro - da interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['da'] = d; })({
+"Record the active window (use the record hotkey while your app is focused)": "Optag det aktive vindue (brug optage-genvejen, mens din app er i fokus)",
 "Step recorder": "Trinoptager",
 "Start step recorder": "Start trinoptager",
 "Stop & make the PDF": "Stop og lav PDF'en",

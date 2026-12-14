@@ -140,6 +140,7 @@
       <div class="seg" id="targetSeg"><button data-v="display">Display</button><button data-v="all">All displays</button><button data-v="window">Window</button></div>
       <div class="row gap mt" id="windowRow"><label class="field wide">Window<select data-bind="video.windowTitle" id="windowSel"></select></label><button class="btn ghost" id="refreshWin">Refresh</button></div>
       <p class="hint" id="winHint">Window recording records the window's place on the screen, so keep it in front and don't move it while recording. Reelix brings it forward when you start. You can also record Reelix itself; it then stays open instead of minimising.</p>
+      <label class="check mt"><input type="checkbox" data-bind="video.activeWindow"><span>Record the active window (use the record hotkey while your app is focused)</span></label>
     </div>
     <div data-cmode="video" class="card">
       <h3>Resolution</h3>

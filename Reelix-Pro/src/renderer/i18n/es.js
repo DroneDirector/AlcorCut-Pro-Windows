@@ -1,5 +1,6 @@
 /* Reelix Pro - es interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['es'] = d; })({
+"Record the active window (use the record hotkey while your app is focused)": "Grabar la ventana activa (usa el atajo de grabación con tu app en primer plano)",
 "Step recorder": "Grabador de pasos",
 "Start step recorder": "Iniciar grabador de pasos",
 "Stop & make the PDF": "Detener y crear el PDF",

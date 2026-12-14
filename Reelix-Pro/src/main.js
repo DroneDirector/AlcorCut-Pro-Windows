@@ -94,7 +94,7 @@ function defaults() {
   return {
     video: { resolution: 'native', fps: 60, bitrate: 60, rateControl: 'vbr', codec: 'hevc', accel: 'auto', container: 'mp4',
       engine: 'ddagrab', scaleMode: 'fit', cursor: true, quality: 'balanced', display: 0, systemAudio: true, mic: false,
-      micDevice: '', audioBitrate: 192, countdownEnabled: false, countdown: 3, showHud: false, target: 'display', windowTitle: '', maxMinutes: 0,
+      micDevice: '', audioBitrate: 192, countdownEnabled: false, countdown: 3, showHud: false, target: 'display', windowTitle: '', activeWindow: false, maxMinutes: 0,
       showClicks: false, showKeys: false, spotlight: false, cursorHalo: false, haloSize: 26, haloColor: '', silenceCut: false, silenceMin: 1.2, trimEdges: false, cursorTrack: true, micGate: false, spotSize: 170, autoZoom: false, zoomLevel: 1.8, idlePause: false, secondScreen: 'off', cleanDesktop: false, autoApps: [], idleCursor: false, idleCursorSec: 3, alsoVertical: 'off',
       splitMinutes: 0, splitGB: 0, separateTracks: false, micNoise: true, micLevel: true, blurAreas: [], extraMics: [],
       hdr: false, appAudio: { mode: 'all', app: '' }, appTracks: [] },
@@ -571,7 +571,18 @@ async function startRecording(region) {
   if (region === true) { region = await selectRegion(); if (!region) return; }
   forceDisplay = !!(region && region.full); if (forceDisplay) region = null;
   let geo = null;
-  if (!region && !forceDisplay && settings.video.target === 'window' && settings.video.windowTitle) {
+  // "Record the active window": grab whichever window is in front when recording starts. Works best from the
+  // record hotkey (clicking Reelix's own button focuses Reelix). If the window can't be found, fall back to the screen.
+  if (!region && !forceDisplay && settings.video.activeWindow && settings.video.target !== 'window') {
+    const fg = await features.foreground().catch(() => null);
+    if (fg && fg.title && !isOwnWindowTitle(fg.title)) {
+      geo = await windowGeo(fg.title);
+      if (!geo) send('toast', { kind: 'info', text: `Couldn't find the active window — recording the screen instead.` });
+    } else {
+      send('toast', { kind: 'info', text: 'Tip: use the record hotkey while your app is focused to record the active window.' });
+    }
+  }
+  if (!geo && !region && !forceDisplay && settings.video.target === 'window' && settings.video.windowTitle) {
     recordingSelf = isOwnWindowTitle(settings.video.windowTitle);
     geo = await windowGeo(settings.video.windowTitle);
     if (!geo) { crash.log(`recording: window not found: ${settings.video.windowTitle}`); send('toast', { kind: 'error', text: `The window "${settings.video.windowTitle}" was not found. Open it, or pick it again under Capture → Video → Source.` }); recordingSelf = false; forceDisplay = false; return; }
