@@ -133,6 +133,54 @@ async function scrollingCapture() {
   ctx.captured('image', out);
   return out;
 }
+// ============ change monitor: watch an area and capture/alert when it changes ============
+let watchTimer = null, watchLast = null, watchGeo = null;
+function watchActive() { return !!watchTimer; }
+function watchStop(quiet) {
+  if (!watchTimer) return false;
+  clearInterval(watchTimer); watchTimer = null; watchLast = null; watchGeo = null;
+  if (!quiet) ctx.send('toast', { kind: 'ok', text: 'Change monitor stopped' });
+  ctx.send('watch', { on: false });
+  return false;
+}
+// rough share of the area that changed, sampling every few pixels for speed
+function diffPct(a, b) {
+  if (!a || !b || a.length !== b.length) return 100;
+  let diff = 0, total = 0;
+  for (let i = 0; i < a.length; i += 16) { total++; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 45) diff++; }
+  return total ? (diff / total) * 100 : 0;
+}
+async function changeMonitor() {
+  if (watchTimer) return watchStop(false);
+  const region = await ctx.selectRegion('Select the area to watch for changes');
+  if (!region) return false;
+  watchGeo = ctx.geoFor(region);
+  watchLast = null;
+  const w = () => S().watch || {};
+  ctx.send('toast', { kind: 'ok', text: 'Watching this area for changes…' });
+  ctx.send('watch', { on: true });
+  const tick = async () => {
+    if (!watchGeo) return;
+    try {
+      const f = await engine.grabFrame(watchGeo, tmpPng('watch'), S().video.engine);
+      const img = nativeImage.createFromPath(f); fs.rm(f, { force: true }, () => {});
+      const bmp = img.toBitmap();
+      if (watchLast) {
+        const pct = diffPct(watchLast, bmp);
+        if (pct >= (w().threshold || 5)) {
+          if (w().save !== false) { try { const out = await engine.screenshot({ geo: watchGeo, settings: S(), dir: ctx.outDir('image') }); ctx.captured('image', out); } catch (_) {} }
+          else if (w().notify !== false) ctx.notify('Change detected', `${Math.round(pct)}% of the watched area changed`);
+          if (w().save !== false && w().notify === false) { /* saved, no extra alert */ }
+        }
+      }
+      watchLast = bmp;
+    } catch (_) {}
+  };
+  await tick();
+  watchTimer = setInterval(tick, Math.max(2, w().interval || 10) * 1000);
+  return true;
+}
+
 /** Turn a BGRA image on its side (pixel (x,y) -> (y,x)) so a sideways scroll can reuse the row-based stitch. */
 function transposeBGRA(buf, w, h) {
   const out = Buffer.allocUnsafe(w * h * 4);
@@ -379,6 +427,8 @@ function init(c) {
   ctx = c;
   schedules();
   ipcMain.handle('scroll-capture', () => scrollingCapture().catch((e) => ({ error: e.message })));
+  ipcMain.handle('watch-toggle', () => changeMonitor().catch((e) => ({ error: e.message })));
+  ipcMain.handle('watch-active', () => watchActive());
   ipcMain.handle('ocr-capture', () => ocrCapture());
   ipcMain.handle('ocr-file', (_e, f) => ocrFile(f));
   ipcMain.handle('tool', (_e, mode) => tool(mode));
@@ -404,4 +454,4 @@ function init(c) {
   ipcMain.on('pin-opacity', (e, o) => { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.setOpacity(Math.max(0.2, Math.min(1, o))); });
 }
 
-module.exports = { historyText, zoomToggle, zoomActive: () => !!zoomTimer, init, record, historyFor, startOverlay, stopOverlay, takeClicks, takeCursor, scrollingCapture, ocrCapture, tool, pin, windowShot, timelapseToggle, foreground: () => winh.foreground(), stopHelper: () => winh.stop() };
+module.exports = { historyText, zoomToggle, zoomActive: () => !!zoomTimer, init, record, historyFor, startOverlay, stopOverlay, takeClicks, takeCursor, scrollingCapture, changeMonitor, watchActive, watchStop, ocrCapture, tool, pin, windowShot, timelapseToggle, foreground: () => winh.foreground(), stopHelper: () => winh.stop() };

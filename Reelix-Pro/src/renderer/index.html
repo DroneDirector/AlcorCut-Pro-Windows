@@ -396,6 +396,17 @@
       </div>
     </div>
     <div data-cmode="image" class="card">
+      <h3>Change monitor</h3>
+      <p class="hint">Watch an area and automatically take a screenshot (and notify you) when it changes — handy for dashboards, long jobs or sites.</p>
+      <div class="row gap">
+        <label class="field">Check every<select data-bind="watch.interval" data-num><option value="5">5 s</option><option value="10">10 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="300">5 min</option></select></label>
+        <label class="field">Sensitivity<select data-bind="watch.threshold" data-num><option value="2">High (2%)</option><option value="5">Normal (5%)</option><option value="15">Low (15%)</option></select></label>
+      </div>
+      <label class="check"><input type="checkbox" data-bind="watch.save"><span>Save a screenshot on each change</span></label>
+      <label class="check"><input type="checkbox" data-bind="watch.notify"><span>Notify me on each change</span></label>
+      <div class="row gap"><button class="btn" id="watchBtn">Start watching an area…</button></div>
+    </div>
+    <div data-cmode="image" class="card">
       <h3>Timelapse</h3>
       <div class="row gap">
         <label class="field">Every<select data-bind="timelapse.interval" data-num><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="30">30 s</option><option value="60">1 min</option></select></label>

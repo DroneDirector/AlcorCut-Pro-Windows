@@ -107,6 +107,7 @@ function defaults() {
     redact: { auto: false, emails: true, phones: true, cards: true, ibans: true, ips: true, urls: false, style: 'blur' },
     beautify: { bg: 'ocean', padding: 64, radius: 18, shadow: true },
     scroll: { clicks: 5, delay: 450, maxSteps: 40, dir: 'down' },
+    watch: { interval: 10, threshold: 5, save: true, notify: true },
     timelapse: { interval: 5, makeVideo: true, fps: 30 },
     schedules: [],
     history: { ocr: true, indexVideos: false, indexScreen: true },

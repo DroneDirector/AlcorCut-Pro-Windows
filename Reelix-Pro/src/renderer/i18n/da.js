@@ -1,5 +1,14 @@
 /* Reelix Pro - da interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['da'] = d; })({
+"Change monitor": "Ændringsovervågning",
+"Check every": "Tjek hvert",
+"High (2%)": "Høj (2 %)",
+"Normal (5%)": "Normal (5 %)",
+"Low (15%)": "Lav (15 %)",
+"Save a screenshot on each change": "Gem et skærmbillede ved hver ændring",
+"Notify me on each change": "Giv besked ved hver ændring",
+"Start watching an area…": "Begynd at overvåge et område…",
+"Stop watching": "Stop overvågning",
 "Reframe for social…": "Tilpas til sociale medier…",
 "Pad this screenshot to a social-friendly shape, keeping the whole image.": "Udfyld dette skærmbillede til et format til sociale medier, hele billedet bevares.",
 "Blurred": "Sløret",

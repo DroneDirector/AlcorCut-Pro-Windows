@@ -1,5 +1,14 @@
 /* Reelix Pro - de interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['de'] = d; })({
+"Change monitor": "Änderungsüberwachung",
+"Check every": "Prüfen alle",
+"High (2%)": "Hoch (2 %)",
+"Normal (5%)": "Normal (5 %)",
+"Low (15%)": "Niedrig (15 %)",
+"Save a screenshot on each change": "Bei jeder Änderung einen Screenshot speichern",
+"Notify me on each change": "Bei jeder Änderung benachrichtigen",
+"Start watching an area…": "Bereich überwachen…",
+"Stop watching": "Überwachung stoppen",
 "Reframe for social…": "Für Social Media anpassen…",
 "Pad this screenshot to a social-friendly shape, keeping the whole image.": "Diesen Screenshot auf ein Social-Media-Format auffüllen, das ganze Bild bleibt erhalten.",
 "Blurred": "Unscharf",

@@ -1303,6 +1303,11 @@ api.on('window-shot', async (d) => {
 async function paintTimelapse(st) { st = st || (await api.timelapseStatus()); $('#tlBtn .qa-t').textContent = st.on ? `Stop timelapse (${st.count || 0})` : 'Start timelapse'; $('#tlBtn').classList.toggle('glow', !!st.on); }
 $('#tlBtn').onclick = async () => paintTimelapse(await api.timelapseToggle());
 api.on('timelapse', paintTimelapse);
+
+// change monitor
+function paintWatch(st) { const b = $('#watchBtn'); if (!b) return; const on = !!(st && st.on); b.textContent = on ? T('Stop watching') : T('Start watching an area…'); b.classList.toggle('glow', on); }
+if ($('#watchBtn')) $('#watchBtn').onclick = async () => { const r = await api.watchToggle(); if (r && r.error) toast(r.error, 'error'); };
+api.on('watch', paintWatch);
 // OCR
 function showOcr(text) { $('#ocrModal').hidden = false; $('#ocrText').value = text || '(No text was found)'; }
 api.on('ocr-result', (r) => { if (win32Hidden()) toast(r.text ? 'Text copied' : 'No text found', 'ok'); showOcr(r.text); });
