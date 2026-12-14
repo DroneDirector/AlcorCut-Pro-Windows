@@ -148,14 +148,19 @@ function stopServer() { if (server) { try { server.close(); } catch (_) {} serve
 function startServer() {
   stopServer();
   const r = S().remote;
-  if (!r.enabled && !r.api) return null;
+  const msfsOn = !!(S().msfs && S().msfs.enabled);
+  if (!r.enabled && !r.api && !msfsOn) return null;
   if (!r.key) { r.key = crypto.randomBytes(9).toString('base64url'); ctx.saveSettings(); }
   const host = r.enabled ? '0.0.0.0' : '127.0.0.1', port = Math.max(1024, Math.min(65535, +r.port || 8765));
   server = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x'), key = u.searchParams.get('k');
     const local = /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress || '');
+    res.setHeader('Access-Control-Allow-Origin', '*');   // the MSFS in-game panel (CoherentGT) needs CORS to call us
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
     if (!local && !r.enabled) { res.writeHead(403); return res.end(); }
     if (key !== r.key) { res.writeHead(403, { 'Content-Type': 'text/plain' }); return res.end('Wrong or missing key'); }
+    if (u.pathname === '/api/ping') { if (ctx.panelPing) ctx.panelPing(); res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(ctx.state())); }
     if (u.pathname === '/') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(page(key)); }
     if (u.pathname === '/gallery') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(galleryPage(key)); }
     if (u.pathname === '/file') {

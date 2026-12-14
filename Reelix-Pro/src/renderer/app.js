@@ -1159,7 +1159,7 @@ $('#resetBtn').onclick = async () => { S = await api.resetSettings(); bindAll();
 // ---------- updates ----------
 $('#updCheck').onclick = () => api.updateCheck();
 $('#updDl').onclick = () => api.updateDownload();
-$('#updInstall').onclick = () => { const b = $('#updInstall'); b.disabled = true; b.textContent = 'Installing…'; api.updateInstall(); };
+$('#updInstall').onclick = () => { const b = $('#updInstall'); b.disabled = true; const s = b.querySelector('span'); if (s) s.textContent = T('Installing…'); else b.textContent = T('Installing…'); b.classList.remove('install-ready'); api.updateInstall(); };
 api.on('update', (u) => {
   const orb = $('#updOrb'); orb.classList.toggle('spin', u.state === 'checking' || u.state === 'downloading');
   $('#updDl').hidden = u.state !== 'available'; $('#updInstall').hidden = u.state !== 'ready';
@@ -1313,6 +1313,28 @@ api.on('watch', paintWatch);
 function paintStepRec(st) { const b = $('#stepRecBtn'); if (!b) return; const on = !!(st && st.on); b.textContent = on ? T('Stop & make the PDF') : T('Start step recorder'); b.classList.toggle('glow', on); }
 if ($('#stepRecBtn')) $('#stepRecBtn').onclick = async () => { const r = await api.stepRec(); if (r && r.error) toast(r.error, 'error'); };
 api.on('step-rec', paintStepRec);
+
+// MSFS 2024 integration: settings + live connection badge above Capture
+function paintMsfs(st) {
+  st = st || { enabled: false };
+  const box = $('#msfsBox'); if (box) box.hidden = !st.enabled;
+  const badge = $('#msfsBadge');
+  if (badge) {
+    badge.hidden = !st.enabled;                               // nothing shows unless the integration is on
+    badge.classList.toggle('on', !!st.connected);
+    badge.classList.toggle('run', !!st.running && !st.connected);
+    const t = $('#msfsBadgeText');
+    if (t) t.textContent = st.connected ? T('Connected to MSFS 2024') : st.running ? T('MSFS running · open the Reelix panel') : T('MSFS 2024 not running');
+  }
+  const status = $('#msfsStatus');
+  if (status && st.enabled) status.textContent = st.path ? `${T('Panel installed in')} ${st.path}` : T('Community folder not found — set it below.');
+}
+if ($('#msfsEnable')) $('#msfsEnable').onclick = async () => { const st = await api.msfsEnable($('#msfsEnable').checked); paintMsfs(st); };
+if ($('#msfsDetect')) $('#msfsDetect').onclick = async () => { const r = await api.msfsDetect(); if (r && r.path) { const i = $('#msfsPath'); if (i) i.value = r.path; } paintMsfs(await api.msfsState()); toast(r && r.found ? T('Found the MSFS Community folder') : T('Could not find it — set it with Browse'), r && r.found ? 'ok' : 'info'); };
+if ($('#msfsBrowse')) $('#msfsBrowse').onclick = async () => { const p = await api.pickFolder($('#msfsPath') ? $('#msfsPath').value : ''); if (!p) return; const i = $('#msfsPath'); if (i) i.value = p; await api.msfsSetPath(p); paintMsfs(await api.msfsState()); };
+if ($('#msfsPath')) $('#msfsPath').addEventListener('change', async () => { await api.msfsSetPath($('#msfsPath').value); paintMsfs(await api.msfsState()); });
+api.on('msfs', paintMsfs);
+(async () => { try { paintMsfs(await api.msfsState()); } catch (_) {} })();
 
 // review each new screenshot right after capture (annotate / rename / share / delete in the viewer)
 api.on('review', (d) => {

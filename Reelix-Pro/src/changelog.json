@@ -1,6 +1,33 @@
 {
   "versions": [
     {
+      "version": "3.15.0",
+      "date": "2026-12-14",
+      "notes": [
+        {
+          "en": "New: Microsoft Flight Simulator 2024 integration — turn it on and Reelix adds a panel to the sim's toolbar. Reelix stays in the tray and does the capturing; while the sim runs, the shortcuts work from the in-game panel. A live badge above Capture shows whether it's connected. Off by default; Reelix installs the panel into the sim automatically.",
+          "da": "Nyt: Integration med Microsoft Flight Simulator 2024 — slå den til, og Reelix tilføjer et panel til simulatorens værktøjslinje. Reelix bliver i proceslinjen og udfører optagelsen; mens simulatoren kører, virker genvejene fra panelet i spillet. Et live-mærke over Optag viser, om der er forbindelse. Slået fra som standard; Reelix installerer panelet automatisk.",
+          "de": "Neu: Integration mit Microsoft Flight Simulator 2024 — einschalten und Reelix fügt ein Panel zur Symbolleiste des Sims hinzu. Reelix bleibt im Tray und nimmt auf; während der Sim läuft, funktionieren die Kürzel über das In-Game-Panel. Ein Live-Abzeichen über Aufnahme zeigt, ob verbunden. Standardmäßig aus; Reelix installiert das Panel automatisch.",
+          "es": "Nuevo: integración con Microsoft Flight Simulator 2024 — actívala y Reelix añade un panel a la barra del simulador. Reelix permanece en la bandeja y hace la captura; mientras el simulador funciona, los atajos actúan desde el panel del juego. Una insignia en vivo sobre Captura muestra si está conectado. Desactivado por defecto; Reelix instala el panel automáticamente.",
+          "fr": "Nouveau : intégration à Microsoft Flight Simulator 2024 — activez-la et Reelix ajoute un panneau à la barre d'outils du simulateur. Reelix reste dans la barre d'état et effectue la capture ; pendant que le simulateur tourne, les raccourcis fonctionnent depuis le panneau du jeu. Un badge en direct au-dessus de Capture indique s'il est connecté. Désactivé par défaut ; Reelix installe le panneau automatiquement."
+        },
+        {
+          "en": "Icons are now white throughout the app for a cleaner, more consistent look.",
+          "da": "Ikoner er nu hvide i hele appen for et renere og mere ensartet udseende.",
+          "de": "Symbole sind jetzt in der ganzen App weiß für ein klareres, einheitlicheres Aussehen.",
+          "es": "Los iconos ahora son blancos en toda la app para un aspecto más limpio y coherente.",
+          "fr": "Les icônes sont désormais blanches dans toute l'application pour un rendu plus net et cohérent."
+        },
+        {
+          "en": "When an update is ready, the Restart & install button now glows green and pulses so it's easy to spot.",
+          "da": "Når en opdatering er klar, lyser knappen Genstart og installer nu grønt og pulserer, så den er let at få øje på.",
+          "de": "Wenn ein Update bereit ist, leuchtet die Schaltfläche Neu starten und installieren jetzt grün und pulsiert, damit sie leicht zu sehen ist.",
+          "es": "Cuando una actualización está lista, el botón Reiniciar e instalar ahora brilla en verde y pulsa para que sea fácil de ver.",
+          "fr": "Quand une mise à jour est prête, le bouton Redémarrer et installer brille maintenant en vert et pulse pour être bien visible."
+        }
+      ]
+    },
+    {
       "version": "3.14.9",
       "date": "2026-12-14",
       "notes": [

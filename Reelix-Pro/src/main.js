@@ -44,6 +44,7 @@ const recovery = require('./recovery');
 const fps = require('./fps');
 const profiles = require('./profiles');
 const discord = require('./discord');
+const msfs = require('./msfs');
 const sensors = require('./sensors');
 const crosshair = require('./crosshair');
 const sessions = require('./sessions');
@@ -147,6 +148,7 @@ function defaults() {
     prompter: { text: '', speed: 40, size: 42, mirror: false, opacity: 0.85, width: 760, height: 300, bounds: null, align: 'center' },
     timer: { mode: 'stopwatch', minutes: 10, place: 'tr', size: 'normal', capture: true, label: '' },
     remote: { enabled: false, api: false, port: 8765, key: '' },
+    msfs: { enabled: false, communityPath: '', autoInstalled: false },
     midi: { enabled: false, map: {} },
     autoUpload: { youtube: false, privacy: 'unlisted', minSeconds: 0, copyLink: true },
     brand: { name: '', primary: '#1f5fd6', secondary: '#0b1a3a', text: '#ffffff', logo: '', font: 'Segoe UI' },
@@ -923,7 +925,7 @@ function registerHotkeys() {
   const h = settings.hotkeys, bad = [];
   hkFailed = new Map();
   const reg = (acc, fn, action) => { if (!acc) return; let ok = false; try { ok = globalShortcut.register(acc, fn); } catch (_) {} if (!ok) { bad.push(acc); if (action) hkFailed.set(action, acc); } };
-  if (hotkeysSuspended || !activated()) return bad;
+  if (hotkeysSuspended || msfsSuspend || !activated()) return bad;   // while MSFS runs, only the in-game panel triggers actions
   // while the in-game overlay is open it owns the keyboard: only its own key works (to close it), nothing else triggers
   if (gameOverlay.isOpen()) { reg(h.gameOverlay, () => runAction('gameOverlay'), 'gameOverlay'); return bad; }
   // Live layer hotkeys (show / hide overlays) come first while the Live page is open or a stream is on;
@@ -1055,7 +1057,7 @@ function setupGamepad() {
   padWin.on('closed', () => { padWin = null; });
 }
 function pushPadConfig() { if (padWin && !padWin.isDestroyed()) padWin.webContents.send('pad-config', settings.gamepad); }
-let hotkeysSuspended = false;
+let hotkeysSuspended = false, msfsSuspend = false;
 function runAction(a, fromOverlay) {
   if (hotkeysSuspended) return;
   if (gameOverlay.isOpen() && a !== 'gameOverlay' && !fromOverlay) return;   // overlay open: other shortcuts (keys, gamepad, MIDI) are paused
@@ -1662,9 +1664,11 @@ app.whenReady().then(async () => {
     startRecording: () => startRecording(), stopRecording: () => stopRecording(),
   });
   chat.init({ send });
-  creator.init({ settings: () => settings, saveSettings, send, runAction, selectRegion,
+  creator.init({ settings: () => settings, saveSettings, send, runAction, selectRegion, panelPing: () => msfs.notePing(),
     grab: (region) => engine.grabFrame(geoFor(region), path.join(require('os').tmpdir(), `reelix_qr_${Date.now()}.png`), settings.video.engine),
     state: () => ({ state: recorder ? recorder.state : 'idle', elapsed: elapsed(), live: !!(stream.isLive && stream.isLive()) }) });
+  msfs.init({ settings: () => settings, saveSettings, send, serverPort: () => (settings.remote && settings.remote.port) || 8765, serverKey: () => (settings.remote && settings.remote.key) || '', ensureServer: () => creator.startServer(),
+    onRun: (running) => { const s = !!(settings.msfs && settings.msfs.enabled) && running; if (s !== msfsSuspend) { msfsSuspend = s; registerHotkeys(); } } });
   extras.init({ app, win: () => win, settings: () => settings, saveSettings, send, notify, outDir, captured, doScreenshot, recording: () => !!recorder,
     displayFor: () => screen.getAllDisplays()[settings.video.display || 0] || screen.getPrimaryDisplay(), seal, unseal, license: () => license, activated });
   gallery2.init({ ipcMain, dialog, send, engine, win: () => win, thumbsDir: THUMBS });

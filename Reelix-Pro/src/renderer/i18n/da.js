@@ -1,5 +1,14 @@
 /* Reelix Pro - da interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['da'] = d; })({
+"Show Reelix Pro in the MSFS 2024 toolbar": "Vis Reelix Pro i MSFS 2024-værktøjslinjen",
+"MSFS Community folder": "MSFS Community-mappe",
+"Connected to MSFS 2024": "Forbundet til MSFS 2024",
+"MSFS running · open the Reelix panel": "MSFS kører · åbn Reelix-panelet",
+"MSFS 2024 not running": "MSFS 2024 kører ikke",
+"Panel installed in": "Panel installeret i",
+"Community folder not found — set it below.": "Community-mappe ikke fundet — angiv den nedenfor.",
+"Found the MSFS Community folder": "Fandt MSFS Community-mappen",
+"Could not find it — set it with Browse": "Kunne ikke finde den — vælg den med Gennemse",
 "Open each new screenshot to review (annotate, rename, share or delete)": "Åbn hvert nyt skærmbillede til gennemsyn (tilføj noter, omdøb, del eller slet)",
 "Record the active window (use the record hotkey while your app is focused)": "Optag det aktive vindue (brug optage-genvejen, mens din app er i fokus)",
 "Step recorder": "Trinoptager",

@@ -1,5 +1,14 @@
 /* Reelix Pro - es interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['es'] = d; })({
+"Show Reelix Pro in the MSFS 2024 toolbar": "Mostrar Reelix Pro en la barra de MSFS 2024",
+"MSFS Community folder": "Carpeta Community de MSFS",
+"Connected to MSFS 2024": "Conectado a MSFS 2024",
+"MSFS running · open the Reelix panel": "MSFS en ejecución · abre el panel de Reelix",
+"MSFS 2024 not running": "MSFS 2024 no está en ejecución",
+"Panel installed in": "Panel instalado en",
+"Community folder not found — set it below.": "Carpeta Community no encontrada — indícala abajo.",
+"Found the MSFS Community folder": "Se encontró la carpeta Community de MSFS",
+"Could not find it — set it with Browse": "No se encontró — indícala con Examinar",
 "Open each new screenshot to review (annotate, rename, share or delete)": "Abrir cada nueva captura para revisarla (anotar, renombrar, compartir o eliminar)",
 "Record the active window (use the record hotkey while your app is focused)": "Grabar la ventana activa (usa el atajo de grabación con tu app en primer plano)",
 "Step recorder": "Grabador de pasos",

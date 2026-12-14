@@ -43,6 +43,7 @@
         <p class="sub" data-cmode="audio">Podcasts, voice-overs and meetings: microphone and computer sound, cleaned up and saved as MP3, WAV, M4A or FLAC.</p>
         <p class="sub" data-cmode="image">Full screen, region, window or whole scrolling pages. Press <kbd id="hkShot2">F8</kbd> anywhere to take a screenshot.</p>
       </div>
+      <div class="msfs-badge" id="msfsBadge" hidden><span class="msfs-dot"></span><b id="msfsBadgeText">MSFS 2024 not running</b></div>
       <div class="rec-wrap">
         <div class="rec-orbit"></div><div class="rec-orbit o2"></div>
         <div class="rec-waves"><i></i><i></i><i></i></div>
@@ -871,6 +872,16 @@
       <p class="hint">The page has big buttons for record, pause, marker, screenshot, scenes, the teleprompter and the timer. Only devices with the secret key in the link can use it; make a new key to lock everyone else out. Windows may ask once to allow Reelix on your network.</p>
     </div>
     <div class="card">
+      <div class="card-h"><h3>Microsoft Flight Simulator 2024</h3></div>
+      <label class="tg"><input type="checkbox" data-bind="msfs.enabled" id="msfsEnable"><i></i>Show Reelix Pro in the MSFS 2024 toolbar</label>
+      <div id="msfsBox" hidden>
+        <p class="hint">Reelix adds a panel to the sim's top toolbar. While MSFS is running, the shortcuts work from that panel instead of the global hotkeys. Reelix stays in the tray and does the actual capturing. Restart the sim once after turning this on.</p>
+        <div class="row gap mt"><label class="field wide">MSFS Community folder<input id="msfsPath" data-bind="msfs.communityPath" placeholder="Found automatically…"></label></div>
+        <div class="row gap"><button class="btn ghost small" id="msfsDetect">Detect automatically</button><button class="btn ghost small" id="msfsBrowse">Browse…</button></div>
+        <div class="s" id="msfsStatus"></div>
+      </div>
+    </div>
+    <div class="card">
       <div class="card-h"><h3>Brand kit</h3><button class="btn ghost small" id="brandApply">Use for the watermark</button></div>
       <div class="row gap">
         <label class="field">Brand name<input data-bind="brand.name" placeholder="Pixel Norma"></label>
@@ -1220,7 +1231,7 @@
         <div class="row gap mt">
           <button class="btn" id="updCheck">Check for updates</button>
           <button class="btn" id="updDl" hidden>Download update</button>
-          <button class="btn glow" id="updInstall" hidden>Restart &amp; install</button>
+          <button class="btn install-ready" id="updInstall" hidden><span>Restart &amp; install</span></button>
         </div>
       </div>
     </div>
