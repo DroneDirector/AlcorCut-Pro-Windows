@@ -1313,6 +1313,14 @@ api.on('watch', paintWatch);
 function paintStepRec(st) { const b = $('#stepRecBtn'); if (!b) return; const on = !!(st && st.on); b.textContent = on ? T('Stop & make the PDF') : T('Start step recorder'); b.classList.toggle('glow', on); }
 if ($('#stepRecBtn')) $('#stepRecBtn').onclick = async () => { const r = await api.stepRec(); if (r && r.error) toast(r.error, 'error'); };
 api.on('step-rec', paintStepRec);
+
+// review each new screenshot right after capture (annotate / rename / share / delete in the viewer)
+api.on('review', (d) => {
+  if (!d || !d.file) return;
+  const name = String(d.file).split(/[\\/]/).pop();
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  openViewer({ file: d.file, name, ext, type: 'image', mtime: Date.now() });
+});
 // OCR
 function showOcr(text) { $('#ocrModal').hidden = false; $('#ocrText').value = text || '(No text was found)'; }
 api.on('ocr-result', (r) => { if (win32Hidden()) toast(r.text ? 'Text copied' : 'No text found', 'ok'); showOcr(r.text); });

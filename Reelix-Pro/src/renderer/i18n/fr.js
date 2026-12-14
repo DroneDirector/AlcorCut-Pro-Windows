@@ -1,5 +1,6 @@
 /* Reelix Pro - fr interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['fr'] = d; })({
+"Open each new screenshot to review (annotate, rename, share or delete)": "Ouvrir chaque nouvelle capture pour la vérifier (annoter, renommer, partager ou supprimer)",
 "Record the active window (use the record hotkey while your app is focused)": "Enregistrer la fenêtre active (utilisez le raccourci d'enregistrement quand votre app est au premier plan)",
 "Step recorder": "Enregistreur d'étapes",
 "Start step recorder": "Démarrer l'enregistreur d'étapes",

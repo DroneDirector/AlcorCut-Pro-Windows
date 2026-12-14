@@ -153,7 +153,7 @@ function defaults() {
     game: { enabled: false, list: [], replay: true, preset: '' },
     audio: { format: 'mp3', system: false, mic: true, micDevice: '', noise: true, level: true, music: '', musicVolume: 0.25 },
     perf: { enabled: false, place: 'bar', capture: false, size: 'normal', layout: 'column', bg: 72, show: { gamefps: true, ping: false, gputemp: false, time: false, fps: true, dropped: true, bitrate: true, size: true, cpu: true, gpu: true, encoder: false, ram: true, disk: false, speed: false } },
-    image: { format: 'png', quality: 92, cursor: false, delay: 0, copyToClipboard: true, beautify: false, loupe: true, freeze: false },
+    image: { format: 'png', quality: 92, cursor: false, delay: 0, copyToClipboard: true, beautify: false, loupe: true, freeze: false, reviewAfter: false },
     watermark: { enabled: false, applyImages: true, applyVideos: true, type: 'text', text: '© DroneDirector', timestamp: false,
       color: '#ffffff', opacity: 0.8, fontSize: 3, bold: true, shadow: true, box: false, imagePath: '', imageScale: 12,
       position: 'br', textPosition: 'bl', margin: 3,
@@ -537,6 +537,7 @@ async function doScreenshot(region) {
     await extras.afterScreenshot(file);
     if (settings.image.copyToClipboard) { const img = nativeImage.createFromPath(file); if (!img.isEmpty()) clipboard.writeImage(img); }
     captured('image', file, await fgP);
+    if (settings.image.reviewAfter) { if (win) win.show(); send('review', { file }); }
     return file;
   } catch (e) { crash.log(`screenshot failed (${settings.video.target === 'window' ? 'window: ' + settings.video.windowTitle : region ? 'area' : 'screen'}): ${String(e && (e.stack || e.message) || e).slice(0, 1500)}`); send('toast', { kind: 'error', text: e.message }); throw e; }
   finally { if (wasVisible) win.show(); }
@@ -560,6 +561,7 @@ async function doWindowScreenshot(title) {
     await extras.afterScreenshot(file);
     if (settings.image.copyToClipboard) { const img = nativeImage.createFromPath(file); if (!img.isEmpty()) clipboard.writeImage(img); }
     captured('image', file, await fgP);
+    if (settings.image.reviewAfter) { if (win) win.show(); send('review', { file }); }
     return file;
   } catch (e) { crash.log(`window screenshot failed (${title}): ${String(e && (e.stack || e.message) || e).slice(0, 1200)}`); send('toast', { kind: 'error', text: e.message }); throw e; }
   finally { if (wasVisible) win.show(); }
