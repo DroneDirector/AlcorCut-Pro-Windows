@@ -94,38 +94,58 @@ async function scrollingCapture() {
   await sleep(250);
   // centre of the area in physical screen pixels (where the wheel turns)
   const cx = Math.round(geo.physX + geo.physW / 2), cy = Math.round(geo.physY + geo.physH / 2);
+  const horiz = s.scroll.dir === 'right';   // scroll sideways through a wide page instead of down a long one
   const frames = [];
   let stale = 0;
   try {
     for (let i = 0; i < (s.scroll.maxSteps || 40); i++) {
       const f = await engine.grabFrame(geo, tmpPng('scroll'), s.video.engine);
       const img = nativeImage.createFromPath(f); fs.rm(f, { force: true }, () => {});
-      const bmp = img.toBitmap(), sz = img.getSize();
+      let bmp = img.toBitmap(), sz = img.getSize(), fw = sz.width, fh = sz.height;
+      // for a sideways capture, turn each frame on its side so the same row-matching stitch appends new
+      // columns; the finished image is turned back the right way up at the end.
+      if (horiz) { const t = transposeBGRA(bmp, fw, fh); bmp = t.buf; fw = t.w; fh = t.h; }
       if (frames.length && Buffer.compare(bmp, frames[frames.length - 1].bmp) === 0) {
         // nothing new this turn — because the user paused, or the end is reached. Give them a moment
         // (they control the mouse now) before deciding the capture is finished.
         if (++stale >= 3) break;
       } else {
         stale = 0;
-        frames.push({ bmp, w: sz.width, h: sz.height });
+        frames.push({ bmp, w: fw, h: fh });
         ctx.send('toast', { kind: 'info', text: `Scrolling capture… ${frames.length}` });
       }
       // Aim the cursor at the area for the first turn of the wheel, then leave it alone: from there the wheel
       // turns wherever the user's mouse is, so they stay in control of the cursor during the capture.
-      await winh.scroll(i === 0 ? cx : -1, i === 0 ? cy : -1, s.scroll.clicks || 5);
+      await winh.scroll(i === 0 ? cx : -1, i === 0 ? cy : -1, s.scroll.clicks || 5, horiz);
       await sleep(s.scroll.delay || 450);
     }
   } finally { ctx.hideMain(false, true); }
   if (!frames.length) return null;
   const stitched = stitch(frames);
+  // a sideways capture was stitched on its side — turn the finished image back upright
+  let sbuf = stitched.buf, sw = stitched.w, sh = stitched.h;
+  if (horiz) { const t = transposeBGRA(stitched.buf, stitched.w, stitched.h); sbuf = t.buf; sw = t.w; sh = t.h; }
   // feed the raw BGRA pixels straight to the encoder: a tall stitched page overflows nativeImage and came out black
   const raw = tmpPng('stitched').replace(/\.png$/, '.bgra');
-  fs.writeFileSync(raw, stitched.buf);
-  const out = await engine.screenshot({ geo: { raw, physW: stitched.w, physH: stitched.h }, settings: s, dir: ctx.outDir('image') });
+  fs.writeFileSync(raw, sbuf);
+  const out = await engine.screenshot({ geo: { raw, physW: sw, physH: sh }, settings: s, dir: ctx.outDir('image') });
   fs.rm(raw, { force: true }, () => {});
   ctx.captured('image', out);
   return out;
 }
+/** Turn a BGRA image on its side (pixel (x,y) -> (y,x)) so a sideways scroll can reuse the row-based stitch. */
+function transposeBGRA(buf, w, h) {
+  const out = Buffer.allocUnsafe(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const row = y * w * 4;
+    for (let x = 0; x < w; x++) {
+      const s = row + x * 4, d = (x * h + y) * 4;
+      out[d] = buf[s]; out[d + 1] = buf[s + 1]; out[d + 2] = buf[s + 2]; out[d + 3] = buf[s + 3];
+    }
+  }
+  return { buf: out, w: h, h: w };
+}
+
 /** Find how far each frame moved (matching row fingerprints) and append only the new rows. */
 function stitch(frames) {
   const w = frames[0].w, h = frames[0].h, stride = w * 4;

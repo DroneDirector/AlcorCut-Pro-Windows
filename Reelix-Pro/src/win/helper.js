@@ -31,7 +31,7 @@ function call(cmd, args = {}, timeout = 20000) {
 }
 module.exports = {
   foreground: () => call('fg', {}, 4000).catch(() => ({ title: '', process: '' })),
-  scroll: (x, y, clicks) => call('scroll', { x, y, clicks }, 8000),
+  scroll: (x, y, clicks, horiz) => call('scroll', { x, y, clicks, horiz: horiz ? 1 : 0 }, 8000),
   gpu: () => call('gpu', {}, 6000).catch(() => null),
   winRect: (title, front, proc) => call('winrect', { title, front: !!front, process: proc || '' }, 8000).catch(() => ({ found: false })),
   windows: () => call('windows', {}, 7000).then((d) => d.windows || []).catch(() => []),

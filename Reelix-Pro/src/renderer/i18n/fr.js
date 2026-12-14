@@ -1,5 +1,8 @@
 /* Reelix Pro - fr interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['fr'] = d; })({
+"Direction": "Direction",
+"Down (long page)": "Vers le bas (page longue)",
+"Sideways (wide page)": "Latéral (page large)",
 "Tag…": "Étiquette…",
 "Manage": "Gérer",
 "Audio & video": "Audio et vidéo",

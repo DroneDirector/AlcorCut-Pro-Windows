@@ -121,7 +121,12 @@ while ($true) {
       'scroll' {
         # x/y below 0 mean "scroll where the mouse already is" so the user keeps control of the cursor
         if (([int]$req.x -ge 0) -and ([int]$req.y -ge 0)) { [RxWin]::SetCursorPos([int]$req.x, [int]$req.y) | Out-Null }
-        for ($i = 0; $i -lt [int]$req.clicks; $i++) { [RxWin]::mouse_event(0x0800, 0, 0, -120, [UIntPtr]::Zero); Start-Sleep -Milliseconds 15 }
+        # horiz: scroll sideways (MOUSEEVENTF_HWHEEL 0x1000, +120 = right) instead of down (MOUSEEVENTF_WHEEL 0x0800, -120)
+        if ([int]$req.horiz -eq 1) {
+          for ($i = 0; $i -lt [int]$req.clicks; $i++) { [RxWin]::mouse_event(0x1000, 0, 0, 120, [UIntPtr]::Zero); Start-Sleep -Milliseconds 15 }
+        } else {
+          for ($i = 0; $i -lt [int]$req.clicks; $i++) { [RxWin]::mouse_event(0x0800, 0, 0, -120, [UIntPtr]::Zero); Start-Sleep -Milliseconds 15 }
+        }
         $data = @{ done = $true }
       }
       'ocr' { $data = @{ text = (Do-Ocr $req.path) } }
