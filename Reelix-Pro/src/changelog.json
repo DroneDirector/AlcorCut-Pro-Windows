@@ -1,6 +1,47 @@
 {
   "versions": [
     {
+      "version": "3.14.9",
+      "date": "2026-12-14",
+      "notes": [
+        {
+          "en": "New: Step recorder — takes a numbered screenshot on every click and saves a step-by-step PDF guide, great for how-tos and bug reports.",
+          "da": "Nyt: Trinoptager — tager et nummereret skærmbillede ved hvert klik og gemmer en trin-for-trin PDF-guide, perfekt til vejledninger og fejlrapporter.",
+          "de": "Neu: Schritt-Rekorder — macht bei jedem Klick einen nummerierten Screenshot und speichert eine Schritt-für-Schritt-PDF-Anleitung, ideal für Anleitungen und Fehlerberichte.",
+          "es": "Nuevo: Grabador de pasos — hace una captura numerada en cada clic y guarda una guía PDF paso a paso, ideal para tutoriales e informes de errores.",
+          "fr": "Nouveau : Enregistreur d'étapes — prend une capture numérotée à chaque clic et enregistre un guide PDF pas à pas, idéal pour les tutoriels et les rapports de bugs."
+        },
+        {
+          "en": "New: Change monitor — watches an area and automatically takes a screenshot (and can notify you) when it changes.",
+          "da": "Nyt: Ændringsovervågning — holder øje med et område og tager automatisk et skærmbillede (og kan give dig besked), når det ændrer sig.",
+          "de": "Neu: Änderungsüberwachung — überwacht einen Bereich und macht automatisch einen Screenshot (und kann dich benachrichtigen), wenn er sich ändert.",
+          "es": "Nuevo: Monitor de cambios — vigila un área y hace una captura automáticamente (y puede avisarte) cuando cambia.",
+          "fr": "Nouveau : Surveillance des changements — surveille une zone et prend automatiquement une capture (et peut vous notifier) quand elle change."
+        },
+        {
+          "en": "New: Phone gallery — open Reelix's remote on your phone to view and download your recent captures over your network.",
+          "da": "Nyt: Telefongalleri — åbn Reelix' fjernbetjening på din telefon for at se og downloade dine seneste optagelser via dit netværk.",
+          "de": "Neu: Telefon-Galerie — öffne Reelix' Fernsteuerung auf deinem Handy, um deine letzten Aufnahmen über dein Netzwerk anzusehen und herunterzuladen.",
+          "es": "Nuevo: Galería en el teléfono — abre el control remoto de Reelix en tu teléfono para ver y descargar tus capturas recientes por tu red.",
+          "fr": "Nouveau : Galerie sur téléphone — ouvrez la télécommande de Reelix sur votre téléphone pour voir et télécharger vos captures récentes via votre réseau."
+        },
+        {
+          "en": "New: Reframe a screenshot to 9:16, 1:1 or 4:5 for social media, with a blurred, white or black background.",
+          "da": "Nyt: Tilpas et skærmbillede til 9:16, 1:1 eller 4:5 til sociale medier, med sløret, hvid eller sort baggrund.",
+          "de": "Neu: Einen Screenshot für Social Media auf 9:16, 1:1 oder 4:5 anpassen, mit unscharfem, weißem oder schwarzem Hintergrund.",
+          "es": "Nuevo: Reencuadra una captura a 9:16, 1:1 o 4:5 para redes sociales, con fondo desenfocado, blanco o negro.",
+          "fr": "Nouveau : Recadrez une capture en 9:16, 1:1 ou 4:5 pour les réseaux sociaux, avec un arrière-plan flou, blanc ou noir."
+        },
+        {
+          "en": "New: filename tokens {app} and {title} so screenshots can be named after the window they came from; plus an option to record the active window, and an option to review each new screenshot right after taking it.",
+          "da": "Nyt: filnavne-pladsholdere {app} og {title}, så skærmbilleder kan navngives efter vinduet, de kom fra; desuden mulighed for at optage det aktive vindue og for at gennemse hvert nyt skærmbillede lige efter.",
+          "de": "Neu: Dateinamen-Platzhalter {app} und {title}, damit Screenshots nach dem Fenster benannt werden können; außerdem eine Option, das aktive Fenster aufzunehmen, und eine Option, jeden neuen Screenshot direkt danach durchzusehen.",
+          "es": "Nuevo: tokens de nombre {app} y {title} para nombrar capturas según la ventana de origen; además una opción para grabar la ventana activa y otra para revisar cada captura justo después.",
+          "fr": "Nouveau : jetons de nom {app} et {title} pour nommer les captures d'après leur fenêtre ; plus une option pour enregistrer la fenêtre active et une pour vérifier chaque capture juste après."
+        }
+      ]
+    },
+    {
       "version": "3.14.8",
       "date": "2026-12-14",
       "notes": [
