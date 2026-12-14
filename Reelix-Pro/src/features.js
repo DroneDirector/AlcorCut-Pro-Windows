@@ -95,15 +95,24 @@ async function scrollingCapture() {
   // centre of the area in physical screen pixels (where the wheel turns)
   const cx = Math.round(geo.physX + geo.physW / 2), cy = Math.round(geo.physY + geo.physH / 2);
   const frames = [];
+  let stale = 0;
   try {
     for (let i = 0; i < (s.scroll.maxSteps || 40); i++) {
       const f = await engine.grabFrame(geo, tmpPng('scroll'), s.video.engine);
       const img = nativeImage.createFromPath(f); fs.rm(f, { force: true }, () => {});
       const bmp = img.toBitmap(), sz = img.getSize();
-      if (frames.length && Buffer.compare(bmp, frames[frames.length - 1].bmp) === 0) break; // reached the end
-      frames.push({ bmp, w: sz.width, h: sz.height });
-      ctx.send('toast', { kind: 'info', text: `Scrolling capture… ${frames.length}` });
-      await winh.scroll(cx, cy, s.scroll.clicks || 5);
+      if (frames.length && Buffer.compare(bmp, frames[frames.length - 1].bmp) === 0) {
+        // nothing new this turn — because the user paused, or the end is reached. Give them a moment
+        // (they control the mouse now) before deciding the capture is finished.
+        if (++stale >= 3) break;
+      } else {
+        stale = 0;
+        frames.push({ bmp, w: sz.width, h: sz.height });
+        ctx.send('toast', { kind: 'info', text: `Scrolling capture… ${frames.length}` });
+      }
+      // Aim the cursor at the area for the first turn of the wheel, then leave it alone: from there the wheel
+      // turns wherever the user's mouse is, so they stay in control of the cursor during the capture.
+      await winh.scroll(i === 0 ? cx : -1, i === 0 ? cy : -1, s.scroll.clicks || 5);
       await sleep(s.scroll.delay || 450);
     }
   } finally { ctx.hideMain(false, true); }

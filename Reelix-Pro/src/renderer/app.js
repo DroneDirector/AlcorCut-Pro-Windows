@@ -738,6 +738,56 @@ async function openLocked(f) {
   const ext = r.file.split('.').pop().toLowerCase(), type = /^(mp4|mkv|mov|webm)$/.test(ext) ? 'video' : /^(mp3|wav|m4a|flac)$/.test(ext) ? 'audio' : 'image';
   openViewer({ file: r.file, name: f.name.replace(/\.rlxlock$/, '') + ' (opened, still locked)', type, ext, size: f.size, mtime: f.mtime, viewOnly: true, lockedFrom: f.file, pw });
 }
+// Large-image viewer: shows any image, however large, by drawing through a canvas that fits the window
+// (free of the single-<img> texture limit). Click toggles fit <-> 100%; drag or scroll pans at 100%.
+function bigImageView(media, img, nw, nh) {
+  nw = nw || img.naturalWidth; nh = nh || img.naturalHeight;
+  if (!nw || !nh) { // the browser couldn't decode it at all — offer the file instead of a black frame
+    media.innerHTML = '';
+    const box = document.createElement('div'); box.className = 'big-note';
+    const p = document.createElement('p'); p.textContent = 'This capture is very large. Click to open it at full size in your photo viewer.';
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Open the file'; b.onclick = () => api.openPath(img.src ? decodeURI(img.src.replace(/^file:\/\//, '')) : '');
+    box.append(p, b); media.append(box); return;
+  }
+  media.innerHTML = '';
+  const cv = document.createElement('canvas'); cv.className = 'big-canvas'; media.append(cv);
+  const ctx = cv.getContext('2d');
+  let mode = 'fit', ox = 0, oy = 0, dragging = false, moved = false, sx = 0, sy = 0, sox = 0, soy = 0;
+  const box = () => ({ w: Math.max(200, media.clientWidth || Math.round(innerWidth * 0.9)), h: Math.max(200, Math.round(innerHeight * 0.74)) });
+  const drawFit = () => {
+    const b = box(), s = Math.min(b.w / nw, b.h / nh, 1);
+    const cw = Math.max(1, Math.round(nw * s)), ch = Math.max(1, Math.round(nh * s));
+    cv.width = cw; cv.height = ch; cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+    ctx.clearRect(0, 0, cw, ch); ctx.drawImage(img, 0, 0, nw, nh, 0, 0, cw, ch);
+    cv.style.cursor = 'zoom-in'; cv.title = 'Click to view at 100% (actual pixels)';
+  };
+  const drawActual = () => {
+    const b = box(), cw = Math.min(b.w, nw), ch = Math.min(b.h, nh);
+    cv.width = cw; cv.height = ch; cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+    ox = Math.max(0, Math.min(ox, nw - cw)); oy = Math.max(0, Math.min(oy, nh - ch));
+    ctx.clearRect(0, 0, cw, ch); ctx.drawImage(img, ox, oy, cw, ch, 0, 0, cw, ch);
+    cv.style.cursor = 'grab'; cv.title = 'Drag or scroll to move · click to fit to the window';
+  };
+  const render = () => (mode === 'fit' ? drawFit() : drawActual());
+  cv.onclick = (e) => {
+    if (moved) { moved = false; return; }
+    if (mode === 'fit') {
+      const b = box(), s = Math.min(b.w / nw, b.h / nh, 1);
+      const rx = e.offsetX / Math.max(1, nw * s), ry = e.offsetY / Math.max(1, nh * s);
+      ox = Math.round(rx * nw - Math.min(b.w, nw) / 2); oy = Math.round(ry * nh - Math.min(b.h, nh) / 2);
+      mode = 'actual';
+    } else mode = 'fit';
+    render();
+  };
+  cv.addEventListener('pointerdown', (e) => { if (mode !== 'actual') return; dragging = true; moved = false; sx = e.clientX; sy = e.clientY; sox = ox; soy = oy; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointermove', (e) => { if (!dragging) return; ox = sox - (e.clientX - sx); oy = soy - (e.clientY - sy); if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 3) moved = true; drawActual(); });
+  cv.addEventListener('pointerup', () => { if (!dragging) return; dragging = false; cv.style.cursor = 'grab'; });
+  cv.addEventListener('wheel', (e) => { if (mode !== 'actual') return; e.preventDefault(); oy += e.deltaY; ox += e.deltaX; drawActual(); }, { passive: false });
+  const onResize = () => { if (media.isConnected) render(); else removeEventListener('resize', onResize); };
+  addEventListener('resize', onResize);
+  render();
+}
+
 function openViewer(f) {
   if (f.type === 'locked') { openLocked(f).catch((e) => toast((e && e.message) || 'Wrong password, or the file is damaged.', 'error')); return; }
   $('#viewer').hidden = false; $('#vTitle').textContent = f.name; $('#trimBox').hidden = true;
@@ -763,12 +813,25 @@ function openViewer(f) {
     const img = $('img', media);
     // formats the viewer can't show itself get a full-resolution copy instead of the small gallery preview
     if (!previewable) api.fullPreview(f.file).then((p) => { if (p && img.isConnected) img.src = fileUrl(p); });
-    // click: fit to window <-> 100% (one image pixel = one screen pixel), drag or scroll to move around
-    img.onclick = () => {
-      const on = media.classList.toggle('actual');
-      img.style.width = on ? img.naturalWidth / devicePixelRatio + 'px' : '';
-      img.title = on ? 'Click to fit to the window' : 'Click to view at 100% (actual pixels)';
+    // A very large capture (e.g. a long scrolling screenshot) decodes fine but is bigger than the browser can
+    // paint as one <img>, so it shows up black. There is no size limit: for big images we draw through a canvas
+    // (not bound by the single-texture limit) that fits the whole image to the window, with click-to-100% and
+    // drag/scroll to pan — so any capture, however large, shows at full quality.
+    const SAFE = 8192;
+    const normalClick = () => {
+      img.onclick = () => {
+        const on = media.classList.toggle('actual');
+        img.style.width = on ? img.naturalWidth / devicePixelRatio + 'px' : '';
+        img.title = on ? 'Click to fit to the window' : 'Click to view at 100% (actual pixels)';
+      };
     };
+    const onReady = () => {
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      if (nw && nh && nw <= SAFE && nh <= SAFE) return normalClick();
+      if (nw && nh) return bigImageView(media, img, nw, nh);
+    };
+    img.addEventListener('error', () => bigImageView(media, img, 0, 0), { once: true });
+    if (img.complete && img.naturalWidth) onReady(); else img.addEventListener('load', onReady, { once: true });
   }
   if (f.viewOnly) {   // a locked capture opened for viewing: only unlocking is offered
     $('#vActions').innerHTML = '';

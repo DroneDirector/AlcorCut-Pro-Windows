@@ -28,11 +28,12 @@
   ; outer window + inner page background
   SetCtlColors $HWNDPARENT ${RX_TEXT} ${RX_BG}
   ; "Reelix Pro x.y.z" in the lower left: Windows draws it twice (a grey engraved copy, 1028, under the text, 1256),
-  ; which looks blurry on a dark background. Hide the shadow copy and draw the text plainly in bright white.
+  ; which looks blurry on a dark background. Hide the shadow copy and draw the text on a solid dark box so the
+  ; separator line above the buttons can't bleed through the letters (it looked like the text was cut off).
   GetDlgItem $1 $HWNDPARENT 1028
   ShowWindow $1 0
   GetDlgItem $1 $HWNDPARENT 1256
-  SetCtlColors $1 FFFFFF transparent
+  SetCtlColors $1 FFFFFF ${RX_BG}
   FindWindow $0 "#32770" "" $HWNDPARENT
   SetCtlColors $0 ${RX_TEXT} ${RX_BG}
 !macroend
