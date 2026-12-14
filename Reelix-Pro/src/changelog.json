@@ -1,6 +1,33 @@
 {
   "versions": [
     {
+      "version": "3.14.7",
+      "date": "2026-12-14",
+      "notes": [
+        {
+          "en": "Fixed: long scrolling screenshots no longer open black inside the app. Large captures now show at full quality — click to zoom to 100%, drag or scroll to move around.",
+          "da": "Rettet: lange rullende skærmbilleder åbner ikke længere sort i appen. Store optagelser vises nu i fuld kvalitet — klik for at zoome til 100 %, træk eller rul for at flytte rundt.",
+          "de": "Behoben: Lange scrollende Screenshots öffnen sich in der App nicht mehr schwarz. Große Aufnahmen werden jetzt in voller Qualität angezeigt — klicken zum Zoomen auf 100 %, ziehen oder scrollen zum Bewegen.",
+          "es": "Corregido: las capturas largas con desplazamiento ya no se abren en negro dentro de la app. Las capturas grandes se muestran a máxima calidad — haz clic para ampliar al 100 %, arrastra o desplázate para moverte.",
+          "fr": "Corrigé : les longues captures par défilement ne s'ouvrent plus en noir dans l'application. Les grandes captures s'affichent en pleine qualité — cliquez pour zoomer à 100 %, faites glisser ou défilez pour vous déplacer."
+        },
+        {
+          "en": "Scrolling capture now leaves your mouse free: it no longer pulls the cursor to the middle, so you stay in control while it scrolls.",
+          "da": "Rullende optagelse lader nu din mus være fri: den trækker ikke længere markøren til midten, så du har kontrollen, mens den ruller.",
+          "de": "Die Scroll-Aufnahme lässt Ihre Maus jetzt frei: Der Mauszeiger wird nicht mehr in die Mitte gezogen, sodass Sie während des Scrollens die Kontrolle behalten.",
+          "es": "La captura con desplazamiento ahora deja libre el ratón: ya no lleva el cursor al centro, así mantienes el control mientras se desplaza.",
+          "fr": "La capture par défilement laisse désormais votre souris libre : elle ne ramène plus le curseur au centre, vous gardez le contrôle pendant le défilement."
+        },
+        {
+          "en": "Installer: the version text at the bottom no longer has a line running through it.",
+          "da": "Installationsprogram: versionsteksten nederst har ikke længere en streg igennem sig.",
+          "de": "Installer: Der Versionstext unten wird nicht mehr von einer Linie durchkreuzt.",
+          "es": "Instalador: el texto de versión de abajo ya no tiene una línea cruzándolo.",
+          "fr": "Programme d'installation : le texte de version en bas n'est plus traversé par une ligne."
+        }
+      ]
+    },
+    {
       "version": "3.14.6",
       "date": "2026-12-10",
       "notes": [
