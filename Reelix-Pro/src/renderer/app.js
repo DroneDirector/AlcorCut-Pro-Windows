@@ -1526,6 +1526,9 @@ function buildAll() {
 // ---------- automatic cleanup + settings export / import ----------
 (function () {
   const info = () => { const c = S.storage.cleanup || {}; $('#cleanInfo').textContent = c.lastRun ? `Last run ${new Date(c.lastRun).toLocaleString()}` : ''; };
+  const loadUsage = async () => { try { const u = await api.storageUsage(); if ($('#storMedia')) $('#storMedia').textContent = fmtBytes(u.media || 0); if ($('#storCache')) $('#storCache').textContent = fmtBytes(u.cache || 0); } catch (_) {} };
+  loadUsage();
+  if ($('#clearCache')) $('#clearCache').onclick = async () => { await api.clearCache(); toast(T('Cache cleared'), 'ok'); loadUsage(); };
   $('#cleanNow').onclick = async () => {
     const c = S.storage.cleanup || {};
     if (!c.byAge && !c.bySpace) return toast('Turn on at least one of the two cleanup rules first', 'info');

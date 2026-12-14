@@ -1,5 +1,9 @@
 /* Reelix Pro - fr interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['fr'] = d; })({
+"Clear cache": "Vider le cache",
+"Cache cleared": "Cache vidé",
+"Captured media:": "Médias capturés :",
+"Cache:": "Cache :",
 "Show Reelix Pro in the MSFS 2024 toolbar": "Afficher Reelix Pro dans la barre d'outils de MSFS 2024",
 "MSFS Community folder": "Dossier Community de MSFS",
 "Connected to MSFS 2024": "Connecté à MSFS 2024",

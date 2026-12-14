@@ -724,6 +724,7 @@
         <label class="tg"><input type="checkbox" data-bind="storage.cleanup.keepFavs"><i></i>Never remove favourites</label>
         <label class="tg"><input type="checkbox" data-bind="storage.cleanup.keepAlbums"><i></i>Never remove captures that are in an album</label>
       </div>
+      <div class="stor-use" id="storUse"><span>Captured media: <b id="storMedia">…</b></span><span>Cache: <b id="storCache">…</b></span><button class="btn ghost small" id="clearCache">Clear cache</button></div>
       <div class="row gap"><button class="btn ghost small" id="cleanNow">Clean up now</button><span class="s" id="cleanInfo"></span></div>
       <p class="hint">Off by default. When on, it checks at start-up and every 6 hours. Files go to the Recycle Bin, so you can still restore them there.</p>
     </div>

@@ -525,8 +525,15 @@ async function doScreenshot(region) {
       if (!region) { fs.unlink(frozen, () => {}); if (wasVisible) win.show(); return null; }
     }
   }
-  if (region === true) { region = await selectRegion(); if (!region) return null; await sleep(120); }
-  if (wasVisible && !frozen) { win.hide(); await sleep(320); }
+  // Hide Reelix BEFORE the area is picked, like other snipping tools, so the app is never in the way (or in the
+  // shot) while selecting; it's restored in the finally. The area shot is then taken automatically on selection.
+  if (region === true) {
+    if (wasVisible) { win.hide(); await sleep(200); }
+    region = await selectRegion();
+    if (!region) { if (wasVisible) win.show(); return null; }
+    await sleep(120);
+  }
+  if (wasVisible && !frozen && win.isVisible()) { win.hide(); await sleep(320); }
   if (settings.image.delay && !frozen) { if (settings.image.delay >= 3) await countdown(settings.image.delay); else await sleep(settings.image.delay * 1000); }
   try {
     const s = capSettings();
@@ -572,7 +579,14 @@ async function doWindowScreenshot(title) {
 async function startRecording(region) {
   if (recorder) return;
   if (!activated()) { needActivation(); return; }
-  if (region === true) { region = await selectRegion(); if (!region) return; }
+  if (region === true) {
+    // hide Reelix while the area is picked (like a snipping tool), then restore so the normal record flow applies
+    const vis = win && win.isVisible() && !win.isMinimized();
+    if (vis) { win.hide(); await sleep(200); }
+    region = await selectRegion();
+    if (vis) win.show();
+    if (!region) return;
+  }
   forceDisplay = !!(region && region.full); if (forceDisplay) region = null;
   let geo = null;
   // "Record the active window": grab whichever window is in front when recording starts. Works best from the
@@ -1580,6 +1594,22 @@ function ipc() {
   ipcMain.handle('rec-pause', () => pauseRecording());
   ipcMain.handle('rec-stop', () => stopRecording());
   ipcMain.handle('recent', () => recent());
+  const CACHE_NAMES = ['Cache', 'Code Cache', 'GPUCache', 'DawnCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'ShaderCache', 'GrShaderCache', 'Crashpad', 'blob_storage', 'thumbs'];
+  function dirSize(dir) { let b = 0; try { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); try { b += e.isDirectory() ? dirSize(p) : fs.statSync(p).size; } catch (_) {} } } catch (_) {} return b; }
+  ipcMain.handle('storage-usage', async () => {
+    const dirs = [...new Set([settings.storage.imageDir, settings.storage.videoDir].filter(Boolean))];
+    let media = 0; for (const d of dirs) media += dirSize(d);
+    const ud = app.getPath('userData'); let cache = 0;
+    for (const n of CACHE_NAMES) cache += dirSize(path.join(ud, n));
+    try { cache += dirSize(path.join(process.env.LOCALAPPDATA || '', 'reelix-pro-updater')); } catch (_) {}
+    return { media, cache };
+  });
+  ipcMain.handle('clear-cache', () => {
+    const ud = app.getPath('userData');
+    for (const n of CACHE_NAMES) { try { fs.rmSync(path.join(ud, n), { recursive: true, force: true }); } catch (_) {} }
+    try { fs.rmSync(path.join(process.env.LOCALAPPDATA || '', 'reelix-pro-updater'), { recursive: true, force: true }); } catch (_) {}
+    return true;
+  });
   ipcMain.handle('disk', async () => {
     const out = {};
     for (const [k, d] of [['video', settings.storage.videoDir], ['image', settings.storage.imageDir]]) {

@@ -1,6 +1,26 @@
 {
   "versions": [
     {
+      "version": "3.15.1",
+      "date": "2026-12-14",
+      "notes": [
+        {
+          "en": "Reelix now hides itself while you pick a region (for screenshots and video), like other snipping tools, then comes back once the capture is done — so it's never in the way or in the shot.",
+          "da": "Reelix skjuler sig nu, mens du vælger et område (til skærmbilleder og video), ligesom andre udklipsværktøjer, og kommer tilbage, når optagelsen er færdig — så det aldrig er i vejen eller med på billedet.",
+          "de": "Reelix blendet sich jetzt aus, während du einen Bereich auswählst (für Screenshots und Video), wie andere Snipping-Tools, und kommt zurück, sobald die Aufnahme fertig ist — so ist es nie im Weg oder im Bild.",
+          "es": "Reelix ahora se oculta mientras eliges una región (para capturas y vídeo), como otras herramientas de recorte, y vuelve cuando termina la captura — así nunca estorba ni sale en la imagen.",
+          "fr": "Reelix se masque désormais pendant que vous choisissez une zone (captures et vidéo), comme les autres outils de capture, puis revient une fois la capture terminée — il n'est jamais gênant ni sur l'image."
+        },
+        {
+          "en": "Automatic cleanup now shows how much space your captured media and the app's cache are using, with a button to clear the cache.",
+          "da": "Automatisk oprydning viser nu, hvor meget plads dine optagelser og appens cache bruger, med en knap til at rydde cachen.",
+          "de": "Die automatische Bereinigung zeigt jetzt, wie viel Speicher deine Aufnahmen und der App-Cache belegen, mit einer Schaltfläche zum Leeren des Caches.",
+          "es": "La limpieza automática ahora muestra cuánto espacio usan tus capturas y la caché de la app, con un botón para vaciar la caché.",
+          "fr": "Le nettoyage automatique indique désormais l'espace utilisé par vos captures et le cache de l'application, avec un bouton pour vider le cache."
+        }
+      ]
+    },
+    {
       "version": "3.15.0",
       "date": "2026-12-14",
       "notes": [

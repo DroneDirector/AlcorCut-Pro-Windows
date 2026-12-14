@@ -1228,3 +1228,6 @@ html.light .layer-menu{background:#fff}
 .ss-keys{margin-left:auto;opacity:.7}
 .ss-prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.12)}
 .ss-prog i{display:block;height:100%;width:0;background:#3b82f6;box-shadow:0 0 8px #3b82f6}
+.stor-use{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:10px 0 4px;font-size:13px;color:var(--tx2)}
+.stor-use b{color:var(--tx);font-weight:700}
+.stor-use .btn{margin-left:auto}
