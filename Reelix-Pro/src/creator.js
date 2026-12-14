@@ -3,6 +3,7 @@
 'use strict';
 const { BrowserWindow, ipcMain, clipboard, shell, nativeImage, screen } = require('electron');
 const http = require('http');
+const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
@@ -102,13 +103,47 @@ h1{margin:4px 0 2px;font-size:20px}.s{opacity:.7;font-size:13px;margin-bottom:14
 .g{display:grid;grid-template-columns:1fr 1fr;gap:10px}button{min-height:74px;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));color:#fff;font:600 16px system-ui,sans-serif;touch-action:manipulation}
 button:active{transform:scale(.97);background:var(--a)}button.big{grid-column:1/-1;min-height:96px;font-size:20px;background:linear-gradient(180deg,#3d7bff,#1d3fb0)}.h{margin:18px 2px 8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.6}</style></head>
 <body><h1>Reelix Pro</h1><div class="s">Remote control</div><div id="st"><i id="dot"></i><span id="lb">Connecting…</span><span id="tm"></span></div>
-<div class="g"><button class="big" data-a="record">● Start / stop recording</button><button data-a="pause">Pause</button><button data-a="marker">Marker</button><button data-a="screenshot">Screenshot</button><button data-a="replay">Save replay</button></div>
+<div class="g"><button class="big" data-a="record">● Start / stop recording</button><button data-a="pause">Pause</button><button data-a="marker">Marker</button><button data-a="screenshot">Screenshot</button><button data-a="replay">Save replay</button><a class="big" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="/gallery?k=${encodeURIComponent(key)}">🖼 Gallery — view &amp; download</a></div>
 <div class="h">Live</div><div class="g"><button data-a="live">Go live / end</button><button data-a="micMute">Mute mic</button><button data-a="prevScene">◀ Scene</button><button data-a="nextScene">Scene ▶</button></div>
 ${soundButtons()}<div class="h">Tools</div><div class="g"><button data-a="prompter">Teleprompter</button><button data-a="prompterPause">Prompter pause</button><button data-a="timer">Timer</button><button data-a="timerReset">Reset timer</button></div>
 <script>const K=${JSON.stringify(key)};document.querySelectorAll('button').forEach(b=>b.onclick=()=>{fetch('/api/do?a='+b.dataset.a+'&k='+K,{method:'POST'});if(navigator.vibrate)navigator.vibrate(15)});
 const f=s=>{s=Math.floor(s/1000);return[s/3600|0,(s/60|0)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')};
 async function poll(){try{const r=await fetch('/api/state?k='+K);const j=await r.json();document.body.classList.toggle('on',j.state!=='idle');document.getElementById('lb').textContent=j.state==='idle'?(j.live?'Live':'Ready'):j.state==='paused'?'Paused':'Recording';document.getElementById('tm').textContent=j.state==='idle'?'':f(j.elapsed)}catch(e){document.getElementById('lb').textContent='Not connected'}setTimeout(poll,1000)}poll();</script></body></html>`;
 }
+// ---- phone gallery: view and download recent captures over the LAN ----
+function mediaDirs() { return [S().storage.imageDir, S().storage.videoDir].filter(Boolean); }
+function recentMedia() {
+  const out = [];
+  for (const d of mediaDirs()) {
+    let names = []; try { names = fs.readdirSync(d); } catch (_) { continue; }
+    for (const n of names) {
+      if (!/\.(png|jpe?g|webp|gif|bmp|mp4|mkv|mov|webm)$/i.test(n)) continue;
+      try { const st = fs.statSync(path.join(d, n)); if (st.isFile()) out.push({ path: path.join(d, n), name: n, mtime: st.mtimeMs, video: /\.(mp4|mkv|mov|webm)$/i.test(n) }); } catch (_) {}
+    }
+  }
+  out.sort((a, b) => b.mtime - a.mtime);
+  return out.slice(0, 80);
+}
+const CTYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp', mp4: 'video/mp4', mkv: 'video/x-matroska', mov: 'video/quicktime', webm: 'video/webm' };
+function galleryPage(key) {
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const items = recentMedia().map((m) => {
+    const src = `/file?k=${encodeURIComponent(key)}&p=${encodeURIComponent(m.name)}`;
+    const thumb = m.video ? `<div class="vid">▶</div>` : `<img loading="lazy" src="${src}">`;
+    return `<a class="it" href="${src}&dl=1" download="${esc(m.name)}">${thumb}<span>${esc(m.name)}</span></a>`;
+  }).join('');
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Reelix gallery</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;background:radial-gradient(120% 80% at 50% 0,#163a8a,#070f24 70%);color:#fff;min-height:100vh;padding:16px}
+h1{font-size:19px;margin:2px 0 2px}.s{opacity:.7;font-size:13px;margin-bottom:12px}a.back{color:#9fc0ff;text-decoration:none;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.it{display:block;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);text-decoration:none;color:#dfe9ff}
+.it img,.it .vid{width:100%;height:120px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:30px;background:#0c1836}
+.it span{display:block;padding:7px 9px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{opacity:.7;margin-top:30px;text-align:center}</style></head>
+<body><a class="back" href="/?k=${encodeURIComponent(key)}">‹ Remote</a><h1>Reelix Pro gallery</h1><div class="s">Tap a capture to download it to your phone</div>
+${items ? `<div class="grid">${items}</div>` : '<div class="empty">No captures yet.</div>'}</body></html>`;
+}
+
 function stopServer() { if (server) { try { server.close(); } catch (_) {} server = null; serverInfo = null; } }
 function startServer() {
   stopServer();
@@ -122,6 +157,16 @@ function startServer() {
     if (!local && !r.enabled) { res.writeHead(403); return res.end(); }
     if (key !== r.key) { res.writeHead(403, { 'Content-Type': 'text/plain' }); return res.end('Wrong or missing key'); }
     if (u.pathname === '/') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(page(key)); }
+    if (u.pathname === '/gallery') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(galleryPage(key)); }
+    if (u.pathname === '/file') {
+      const name = u.searchParams.get('p') || '';
+      const item = recentMedia().find((m) => m.name === name);   // only files in the gallery list can be served (no path tricks)
+      if (!item || !fs.existsSync(item.path)) { res.writeHead(404); return res.end(); }
+      const ext = path.extname(item.path).slice(1).toLowerCase();
+      const headers = { 'Content-Type': CTYPES[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' };
+      if (u.searchParams.get('dl')) headers['Content-Disposition'] = `attachment; filename="${encodeURIComponent(item.name)}"`;
+      res.writeHead(200, headers); return fs.createReadStream(item.path).pipe(res);
+    }
     if (u.pathname === '/api/state') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(ctx.state())); }
     if (u.pathname === '/api/do') {
       const a = u.searchParams.get('a');
