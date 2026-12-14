@@ -1,6 +1,26 @@
 {
   "versions": [
     {
+      "version": "3.14.8",
+      "date": "2026-12-14",
+      "notes": [
+        {
+          "en": "New: scrolling screenshots can now go sideways for wide pages, not just down for long pages — pick the direction in Settings.",
+          "da": "Nyt: rullende skærmbilleder kan nu gå sidelæns til brede sider, ikke kun ned ad lange sider — vælg retningen i Indstillinger.",
+          "de": "Neu: Scrollende Screenshots können jetzt für breite Seiten auch seitwärts laufen, nicht nur nach unten für lange Seiten — die Richtung wählst du in den Einstellungen.",
+          "es": "Nuevo: las capturas con desplazamiento ahora pueden ir de lado para páginas anchas, no solo hacia abajo para páginas largas — elige la dirección en Ajustes.",
+          "fr": "Nouveau : les captures par défilement peuvent désormais aller latéralement pour les pages larges, pas seulement vers le bas pour les pages longues — choisissez la direction dans les Réglages."
+        },
+        {
+          "en": "The glow on the progress bar now stays neatly within the bar instead of being cut off at the edge.",
+          "da": "Lyset på statuslinjen holder sig nu pænt inden for linjen i stedet for at blive skåret af i kanten.",
+          "de": "Das Leuchten des Fortschrittsbalkens bleibt jetzt sauber innerhalb des Balkens, statt am Rand abgeschnitten zu werden.",
+          "es": "El brillo de la barra de progreso ahora se mantiene dentro de la barra en lugar de cortarse en el borde.",
+          "fr": "La lueur de la barre de progression reste désormais bien à l'intérieur de la barre au lieu d'être coupée sur le bord."
+        }
+      ]
+    },
+    {
       "version": "3.14.7",
       "date": "2026-12-14",
       "notes": [
