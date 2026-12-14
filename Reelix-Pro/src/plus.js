@@ -128,4 +128,4 @@ function init(c) {
   });
   ipcMain.handle('macro-run', (_e, id) => runMacro(String(id)));
 }
-module.exports = { init, applyWindows, kd, runMacro, noteCapture, clipPicker, heatStart, heatStop };
+module.exports = { init, applyWindows, kd, runMacro, noteCapture, clipPicker, heatStart, heatStop, pdfGuide };

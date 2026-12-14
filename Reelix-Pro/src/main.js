@@ -456,6 +456,46 @@ function idleCursorStop() {
   const script = path.join(__dirname, 'win', 'cursor.ps1').replace('app.asar', 'app.asar.unpacked');
   try { require('child_process').spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-Restore'], { windowsHide: true }); } catch (_) {}
 }
+// ---- step recorder: a numbered screenshot (with the cursor shown) on each click, exported as a PDF how-to ----
+const stepRec = { on: false, steps: [], unsub: null, dir: null, last: 0 };
+async function stepShot() {
+  const now = Date.now(); if (now - stepRec.last < 350) return; stepRec.last = now;
+  try {
+    const g = geoFor(null, undefined, true);
+    const s = capSettings(); s.image = { ...s.image, cursor: true, copyToClipboard: false, beautify: false, freeze: false }; s.watermark = { ...s.watermark, enabled: false };
+    const f = await engine.screenshot({ geo: g, settings: s, dir: stepRec.dir });
+    stepRec.steps.push({ file: f, title: `Step ${stepRec.steps.length + 1}`, note: '' });
+    send('toast', { kind: 'info', text: `Step recorder — ${stepRec.steps.length} step${stepRec.steps.length > 1 ? 's' : ''} (click to add, stop to finish)` });
+  } catch (_) {}
+}
+async function stepRecToggle() {
+  if (stepRec.on) {
+    stepRec.on = false; if (stepRec.unsub) { try { stepRec.unsub(); } catch (_) {} } stepRec.unsub = null;
+    if (win && win.isMinimized()) win.restore();
+    send('step-rec', { on: false });
+    const steps = stepRec.steps.slice(); stepRec.steps = [];
+    const cleanup = () => { steps.forEach((s) => fs.rm(s.file, { force: true }, () => {})); if (stepRec.dir) fs.rm(stepRec.dir, { recursive: true, force: true }, () => {}); };
+    if (!steps.length) { send('toast', { kind: 'info', text: 'Step recorder: nothing was captured' }); cleanup(); return false; }
+    send('toast', { kind: 'info', text: 'Building the step-by-step PDF…' });
+    try {
+      const tmpPdf = await plus.pdfGuide({ title: 'Step-by-step guide', subtitle: '', steps });
+      const dest = engine.uniquePath(outDir('image'), engine.expandName('Steps_{date}_{time}', {}), 'pdf');
+      fs.copyFileSync(tmpPdf, dest); fs.rm(tmpPdf, { force: true }, () => {});
+      shell.openPath(dest); send('captured', { type: 'image', file: dest }); notify('Step guide saved', path.basename(dest), dest);
+    } catch (e) { send('toast', { kind: 'error', text: e.message }); }
+    finally { cleanup(); }
+    return false;
+  }
+  if (!activated()) { needActivation(); return false; }
+  stepRec.on = true; stepRec.steps = []; stepRec.last = 0;
+  stepRec.dir = path.join(require('os').tmpdir(), `reelix_steps_${Date.now()}`); fs.mkdirSync(stepRec.dir, { recursive: true });
+  if (win) win.minimize();
+  try { stepRec.unsub = require('./input').subscribe((e) => { if (e.type === 'click') stepShot(); }); } catch (_) {}
+  send('step-rec', { on: true });
+  send('toast', { kind: 'ok', text: 'Step recorder on — click through your steps, then stop to make a PDF' });
+  return true;
+}
+
 // Fill the {title} and {app} filename tokens from the window that was in front when the shot was taken.
 function nameVars(title, proc) {
   const clean = (v) => String(v || '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
@@ -1014,6 +1054,7 @@ function runAction(a, fromOverlay) {
   else if (a === 'replay') saveReplay();
   else if (a === 'ocr') features.ocrCapture();
   else if (a === 'scrollShot') features.scrollingCapture().catch((e) => send('toast', { kind: 'error', text: e.message }));
+  else if (a === 'stepRec') stepRecToggle();
   else if (a === 'windowShot') features.windowShot().catch((e) => send('toast', { kind: 'error', text: e.message }));
   else if (a === 'picker') features.tool('picker');
   else if (a === 'ruler') features.tool('ruler');
@@ -1518,6 +1559,8 @@ function ipc() {
   ipcMain.handle('screenshot', (_e, region) => doScreenshot(region).catch((e) => ({ error: e.message })));
   ipcMain.handle('screenshot-window', (_e, title) => doWindowScreenshot(title).catch((e) => ({ error: e.message })));
   ipcMain.handle('reframe', async (_e, file, aspect, bg) => { try { const o = await engine.reframe(file, aspect, bg, outDir('image')); await captured('image', o); return o; } catch (e) { return { error: e.message }; } });
+  ipcMain.handle('step-rec-toggle', () => stepRecToggle());
+  ipcMain.handle('step-rec-active', () => stepRec.on);
   ipcMain.handle('rec-start', (_e, region) => startRecording(region));
   ipcMain.handle('rec-pause', () => pauseRecording());
   ipcMain.handle('rec-stop', () => stopRecording());

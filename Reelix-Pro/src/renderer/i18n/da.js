@@ -1,5 +1,8 @@
 /* Reelix Pro - da interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['da'] = d; })({
+"Step recorder": "Trinoptager",
+"Start step recorder": "Start trinoptager",
+"Stop & make the PDF": "Stop og lav PDF'en",
 "Change monitor": "Ændringsovervågning",
 "Check every": "Tjek hvert",
 "High (2%)": "Høj (2 %)",

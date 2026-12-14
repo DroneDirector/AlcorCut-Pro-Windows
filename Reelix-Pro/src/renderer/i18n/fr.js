@@ -1,5 +1,8 @@
 /* Reelix Pro - fr interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['fr'] = d; })({
+"Step recorder": "Enregistreur d'étapes",
+"Start step recorder": "Démarrer l'enregistreur d'étapes",
+"Stop & make the PDF": "Arrêter et créer le PDF",
 "Change monitor": "Surveillance des changements",
 "Check every": "Vérifier toutes les",
 "High (2%)": "Élevée (2 %)",

@@ -1308,6 +1308,11 @@ api.on('timelapse', paintTimelapse);
 function paintWatch(st) { const b = $('#watchBtn'); if (!b) return; const on = !!(st && st.on); b.textContent = on ? T('Stop watching') : T('Start watching an area…'); b.classList.toggle('glow', on); }
 if ($('#watchBtn')) $('#watchBtn').onclick = async () => { const r = await api.watchToggle(); if (r && r.error) toast(r.error, 'error'); };
 api.on('watch', paintWatch);
+
+// step recorder
+function paintStepRec(st) { const b = $('#stepRecBtn'); if (!b) return; const on = !!(st && st.on); b.textContent = on ? T('Stop & make the PDF') : T('Start step recorder'); b.classList.toggle('glow', on); }
+if ($('#stepRecBtn')) $('#stepRecBtn').onclick = async () => { const r = await api.stepRec(); if (r && r.error) toast(r.error, 'error'); };
+api.on('step-rec', paintStepRec);
 // OCR
 function showOcr(text) { $('#ocrModal').hidden = false; $('#ocrText').value = text || '(No text was found)'; }
 api.on('ocr-result', (r) => { if (win32Hidden()) toast(r.text ? 'Text copied' : 'No text found', 'ok'); showOcr(r.text); });
