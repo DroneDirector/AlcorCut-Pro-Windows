@@ -7,7 +7,7 @@
 (function () {
   const BLUE = { deep: [0, 42, 190], main: [24, 120, 255], bright: [64, 170, 255], ice: [150, 232, 255], white: [235, 250, 255] };
   const css = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
-  const PAD = 14;                 // room around the tube for the glow and the particles
+  const PAD = 18;                 // room around the tube for the glow and the particles (the glow is kept within this so it never clips)
 
   class GlowBar {
     constructor(host, height = 22) {
@@ -42,7 +42,7 @@
       for (let i = 0; i < n && this.parts.length < 140; i++) {
         const a = Math.PI + (Math.random() - 0.5) * 1.6;
         const v = (40 + Math.random() * 120) * power;
-        this.parts.push({ x, y: y + (Math.random() - 0.5) * this.h * 0.5, vx: Math.cos(a) * v * 0.6 + 20, vy: Math.sin(a) * v * 0.5, life: 1, decay: 0.9 + Math.random() * 1.4, r: 0.8 + Math.random() * 1.8 });
+        this.parts.push({ x, y: y + (Math.random() - 0.5) * this.h * 0.4, vx: Math.cos(a) * v * 0.6 + 20, vy: Math.sin(a) * v * 0.28, life: 1, decay: 0.9 + Math.random() * 1.4, r: 0.8 + Math.random() * 1.8 });
       }
     }
 
@@ -91,7 +91,8 @@
       if (fw > 1) {
         // outer glow (stronger on each pulse and at the end)
         const glow = 0.55 + this.flash * 0.45 + this.burst * 0.6;
-        x.save(); x.shadowColor = css(BLUE.bright, Math.min(1, glow)); x.shadowBlur = H * (0.9 + this.flash * 0.8 + this.burst * 1.6);
+        // keep the glow's reach inside PAD so it fades to nothing before the canvas edge instead of being cut off
+        x.save(); x.shadowColor = css(BLUE.bright, Math.min(1, glow)); x.shadowBlur = Math.min(PAD * 0.8, H * (0.6 + this.flash * 0.5 + this.burst * 0.9));
         tube(fx0, Y0, fw, H, r); x.fillStyle = css(BLUE.main, 0.9); x.fill(); x.restore();
 
         x.save(); tube(fx0, Y0, fw, H, r); x.clip();
@@ -127,9 +128,11 @@
         // ---- the comet head ----
         if (a1 < 0.999 && fw > H * 0.6) {
           const hx = fx1 - 1, hy = Y0 + H / 2, pulse = 1 + Math.sin(this.t * 9) * 0.12 + this.flash * 0.5;
-          const hg = x.createRadialGradient(hx, hy, 0, hx, hy, H * 1.6 * pulse);
+          // cap the comet's radius so its glow stays within the padded canvas (vertical reach <= H/2 + PAD)
+          const cr = Math.min(H / 2 + PAD - 3, H * 1.6 * pulse);
+          const hg = x.createRadialGradient(hx, hy, 0, hx, hy, cr);
           hg.addColorStop(0, 'rgba(255,255,255,.95)'); hg.addColorStop(0.25, css(BLUE.ice, 0.85)); hg.addColorStop(0.6, css(BLUE.bright, 0.3)); hg.addColorStop(1, 'rgba(40,140,255,0)');
-          x.fillStyle = hg; x.beginPath(); x.arc(hx, hy, H * 1.6 * pulse, 0, Math.PI * 2); x.fill();
+          x.fillStyle = hg; x.beginPath(); x.arc(hx, hy, cr, 0, Math.PI * 2); x.fill();
           // lens streak
           const ls = x.createLinearGradient(hx - H * 3, 0, hx + H * 3, 0);
           ls.addColorStop(0, 'rgba(150,230,255,0)'); ls.addColorStop(0.5, `rgba(230,250,255,${0.55 + this.flash * 0.4})`); ls.addColorStop(1, 'rgba(150,230,255,0)');
