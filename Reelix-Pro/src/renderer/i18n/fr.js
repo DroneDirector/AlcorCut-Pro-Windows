@@ -1,5 +1,16 @@
 /* Reelix Pro - fr interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['fr'] = d; })({
+"What's New": "Nouveautés",
+"Not added": "Non ajouté",
+"Add Reelix to which simulator?": "Ajouter Reelix à quel simulateur ?",
+"Flight Simulator 2024 only": "Flight Simulator 2024 uniquement",
+"Flight Simulator 2020 only": "Flight Simulator 2020 uniquement",
+"Connected to MSFS": "Connecté à MSFS",
+"MSFS not running": "MSFS n'est pas lancé",
+"Panel installed": "Panneau installé",
+"Folder set": "Dossier défini",
+"Not found — set it below": "Introuvable — indiquez-le ci-dessous",
+"Found the Community folder": "Dossier Community trouvé",
 "Clear cache": "Vider le cache",
 "Cache cleared": "Cache vidé",
 "Captured media:": "Médias capturés :",

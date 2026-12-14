@@ -1,5 +1,16 @@
 /* Reelix Pro - da interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['da'] = d; })({
+"What's New": "Nyheder",
+"Not added": "Ikke tilføjet",
+"Add Reelix to which simulator?": "Føj Reelix til hvilken simulator?",
+"Flight Simulator 2024 only": "Kun Flight Simulator 2024",
+"Flight Simulator 2020 only": "Kun Flight Simulator 2020",
+"Connected to MSFS": "Forbundet til MSFS",
+"MSFS not running": "MSFS kører ikke",
+"Panel installed": "Panel installeret",
+"Folder set": "Mappe valgt",
+"Not found — set it below": "Ikke fundet — angiv den nedenfor",
+"Found the Community folder": "Fandt Community-mappen",
 "Clear cache": "Ryd cache",
 "Cache cleared": "Cache ryddet",
 "Captured media:": "Optaget medie:",

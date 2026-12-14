@@ -137,7 +137,7 @@
           const ls = x.createLinearGradient(hx - H * 3, 0, hx + H * 3, 0);
           ls.addColorStop(0, 'rgba(150,230,255,0)'); ls.addColorStop(0.5, `rgba(230,250,255,${0.55 + this.flash * 0.4})`); ls.addColorStop(1, 'rgba(150,230,255,0)');
           x.fillStyle = ls; x.fillRect(hx - H * 3, hy - 0.75, H * 6, 1.5);
-          this.emit(hx, hy, Math.random() < 0.6 + this.flash ? 1 + Math.round(this.flash * 3 + (this.speed - 1)) : 0, 0.7 + this.speed * 0.25);
+          this.emit(hx, hy, Math.random() < 0.8 + this.flash ? 1 + Math.round(this.flash * 3 + (this.speed - 1)) : 0, 0.7 + this.speed * 0.25);
         }
         if (this.burst > 0.97) this.emit(X0 + W, Y0 + H / 2, 40, 2.2);
       }
@@ -147,8 +147,11 @@
         const p = this.parts[i];
         p.life -= dt * p.decay; if (p.life <= 0) { this.parts.splice(i, 1); continue; }
         p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - dt * 1.5; p.vy *= 1 - dt * 1.5;
+        // fade a spark out as it nears the canvas edge, so it is never cut off outside the effect's boundary
+        const ef = Math.max(0, Math.min(1, Math.min(p.x, CW - p.x, p.y, CH - p.y) / 9));
+        if (ef <= 0) continue;
         x.beginPath(); x.arc(p.x, p.y, p.r * (0.5 + p.life * 0.7), 0, Math.PI * 2);
-        x.fillStyle = css(p.life > 0.6 ? BLUE.white : BLUE.ice, p.life * 0.9); x.fill();
+        x.fillStyle = css(p.life > 0.6 ? BLUE.bright : BLUE.ice, p.life * 0.9 * ef); x.fill();
       }
 
       // ---- glass on top: bevel highlight and a rim light that travels along ----

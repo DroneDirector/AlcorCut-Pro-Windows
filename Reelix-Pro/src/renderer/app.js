@@ -561,16 +561,24 @@ function renderGallery() {
 function thumbEl(f, i, named) {
   const d = document.createElement('div'); d.className = 'thumb' + (named && LIB.sel.has(f.file) ? ' sel' : ''); d.style.animationDelay = Math.min(i, 20) * 0.03 + 's';
   d.draggable = !!named;
-  d.innerHTML = `${f.type === 'locked' ? '<div class="aud-thumb lock-thumb"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div>' : f.thumb ? `<img loading="lazy" src="${fileUrl(f.thumb)}">` : f.type === 'audio' ? '<div class="aud-thumb"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>' : ''}<span class="t">${f.type === 'video' ? '▶ ' : f.type === 'audio' ? '♪ ' : ''}${f.ext}</span>`
-    + (named ? `<div class="n">${esc(f.name)} · ${fmtBytes(f.size)}</div><button class="star ${LIB.isFav(f.file) ? 'on' : ''}" title="Favourite">★</button><span class="check" title="Select"></span>`
+  const media = `${f.type === 'locked' ? '<div class="aud-thumb lock-thumb"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div>' : f.thumb ? `<img loading="lazy" src="${fileUrl(f.thumb)}">` : f.type === 'audio' ? '<div class="aud-thumb"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>' : ''}<span class="t">${f.type === 'video' ? '▶ ' : f.type === 'audio' ? '♪ ' : ''}${f.ext}</span>`
+    + (named ? `<button class="star ${LIB.isFav(f.file) ? 'on' : ''}" title="Favourite">★</button><span class="check" title="Select"></span>`
       + (LIB.labelOf(f.file) ? `<span class="lbl lbl-${LIB.labelOf(f.file)}"></span>` : '')
       + `<div class="rate${LIB.ratingOf(f.file) ? ' has' : ''}">${[1, 2, 3, 4, 5].map((n) => `<i data-r="${n}" class="${n <= LIB.ratingOf(f.file) ? 'on' : ''}">★</i>`).join('')}</div>` : '');
+  d.innerHTML = `<div class="thumb-media">${media}</div>`
+    + (named ? `<div class="n"><span class="n-in">${esc(f.name)} · ${fmtBytes(f.size)}</span></div>` : '');
   if (named) {
     d.querySelector('.star').onclick = (e) => { e.stopPropagation(); LIB.toggleFav([f.file]); renderGallery(); };
     d.querySelector('.check').onclick = (e) => { e.stopPropagation(); toggleSel(f, e.shiftKey); };
     $$('.rate i', d).forEach((s) => (s.onclick = (e) => { e.stopPropagation(); const n = +s.dataset.r; LIB.setRating([f.file], LIB.ratingOf(f.file) === n ? 0 : n); renderGallery(); }));
-    if (f.type === 'video') hoverScrub(d, f);
+    if (f.type === 'video') hoverScrub(d.querySelector('.thumb-media'), f);
     d.ondragstart = (e) => { if (!LIB.sel.has(f.file)) { LIB.sel.clear(); LIB.sel.add(f.file); } e.dataTransfer.setData('text/reelix', JSON.stringify([...LIB.sel])); };
+    requestAnimationFrame(() => {
+      const n = d.querySelector('.n'), nin = d.querySelector('.n-in');
+      if (!n || !nin) return;
+      const over = nin.scrollWidth - n.clientWidth;
+      if (over > 2) { n.classList.add('marq'); n.style.setProperty('--marq', over + 'px'); n.style.setProperty('--marqT', Math.max(5, over / 24) + 's'); }
+    });
   }
   d.onclick = (e) => { if (named && (e.ctrlKey || e.shiftKey)) toggleSel(f, e.shiftKey); else openViewer(f); };
   return d;
@@ -1173,10 +1181,12 @@ api.on('update', (u) => {
   $('#updBadge').hidden = !(u.state === 'available' || u.state === 'ready');
   if (u.state === 'checking') { $('#updTitle').textContent = 'Checking for updates…'; $('#updStats').textContent = ''; }
   if (u.state === 'none') { $('#updTitle').textContent = `You're up to date (v${u.version})`; }
+  // "What's New" dropdown only shows when a check actually found an update
+  $('#updWhatsNew').hidden = !['available', 'downloading', 'ready'].includes(u.state);
   if (u.state === 'available') {
     $('#updTitle').textContent = `Version ${u.version} is available`;
     const notes = Array.isArray(u.notes) ? u.notes.map((n) => n.note).join('<hr>') : (u.notes || '');
-    $('#updNotes').hidden = !notes; $('#updNotes').innerHTML = String(notes).replace(/<script/gi, '');
+    const wn = $('#updWhatsNew'); wn.hidden = !notes; if (notes) { $('#updNotes').innerHTML = String(notes).replace(/<script/gi, ''); wn.open = false; }
     toast(`Update ${u.version} available — open Updates to install`, 'info');
   }
   if (u.state === 'downloading') {
@@ -1314,7 +1324,7 @@ function paintStepRec(st) { const b = $('#stepRecBtn'); if (!b) return; const on
 if ($('#stepRecBtn')) $('#stepRecBtn').onclick = async () => { const r = await api.stepRec(); if (r && r.error) toast(r.error, 'error'); };
 api.on('step-rec', paintStepRec);
 
-// MSFS 2024 integration: settings + live connection badge above Capture
+// MSFS integration (2024 + 2020): settings + live connection badge above Capture
 function paintMsfs(st) {
   st = st || { enabled: false };
   const box = $('#msfsBox'); if (box) box.hidden = !st.enabled;
@@ -1324,15 +1334,29 @@ function paintMsfs(st) {
     badge.classList.toggle('on', !!st.connected);
     badge.classList.toggle('run', !!st.running && !st.connected);
     const t = $('#msfsBadgeText');
-    if (t) t.textContent = st.connected ? T('Connected to MSFS 2024') : st.running ? T('MSFS running · open the Reelix panel') : T('MSFS 2024 not running');
+    if (t) t.textContent = st.connected ? T('Connected to MSFS') : st.running ? T('MSFS running · open the Reelix panel') : T('MSFS not running');
   }
-  const status = $('#msfsStatus');
-  if (status && st.enabled) status.textContent = st.path ? `${T('Panel installed in')} ${st.path}` : T('Community folder not found — set it below.');
+  for (const sim of ['2024', '2020']) {
+    const c = st['v' + sim] || {};
+    const inp = $('#msfs' + sim + 'Path'); if (inp && document.activeElement !== inp) inp.value = c.path || '';
+    const stx = $('#msfs' + sim + 'St'); if (stx) stx.textContent = !c.found ? T('Not found — set it below') : c.use === false ? T('Not added') : c.installed ? T('Panel installed') : T('Folder set');
+    const box = $('[data-use="' + sim + '"]'); if (box && document.activeElement !== box) box.checked = c.use !== false;
+    const row = $('#msfs' + sim + 'Row'); if (row) row.classList.toggle('dim', !c.found);
+  }
 }
-if ($('#msfsEnable')) $('#msfsEnable').onclick = async () => { const st = await api.msfsEnable($('#msfsEnable').checked); paintMsfs(st); };
-if ($('#msfsDetect')) $('#msfsDetect').onclick = async () => { const r = await api.msfsDetect(); if (r && r.path) { const i = $('#msfsPath'); if (i) i.value = r.path; } paintMsfs(await api.msfsState()); toast(r && r.found ? T('Found the MSFS Community folder') : T('Could not find it — set it with Browse'), r && r.found ? 'ok' : 'info'); };
-if ($('#msfsBrowse')) $('#msfsBrowse').onclick = async () => { const p = await api.pickFolder($('#msfsPath') ? $('#msfsPath').value : ''); if (!p) return; const i = $('#msfsPath'); if (i) i.value = p; await api.msfsSetPath(p); paintMsfs(await api.msfsState()); };
-if ($('#msfsPath')) $('#msfsPath').addEventListener('change', async () => { await api.msfsSetPath($('#msfsPath').value); paintMsfs(await api.msfsState()); });
+if ($('#msfsEnable')) $('#msfsEnable').onclick = async () => {
+  const st = await api.msfsEnable($('#msfsEnable').checked);
+  paintMsfs(st);
+  // only ask which sim(s) when BOTH are found; with one sim there's nothing to choose
+  if (st.enabled && st.v2024.found && st.v2020.found) {
+    const pick = await pickOne('Add Reelix to which simulator?', [['both', 'Both'], ['2024', 'Flight Simulator 2024 only'], ['2020', 'Flight Simulator 2020 only']]);
+    if (pick) { await api.msfsUse('2024', pick === 'both' || pick === '2024'); const s2 = await api.msfsUse('2020', pick === 'both' || pick === '2020'); paintMsfs(s2); }
+  }
+};
+$$('[data-use]').forEach((b) => b.onclick = async () => paintMsfs(await api.msfsUse(b.dataset.use, b.checked)));
+$$('[data-detect]').forEach((b) => b.onclick = async () => { const sim = b.dataset.detect; const r = await api.msfsDetect(sim); paintMsfs(await api.msfsState()); toast(r && r.found ? T('Found the Community folder') : T('Could not find it — set it with Browse'), r && r.found ? 'ok' : 'info'); });
+$$('[data-browse]').forEach((b) => b.onclick = async () => { const sim = b.dataset.browse; const cur = $('#msfs' + sim + 'Path'); const p = await api.pickFolder(cur ? cur.value : ''); if (!p) return; if (cur) cur.value = p; await api.msfsSetPath(sim, p); paintMsfs(await api.msfsState()); });
+['2024', '2020'].forEach((sim) => { const inp = $('#msfs' + sim + 'Path'); if (inp) inp.addEventListener('change', async () => { await api.msfsSetPath(sim, inp.value); paintMsfs(await api.msfsState()); }); });
 api.on('msfs', paintMsfs);
 (async () => { try { paintMsfs(await api.msfsState()); } catch (_) {} })();
 

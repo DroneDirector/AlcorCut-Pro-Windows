@@ -876,10 +876,17 @@
       <div class="card-h"><h3>Microsoft Flight Simulator 2024</h3></div>
       <label class="tg"><input type="checkbox" data-bind="msfs.enabled" id="msfsEnable"><i></i>Show Reelix Pro in the MSFS 2024 toolbar</label>
       <div id="msfsBox" hidden>
-        <p class="hint">Reelix adds a panel to the sim's top toolbar. While MSFS is running, the shortcuts work from that panel instead of the global hotkeys. Reelix stays in the tray and does the actual capturing. Restart the sim once after turning this on.</p>
-        <div class="row gap mt"><label class="field wide">MSFS Community folder<input id="msfsPath" data-bind="msfs.communityPath" placeholder="Found automatically…"></label></div>
-        <div class="row gap"><button class="btn ghost small" id="msfsDetect">Detect automatically</button><button class="btn ghost small" id="msfsBrowse">Browse…</button></div>
-        <div class="s" id="msfsStatus"></div>
+        <p class="hint">Reelix adds a panel to the sim's top toolbar. While a sim is running, the shortcuts work from that panel instead of the global hotkeys. Reelix stays in the tray and does the actual capturing. Restart the sim once after turning this on. Both sims are found and set up automatically; you can also point to each folder yourself.</p>
+        <div class="msfs-sim" id="msfs2024Row">
+          <div class="msfs-sim-h"><label class="tg"><input type="checkbox" data-use="2024"><i></i><b>Flight Simulator 2024</b></label><span class="s" id="msfs2024St"></span></div>
+          <div class="row gap"><label class="field wide">Community folder<input id="msfs2024Path" placeholder="Found automatically…"></label></div>
+          <div class="row gap"><button class="btn ghost small" data-detect="2024">Detect automatically</button><button class="btn ghost small" data-browse="2024">Browse…</button></div>
+        </div>
+        <div class="msfs-sim" id="msfs2020Row">
+          <div class="msfs-sim-h"><label class="tg"><input type="checkbox" data-use="2020"><i></i><b>Flight Simulator 2020</b></label><span class="s" id="msfs2020St"></span></div>
+          <div class="row gap"><label class="field wide">Community folder<input id="msfs2020Path" placeholder="Found automatically…"></label></div>
+          <div class="row gap"><button class="btn ghost small" data-detect="2020">Detect automatically</button><button class="btn ghost small" data-browse="2020">Browse…</button></div>
+        </div>
       </div>
     </div>
     <div class="card">
@@ -1228,7 +1235,7 @@
         <p class="sub" id="updSub">Delta updates download only the changed blocks of the app — usually a fraction of a full installer.</p>
         <div class="glowbar-host" id="updProg" hidden></div>
         <div class="s" id="updStats"></div>
-        <div class="notes" id="updNotes" hidden></div>
+        <details class="whatsnew" id="updWhatsNew" hidden><summary>What's New</summary><div class="notes" id="updNotes"></div></details>
         <div class="row gap mt">
           <button class="btn" id="updCheck">Check for updates</button>
           <button class="btn" id="updDl" hidden>Download update</button>

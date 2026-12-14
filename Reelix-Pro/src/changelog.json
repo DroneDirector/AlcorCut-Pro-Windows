@@ -1,6 +1,47 @@
 {
   "versions": [
     {
+      "version": "3.15.2",
+      "date": "2026-12-14",
+      "notes": [
+        {
+          "en": "Microsoft Flight Simulator 2020 and 2024 are now handled separately — each has its own folder setting, and Reelix auto-adds its in-game panel to whichever sims you have. If both are installed you get to choose 2024, 2020, or both; if only one is there, it just adds it.",
+          "da": "Microsoft Flight Simulator 2020 og 2024 håndteres nu hver for sig — hver har sin egen mappeindstilling, og Reelix tilføjer automatisk sit panel i spillet til de simulatorer, du har. Er begge installeret, kan du vælge 2024, 2020 eller begge; er kun én der, tilføjes den bare.",
+          "de": "Microsoft Flight Simulator 2020 und 2024 werden jetzt getrennt behandelt — jeder hat seine eigene Ordnereinstellung, und Reelix fügt sein In-Game-Panel automatisch den vorhandenen Simulatoren hinzu. Sind beide installiert, kannst du 2024, 2020 oder beide wählen; ist nur einer da, wird er einfach hinzugefügt.",
+          "es": "Microsoft Flight Simulator 2020 y 2024 ahora se gestionan por separado: cada uno tiene su propia ruta, y Reelix añade automáticamente su panel dentro del juego a los simuladores que tengas. Si tienes los dos, puedes elegir 2024, 2020 o ambos; si solo hay uno, lo añade sin más.",
+          "fr": "Microsoft Flight Simulator 2020 et 2024 sont désormais gérés séparément — chacun a son propre dossier, et Reelix ajoute automatiquement son panneau en jeu aux simulateurs que vous avez. Si les deux sont installés, vous choisissez 2024, 2020 ou les deux ; s'il n'y en a qu'un, il l'ajoute directement."
+        },
+        {
+          "en": "New \"What's New\" dropdown under Updates shows what an update brings — it pulses blue and only appears when a check finds an update actually waiting.",
+          "da": "Ny \"Nyheder\"-rullemenu under Opdateringer viser, hvad en opdatering indeholder — den pulserer blåt og vises kun, når et tjek finder en opdatering, der faktisk venter.",
+          "de": "Neues Aufklappmenü \"Neuigkeiten\" unter Updates zeigt, was ein Update bringt — es pulsiert blau und erscheint nur, wenn eine Prüfung ein wartendes Update findet.",
+          "es": "El nuevo desplegable \"Novedades\" en Actualizaciones muestra qué trae una actualización — parpadea en azul y solo aparece cuando una comprobación encuentra una actualización realmente disponible.",
+          "fr": "Le nouveau menu déroulant « Nouveautés » sous Mises à jour indique ce qu'apporte une mise à jour — il pulse en bleu et n'apparaît que lorsqu'une vérification trouve une mise à jour réellement en attente."
+        },
+        {
+          "en": "File names and details now sit below each thumbnail instead of on top of it, and scroll gently from side to side when they're too long — never wider than the thumbnail itself.",
+          "da": "Filnavne og detaljer vises nu under hvert miniaturebillede i stedet for oven på det og ruller blidt fra side til side, når de er for lange — aldrig bredere end selve miniaturen.",
+          "de": "Dateinamen und Details stehen jetzt unter jedem Vorschaubild statt darüber und scrollen sanft hin und her, wenn sie zu lang sind — nie breiter als das Vorschaubild selbst.",
+          "es": "Los nombres de archivo y los detalles ahora aparecen debajo de cada miniatura en lugar de encima, y se desplazan suavemente de lado a lado cuando son demasiado largos — nunca más anchos que la propia miniatura.",
+          "fr": "Les noms de fichiers et les détails s'affichent désormais sous chaque miniature plutôt que par-dessus, et défilent doucement de gauche à droite lorsqu'ils sont trop longs — jamais plus larges que la miniature elle-même."
+        },
+        {
+          "en": "The update progress bar now throws off soft blue sparks as it downloads, kept neatly inside the bar's glow.",
+          "da": "Opdateringens statuslinje kaster nu bløde blå gnister, mens den henter, holdt pænt inden for linjens skær.",
+          "de": "Der Update-Fortschrittsbalken wirft beim Herunterladen jetzt sanfte blaue Funken, sauber im Leuchten des Balkens gehalten.",
+          "es": "La barra de progreso de actualización ahora lanza suaves chispas azules mientras descarga, contenidas con cuidado dentro del brillo de la barra.",
+          "fr": "La barre de progression de mise à jour projette maintenant de douces étincelles bleues pendant le téléchargement, bien contenues dans la lueur de la barre."
+        },
+        {
+          "en": "Text in the app can no longer be accidentally selected or highlighted (except where you actually type), for a cleaner feel.",
+          "da": "Tekst i appen kan ikke længere markeres ved et uheld (undtagen hvor du rent faktisk skriver), for en renere fornemmelse.",
+          "de": "Text in der App lässt sich nicht mehr versehentlich markieren (außer dort, wo du tatsächlich tippst) — für ein aufgeräumteres Gefühl.",
+          "es": "El texto de la app ya no se puede seleccionar o resaltar sin querer (salvo donde realmente escribes), para una sensación más limpia.",
+          "fr": "Le texte de l'application ne peut plus être sélectionné par accident (sauf là où vous écrivez vraiment), pour un rendu plus net."
+        }
+      ]
+    },
+    {
       "version": "3.15.1",
       "date": "2026-12-14",
       "notes": [

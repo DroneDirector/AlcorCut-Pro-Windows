@@ -148,7 +148,7 @@ function defaults() {
     prompter: { text: '', speed: 40, size: 42, mirror: false, opacity: 0.85, width: 760, height: 300, bounds: null, align: 'center' },
     timer: { mode: 'stopwatch', minutes: 10, place: 'tr', size: 'normal', capture: true, label: '' },
     remote: { enabled: false, api: false, port: 8765, key: '' },
-    msfs: { enabled: false, communityPath: '', autoInstalled: false },
+    msfs: { enabled: false, v2024: { path: '', installed: false }, v2020: { path: '', installed: false } },
     midi: { enabled: false, map: {} },
     autoUpload: { youtube: false, privacy: 'unlisted', minSeconds: 0, copyLink: true },
     brand: { name: '', primary: '#1f5fd6', secondary: '#0b1a3a', text: '#ffffff', logo: '', font: 'Segoe UI' },

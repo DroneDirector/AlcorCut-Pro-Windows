@@ -95,6 +95,7 @@ contextBridge.exposeInMainWorld('reelix', {
   msfsDetect: invoke('msfs-detect'),
   msfsSetPath: invoke('msfs-set-path'),
   msfsEnable: invoke('msfs-enable'),
+  msfsUse: invoke('msfs-use'),
   storageUsage: invoke('storage-usage'),
   clearCache: invoke('clear-cache'),
   ocrFile: invoke('ocr-file'),
