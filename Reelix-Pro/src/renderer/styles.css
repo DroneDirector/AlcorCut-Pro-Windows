@@ -694,13 +694,15 @@ body[data-win="fullscreen"] .tb-btns [data-win="max"],body[data-win="borderless"
 .msfs-badge.on .msfs-dot{background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:msfsPulse 1.8s ease-in-out infinite}
 @keyframes msfsPulse{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.55),0 0 8px #22c55e}50%{box-shadow:0 0 0 6px rgba(34,197,94,0),0 0 14px #22c55e}}
 /* update ready: a pulsing green button with a shine sweeping inside it */
-#updInstall.install-ready{position:relative;overflow:hidden;border:0;color:#fff;background:linear-gradient(135deg,#16a34a,#22c55e);animation:instPulse 1.8s ease-in-out infinite}
-#updInstall.install-ready>span{position:relative;z-index:2}
-#updInstall.install-ready::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(100deg,transparent 18%,rgba(255,255,255,.55) 50%,transparent 82%);transform:translateX(-120%);animation:instShine 2.2s ease-in-out infinite}
-#updInstall.install-ready::after{content:"";position:absolute;inset:-60%;z-index:0;background:radial-gradient(circle at 30% 50%,rgba(190,255,214,.35),transparent 45%);animation:instGlow 3.4s ease-in-out infinite}
-@keyframes instPulse{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.55),0 0 16px rgba(34,197,94,.5)}50%{box-shadow:0 0 0 7px rgba(34,197,94,0),0 0 30px rgba(34,197,94,.85)}}
-@keyframes instShine{0%{transform:translateX(-120%)}55%,100%{transform:translateX(120%)}}
-@keyframes instGlow{50%{transform:translate(14%,0)}}
+/* "Restart & install" — orange-red button with a slow molten-lava colour flow
+   (deep red → orange → light yellow sliding through). Hover lift is a real hover (base .btn). */
+#updInstall.install-ready{color:#fff;border:0;text-shadow:0 1px 6px rgba(140,24,6,.5);
+  background:linear-gradient(100deg,#c01616 0%,#ff5a2e 24%,#ffb347 42%,#ffe08a 50%,#ffb347 58%,#ff5a2e 76%,#c01616 100%);
+  background-size:280% 100%;
+  box-shadow:0 8px 22px rgba(220,60,25,.4),0 0 20px rgba(255,120,40,.22);
+  animation:lavaFlow 5s linear infinite}
+@keyframes lavaFlow{to{background-position:280% 50%}}
+@media (prefers-reduced-motion:reduce){#updInstall.install-ready{animation:none!important}}
 .modal-media.actual{display:block;overflow:auto;max-height:74vh}
 .modal-media.actual img{max-width:none;max-height:none;height:auto;cursor:zoom-out;display:block;margin:auto}
 

@@ -1,6 +1,19 @@
 {
   "versions": [
     {
+      "version": "3.15.3",
+      "date": "2026-12-14",
+      "notes": [
+        {
+          "en": "The \"Restart & install\" button has a fresh look — a warm molten-lava colour that slowly flows through it, from deep red through orange to a light-yellow glow.",
+          "da": "\"Genstart og installer\"-knappen har fået et nyt udseende — en varm lavafarve, der langsomt flyder gennem den, fra dybrød over orange til et lysegult skær.",
+          "de": "Die Schaltfläche \"Neu starten & installieren\" hat ein frisches Aussehen — eine warme Lava-Farbe, die langsam hindurchfließt, von Tiefrot über Orange bis zu einem hellgelben Schimmer.",
+          "es": "El botón \"Reiniciar e instalar\" tiene un aspecto nuevo: un cálido color de lava que fluye lentamente a través de él, del rojo intenso al naranja y hasta un brillo amarillo claro.",
+          "fr": "Le bouton « Redémarrer et installer » a un nouveau look — une couleur de lave chaude qui s'écoule lentement, du rouge profond à l'orange jusqu'à une lueur jaune clair."
+        }
+      ]
+    },
+    {
       "version": "3.15.2",
       "date": "2026-12-14",
       "notes": [
