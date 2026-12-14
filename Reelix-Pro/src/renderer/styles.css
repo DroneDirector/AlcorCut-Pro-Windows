@@ -676,6 +676,7 @@ body[data-win="fullscreen"] .tb-btns [data-win="max"],body[data-win="borderless"
 .modal-media .big-canvas{max-width:100%;max-height:min(74vh,100%);cursor:zoom-in;border-radius:8px}
 .modal-media .big-note{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;color:var(--tx);padding:30px}
 .modal-media .big-note p{max-width:420px;margin:0;color:var(--tx2)}
+.seg .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .modal-media.actual{display:block;overflow:auto;max-height:74vh}
 .modal-media.actual img{max-width:none;max-height:none;height:auto;cursor:zoom-out;display:block;margin:auto}
 

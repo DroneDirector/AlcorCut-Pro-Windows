@@ -303,7 +303,7 @@ function buildGraph({ pre, srcW, srcH, outW, outH, scaleMode, wm, isVideo, first
 async function screenshot({ geo, settings, dir, name, forceFormat }) {
   const img = settings.image, fmt = IMAGE_FORMATS.find((f) => f.id === (forceFormat || img.format)) || IMAGE_FORMATS[0];
   const q = Math.max(1, Math.min(100, img.quality || 92));
-  const base = name || expandName(settings.storage.nameTemplate, { type: 'IMG', res: `${geo.physW}x${geo.physH}` });
+  const base = name || expandName(settings.storage.nameTemplate, { type: 'IMG', res: `${geo.physW}x${geo.physH}`, ...(settings._nameVars || {}) });
   const out = uniquePath(dir, base, fmt.ext);
 
   const tryEngine = async (engine) => {
@@ -753,6 +753,24 @@ const EXPORT_PRESETS = {
   youtube: { label: 'YouTube (high quality H.264)', youtube: true, suffix: 'youtube' },
 };
 /** Two recordings next to each other in one video (same height), with the sound of the first. */
+// ---------- reframe a screenshot to a social aspect (pad/crop to 9:16, 1:1, 4:5) ----------
+const REFRAME = { '9:16': [1080, 1920], '1:1': [1440, 1440], '4:5': [1280, 1600] };
+async function reframe(file, aspect, bg, dir) {
+  const [CW, CH] = REFRAME[aspect] || REFRAME['9:16'];
+  const fw = Math.round(CW * 0.92), fh = Math.round(CH * 0.92);
+  const out = uniquePath(dir, path.basename(file, path.extname(file)) + '_' + String(aspect).replace(':', 'x'), 'png');
+  let filter;
+  if (bg === 'blur') {
+    filter = `[0:v]split=2[b][f];[b]scale=${CW}:${CH}:force_original_aspect_ratio=increase,crop=${CW}:${CH},boxblur=40:4,eq=brightness=-0.05[bg];[f]scale=${fw}:${fh}:force_original_aspect_ratio=decrease:flags=lanczos[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,format=rgb24[v]`;
+  } else {
+    const color = bg === 'white' ? 'white' : bg === 'black' ? 'black' : (/^#?[0-9a-fA-F]{6}$/.test(bg || '') ? '0x' + String(bg).replace('#', '') : 'black');
+    filter = `[0:v]scale=${fw}:${fh}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${CW}:${CH}:(ow-iw)/2:(oh-ih)/2:color=${color},setsar=1,format=rgb24[v]`;
+  }
+  const r = await run(['-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-filter_complex', filter, '-map', '[v]', '-frames:v', '1', '-c:v', 'png', '-update', '1', out]);
+  if (r.code !== 0 || !fs.existsSync(out)) throw new Error('Reframe failed: ' + (r.err || '').slice(-300));
+  return out;
+}
+
 async function sideBySide(a, b, onProgress) {
   const [ia, ib] = await Promise.all([probe(a), probe(b)]);
   const h = even(Math.min(1440, ia.h || 1080, ib.h || 1080));
@@ -951,4 +969,4 @@ async function blurBoxes(file, segs, onProgress, suffix) {
   if (r.code !== 0) throw new Error('Blurring failed: ' + r.err.slice(-300));
   return out;
 }
-module.exports = { sideBySide, blurBoxes, loudnorm, LOUDNESS, setCursorLookup, musicMix, audioFinish, silenceCut, probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };
+module.exports = { sideBySide, blurBoxes, loudnorm, LOUDNESS, setCursorLookup, musicMix, audioFinish, silenceCut, probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, reframe, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };

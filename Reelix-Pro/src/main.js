@@ -455,6 +455,14 @@ function idleCursorStop() {
   const script = path.join(__dirname, 'win', 'cursor.ps1').replace('app.asar', 'app.asar.unpacked');
   try { require('child_process').spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-Restore'], { windowsHide: true }); } catch (_) {}
 }
+// Fill the {title} and {app} filename tokens from the window that was in front when the shot was taken.
+function nameVars(title, proc) {
+  const clean = (v) => String(v || '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  let app = proc ? String(proc).replace(/\.exe$/i, '') : ((String(title || '').match(/[-–—]\s*([^-–—]+)$/) || [])[1] || '');
+  app = app.trim(); if (app) app = app.charAt(0).toUpperCase() + app.slice(1);
+  return { title: clean(title), app: clean(app) };
+}
+
 async function doScreenshot(region) {
   if (!activated()) { needActivation(); return null; }
   const fgP = features.foreground();
@@ -479,6 +487,7 @@ async function doScreenshot(region) {
   if (settings.image.delay && !frozen) { if (settings.image.delay >= 3) await countdown(settings.image.delay); else await sleep(settings.image.delay * 1000); }
   try {
     const s = capSettings();
+    { const fg = await fgP; s._nameVars = nameVars(fg && fg.title, fg && fg.process); }
     const g = geoFor(region || null, undefined, true);   // force the screen/area, never a window, never Reelix
     s._privBlur = await privateBoxes(g);
     const geo = frozen ? { file: frozen, crop: { x: g.relX, y: g.relY }, displayIndex: g.displayIndex, physX: g.physX, physY: g.physY, physW: g.physW, physH: g.physH, relX: 0, relY: 0 } : g;
@@ -504,6 +513,7 @@ async function doWindowScreenshot(title) {
     if (wasVisible) { win.hide(); await sleep(260); }
     await sleep(120);
     const sset = capSettings();
+    sset._nameVars = nameVars(title, '');
     sset._privBlur = await privateBoxes(g);
     const file = await engine.screenshot({ geo: g, settings: sset, dir: outDir('image') });
     await extras.afterScreenshot(file);
@@ -1506,6 +1516,7 @@ function ipc() {
   ipcMain.handle('copy-image', (_e, p) => { const img = nativeImage.createFromPath(p); if (img.isEmpty()) return false; clipboard.writeImage(img); return true; });
   ipcMain.handle('screenshot', (_e, region) => doScreenshot(region).catch((e) => ({ error: e.message })));
   ipcMain.handle('screenshot-window', (_e, title) => doWindowScreenshot(title).catch((e) => ({ error: e.message })));
+  ipcMain.handle('reframe', async (_e, file, aspect, bg) => { try { const o = await engine.reframe(file, aspect, bg, outDir('image')); await captured('image', o); return o; } catch (e) { return { error: e.message }; } });
   ipcMain.handle('rec-start', (_e, region) => startRecording(region));
   ipcMain.handle('rec-pause', () => pauseRecording());
   ipcMain.handle('rec-stop', () => stopRecording());

@@ -1,5 +1,13 @@
 /* Reelix Pro - fr interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['fr'] = d; })({
+"Reframe for social…": "Recadrer pour les réseaux…",
+"Pad this screenshot to a social-friendly shape, keeping the whole image.": "Adaptez cette capture à un format pour les réseaux, en gardant toute l'image.",
+"Blurred": "Flou",
+"White": "Blanc",
+"Black": "Noir",
+"Create": "Créer",
+"Reframing…": "Recadrage…",
+"Saved a reframed copy": "Copie recadrée enregistrée",
 "Direction": "Direction",
 "Down (long page)": "Vers le bas (page longue)",
 "Sideways (wide page)": "Latéral (page large)",

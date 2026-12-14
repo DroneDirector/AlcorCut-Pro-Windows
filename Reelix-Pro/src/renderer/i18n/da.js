@@ -1,5 +1,13 @@
 /* Reelix Pro - da interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['da'] = d; })({
+"Reframe for social…": "Tilpas til sociale medier…",
+"Pad this screenshot to a social-friendly shape, keeping the whole image.": "Udfyld dette skærmbillede til et format til sociale medier, hele billedet bevares.",
+"Blurred": "Sløret",
+"White": "Hvid",
+"Black": "Sort",
+"Create": "Opret",
+"Reframing…": "Tilpasser…",
+"Saved a reframed copy": "Gemte en tilpasset kopi",
 "Direction": "Retning",
 "Down (long page)": "Ned (lang side)",
 "Sideways (wide page)": "Sidelæns (bred side)",

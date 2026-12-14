@@ -870,6 +870,7 @@ function openViewer(f) {
   if (f.type === 'image' && f.ext === 'gif') acts.push(['Copy GIF', async () => toast((await api.copyAsFile(f.file)) ? 'GIF copied, paste it anywhere' : 'Copy failed', 'ok')]);
   if (f.type === 'image' && ['png', 'jpg', 'jpeg'].includes(f.ext)) acts.push(['Copy', async () => toast((await api.copyImage(f.file)) ? 'Copied to clipboard' : 'Copy failed', 'ok')]);
   if (f.type === 'image' && previewable) acts.push(['✎ Annotate', () => openEditor(f)]);
+  if (f.type === 'image' && ['png', 'jpg', 'jpeg', 'webp'].includes(f.ext)) acts.push(['Reframe for social…', () => reframeDialog(f)]);
   if (f.type === 'video') {
     acts.push(['✂ Trim', () => setupTrim(f)]);
     acts.push(['GIF', async () => { toast('Making GIF…'); const v = $('#vMedia video'); const r = await api.gif(f.file, { start: v ? v.currentTime : 0, duration: 10 }); if (r && r.error) toast(r.error, 'error'); }]);
@@ -2326,6 +2327,21 @@ function openCompare(pair) {
 }
 
 // ---------- gallery: a window built on the fly ----------
+function reframeDialog(f) {
+  const { m, close } = sheet('Reframe for social', `
+    <p class="s">${esc(T('Pad this screenshot to a social-friendly shape, keeping the whole image.'))}</p>
+    <p class="s" style="margin-bottom:4px;opacity:.8">${esc(T('Shape'))}</p>
+    <div class="row gap seg" id="rfAspect"><button class="btn ghost on" data-a="9:16">9:16</button><button class="btn ghost" data-a="1:1">1:1</button><button class="btn ghost" data-a="4:5">4:5</button></div>
+    <p class="s" style="margin:12px 0 4px;opacity:.8">${esc(T('Background'))}</p>
+    <div class="row gap seg" id="rfBg"><button class="btn ghost on" data-b="blur">${esc(T('Blurred'))}</button><button class="btn ghost" data-b="white">${esc(T('White'))}</button><button class="btn ghost" data-b="black">${esc(T('Black'))}</button></div>
+    <div class="row gap modal-actions"><button class="btn ghost" data-x="no">${esc(T('Cancel'))}</button><button class="btn" data-x="go">${esc(T('Create'))}</button></div>`);
+  let aspect = '9:16', bg = 'blur';
+  const pick = (sel, attr, set) => m.querySelectorAll(sel + ' button').forEach((b) => b.onclick = () => { m.querySelectorAll(sel + ' button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); set(b.dataset[attr]); });
+  pick('#rfAspect', 'a', (v) => aspect = v); pick('#rfBg', 'b', (v) => bg = v);
+  $('[data-x="no"]', m).onclick = close;
+  $('[data-x="go"]', m).onclick = async () => { close(); toast(T('Reframing…')); const r = await api.reframe(f.file, aspect, bg); if (r && r.error) toast(r.error, 'error'); else toast(T('Saved a reframed copy'), 'ok'); };
+}
+
 function sheet(title, body) {
   const m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = `<div class="modal-box wide"><div class="modal-h"><b>${esc(T(title))}</b><button class="icon-x">✕</button></div><div class="sheet-body">${body}</div></div>`;
