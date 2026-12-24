@@ -718,6 +718,33 @@ async function trim(file, start, end) {
   if (r.code !== 0) throw new Error('Trim failed: ' + r.err.slice(-300));
   return out;
 }
+// Cut the selected part OUT and join the two ends back together (frame-accurate, re-encoded).
+async function cutOut(file, start, end, settings, onProgress) {
+  const info = await probe(file);
+  const s = Math.max(0, +start || 0), e = Math.min(info.duration || (+end || 0), +end || 0);
+  if (!(e > s + 0.05)) throw new Error('Select a part to remove first.');
+  const keep = [];
+  if (s > 0.05) keep.push([0, s]);
+  if ((info.duration || e) > e + 0.05) keep.push([e, info.duration || e]);
+  if (!keep.length) throw new Error('That would remove the whole clip.');
+  const sel = keep.map(([a, b]) => `between(t,${a.toFixed(3)},${b.toFixed(3)})`).join('+');
+  const v = (settings && settings.video) || {};
+  const fps = info.fps || v.fps || 60;
+  const { enc } = pickEncoder(v.codec || 'hevc', v.accel || 'auto', info.w || 1920);
+  const hw = /_(nvenc|amf|qsv)$/.test(enc);
+  const hasAudio = info.audio;
+  const ext = path.extname(file), out = uniquePath(path.dirname(file), path.basename(file, ext) + '_cut', ext.slice(1));
+  const script = path.join(os.tmpdir(), `reelix_cutout_${Date.now()}.txt`);
+  fs.writeFileSync(script, `[0:v]select='${sel}',setpts=N/FRAME_RATE/TB,format=${hw ? 'nv12' : 'yuv420p'}[v]` + (hasAudio ? `;[0:a]aselect='${sel}',asetpts=N/SR/TB[a]` : ''));
+  const args = ['-hide_banner', '-y', '-i', file, '-filter_complex_script', script, '-map', '[v]',
+    ...(hasAudio ? ['-map', '[a]'] : []), ...encoderArgs(v, enc, fps),
+    ...(hasAudio ? ['-c:a', 'aac', '-b:a', `${v.audioBitrate || 192}k`] : []),
+    ...(/\.(mp4|mov)$/i.test(out) ? ['-movflags', '+faststart'] : []), out];
+  const r = await runProgress(args, keep.reduce((t, [a, b]) => t + (b - a), 0), onProgress);
+  fs.rm(script, { force: true }, () => {});
+  if (!r || r.code !== 0 || !fs.existsSync(out)) { fs.rm(out, { force: true }, () => {}); throw new Error('Removing the selected part failed.'); }
+  return out;
+}
 async function toGif(file, { fps = 15, width = 800, start = 0, duration = 15 } = {}) {
   const out = uniquePath(path.dirname(file), path.basename(file, path.extname(file)), 'gif');
   const vf = `fps=${fps},scale=${width}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4`;
@@ -969,4 +996,4 @@ async function blurBoxes(file, segs, onProgress, suffix) {
   if (r.code !== 0) throw new Error('Blurring failed: ' + r.err.slice(-300));
   return out;
 }
-module.exports = { sideBySide, blurBoxes, loudnorm, LOUDNESS, setCursorLookup, musicMix, audioFinish, silenceCut, probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, reframe, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, toGif, listWebcams, expandName, uniquePath, even };
+module.exports = { sideBySide, blurBoxes, loudnorm, LOUDNESS, setCursorLookup, musicMix, audioFinish, silenceCut, probe, exportPreset, EXPORT_PRESETS, renderEdit, runProgress, escPath, grabFrame, imagesToVideo, autoZoom, encoderArgs, run, FFMPEG, RESOLUTIONS, IMAGE_FORMATS, detectEncoders, pickEncoder, screenshot, reframe, Recorder, ReplayBuffer, thumbnail, fullPreview, trim, cutOut, toGif, listWebcams, expandName, uniquePath, even };

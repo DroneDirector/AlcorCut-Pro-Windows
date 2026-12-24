@@ -134,6 +134,7 @@ contextBridge.exposeInMainWorld('reelix', {
   replaySave: invoke('replay-save'),
   replayStatus: invoke('replay-status'),
   trim: invoke('trim'),
+  cutOut: invoke('cut-out'),
   reframe: invoke('reframe'),
   gif: invoke('gif'),
   saveEdited: invoke('save-edited'),

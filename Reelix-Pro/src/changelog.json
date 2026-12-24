@@ -1,6 +1,19 @@
 {
   "versions": [
     {
+      "version": "3.15.4",
+      "date": "2026-12-24",
+      "notes": [
+        {
+          "en": "The Trim tool can now also cut the selected part OUT: pick \"Remove selection\" and the two ends are joined back together, so you can drop a middle section in one step.",
+          "da": "Trim-værktøjet kan nu også klippe det valgte stykke UD: vælg \"Fjern det valgte\", så sættes de to ender sammen igen, så du kan fjerne et midterstykke i ét trin.",
+          "de": "Das Trim-Werkzeug kann den markierten Teil jetzt auch HERAUSschneiden: Wähle \"Auswahl entfernen\", und die beiden Enden werden wieder zusammengefügt – so entfernst du einen mittleren Abschnitt in einem Schritt.",
+          "es": "La herramienta de recorte ahora también puede QUITAR la parte seleccionada: elige \"Quitar la selección\" y los dos extremos se unen de nuevo, así eliminas una sección central en un solo paso.",
+          "fr": "L'outil de rognage peut désormais aussi SUPPRIMER la partie sélectionnée : choisissez « Supprimer la sélection » et les deux extrémités sont rejointes, pour retirer une section centrale en une étape."
+        }
+      ]
+    },
+    {
       "version": "3.15.3",
       "date": "2026-12-14",
       "notes": [

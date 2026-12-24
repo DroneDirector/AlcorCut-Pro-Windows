@@ -1055,19 +1055,34 @@ function setupTrim(f) {
   const v = $('#vMedia video'); if (!v) return;
   const box = $('#trimBox'), a = $('#trimA'), b = $('#trimB');
   box.hidden = false; a.value = 0; b.value = 1000;
+  let mode = 'keep';
+  const btn = [...$('#vActions').querySelectorAll('.act-tile')].find((x) => x.textContent.includes('Trim'));
+  const label = () => { if (btn) btn.querySelector('.act-tx').textContent = mode === 'cut' ? '✂ Remove selected part' : '✓ Save trimmed copy'; };
   const upd = () => {
     if (+a.value > +b.value - 5) a.value = +b.value - 5;
     const d = v.duration || 0, s = (a.value / 1000) * d, e = (b.value / 1000) * d;
     Object.assign($('#trimSel').style, { left: a.value / 10 + '%', width: (b.value - a.value) / 10 + '%' });
-    $('#trimInfo').textContent = `${s.toFixed(1)} s → ${e.toFixed(1)} s  (${(e - s).toFixed(1)} s)`;
+    $('#trimInfo').textContent = mode === 'cut'
+      ? `Remove ${s.toFixed(1)} s → ${e.toFixed(1)} s  (${(e - s).toFixed(1)} s) — joins the two ends`
+      : `${s.toFixed(1)} s → ${e.toFixed(1)} s  (${(e - s).toFixed(1)} s)`;
     return [s, e];
   };
   a.oninput = () => { const [s] = upd(); v.currentTime = s; }; b.oninput = () => { const [, e] = upd(); v.currentTime = e; };
+  $$('#trimMode [data-tmode]').forEach((x) => (x.onclick = () => {
+    mode = x.dataset.tmode;
+    $$('#trimMode [data-tmode]').forEach((y) => y.classList.toggle('on', y === x));
+    $('#trimSel').classList.toggle('cut', mode === 'cut');
+    label(); upd();
+  }));
   if (v.readyState < 1) v.onloadedmetadata = upd; else upd();
-  const btn = [...$('#vActions').querySelectorAll('.act-tile')].find((x) => x.textContent.includes('Trim'));
   if (!btn) return;
-  btn.querySelector('.act-tx').textContent = '✓ Save trimmed copy'; btn.classList.add('act-primary');
-  btn.onclick = async () => { const [s, e] = upd(); toast('Trimming…'); const r = await api.trim(f.file, s, e); if (r && r.error) toast(r.error, 'error'); else closeModals(); };
+  label(); btn.classList.add('act-primary');
+  btn.onclick = async () => {
+    const [s, e] = upd();
+    toast(mode === 'cut' ? 'Removing…' : 'Trimming…');
+    const r = mode === 'cut' ? await api.cutOut(f.file, s, e) : await api.trim(f.file, s, e);
+    if (r && r.error) toast(r.error, 'error'); else closeModals();
+  };
 }
 
 // ---------- annotation editor ----------

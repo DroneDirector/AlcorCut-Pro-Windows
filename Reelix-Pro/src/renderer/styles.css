@@ -262,6 +262,8 @@ span.live{font-size:11px;color:var(--rec);margin-left:8px;animation:blink 1.2s i
 .trim{margin-top:12px}
 .trim-bar{position:relative;height:34px;border-radius:8px;background:var(--panel2)}
 .trim-sel{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--accent) 35%,transparent);border:2px solid var(--accent);border-radius:8px}
+.trim-sel.cut{background:color-mix(in srgb,#ff3b2f 32%,transparent);border-color:#ff3b2f}
+#trimMode{margin-bottom:10px}
 .trim-bar input{position:absolute;inset:0;width:100%;-webkit-appearance:none;background:transparent;pointer-events:none;margin:0;height:34px}
 .trim-bar input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:14px;height:34px;border-radius:5px;background:#fff;cursor:ew-resize}
 .ed-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}

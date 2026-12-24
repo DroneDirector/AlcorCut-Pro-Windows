@@ -1499,6 +1499,7 @@ function ipc() {
   ipcMain.handle('list-webcams', () => engine.listWebcams());
   ipcMain.handle('replay-save', () => saveReplay());
   ipcMain.handle('trim', async (_e, f, a, b) => { try { const o = await engine.trim(f, a, b); send('captured', { type: 'video', file: o }); return o; } catch (e) { return { error: e.message }; } });
+  ipcMain.handle('cut-out', async (_e, f, a, b) => { try { const o = await engine.cutOut(f, a, b, settings, (p) => send('task-progress', { id: 'cutout', label: 'Removing the selected part…', p })); send('captured', { type: 'video', file: o }); return o; } catch (e) { return { error: e.message }; } });
   // Puts a file on the clipboard as a file, so it pastes into chats and folders (Discord, Teams, Explorer).
   // ---- live program monitor: a small view of the stream output in a chosen corner of the screen ----
   ipcMain.handle('chat-start', () => { chat.stop(); const c = settings.live.chat || {}; if (c.enabled) chat.start(c, extras.ytApi); return true; });
