@@ -17,6 +17,8 @@ const GRACE_MS = 7 * 24 * 60 * 60 * 1000;    // offline grace before a re-check 
 // When ACTIVATION_URL is set, the first activation on a PC asks the Pixel Norma activation server, which counts
 // the PCs per key and answers with an Ed25519-signed ticket. The ticket is checked offline with PUBLIC_KEY,
 // so after activation Reelix Pro works without internet. Leave the URL empty to use offline-only activation.
+// Activation goes through Supabase. Keys never expire and can be used on any number of PCs (no limit);
+// after the first activation the signed ticket keeps working offline, so users don't have to stay online.
 const ACTIVATION_URL = 'https://nztvepxayxybcbnktvja.supabase.co/functions/v1/activate';
 const PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEACsQnUBoo8Cz9uCspSePeab1BmQnzZN8TGDIYOgIEmqE=
@@ -96,27 +98,31 @@ class License {
     return { ok: true, body };
   }
   get online() { return !!ACTIVATION_URL; }
-  /** Online activation: the server checks how many PCs already use this key. */
-  async activateAsync(input, appVersion) {
-    if (!ACTIVATION_URL) return this.activate(input);
+  /** Online activation through the account server. The key activates on any number of PCs (no limit). */
+  async activateAsync(input, appVersion, account) {
     const r = this.check(input);
     if (!r.ok) return r;
+    const email = account && String(account.email || '').trim().toLowerCase();
+    const password = account && String(account.password || '');
+    if (!ACTIVATION_URL) return this.activate(input, null, false, email);
+    if (!email || !password) return { ok: false, reason: 'account', detail: 'missing' };   // account is required
     const key = hashKey(r.body), machine = machineId();
     let res;
-    try { res = await post('activate', { key, machine, name: os.hostname(), version: appVersion || '' }); }
+    try { res = await post('activate', { email, password, key, machine, name: os.hostname(), version: appVersion || '' }); }
     catch (_) { res = null; }
-    // server unreachable (no internet, or the server is asleep): activate now and register this PC later
-    if (!res || res.status >= 500 || (!res.ticket && !res.error)) { const a = this.activate(input, null, true); return a.ok ? { ...a, pending: true } : a; }
-    if (res.error === 'limit') return { ok: false, reason: 'limit', max: res.max };
+    if (!res) return { ok: false, reason: 'offline' };          // first activation needs internet (to make the account)
+    if (res.status >= 500) return { ok: false, reason: 'server' };
+    if (res.error === 'account') return { ok: false, reason: 'account', detail: res.reason };
     if (res.error === 'revoked') return { ok: false, reason: 'revoked' };
     if (res.error === 'unknown') return { ok: false, reason: 'unknown' };
     if (!res.ticket || !verifyTicket(res.ticket, key, machine)) return { ok: false, reason: 'server' };
-    return this.activate(input, res.ticket);
+    return this.activate(input, res.ticket, false, email);
   }
-  activate(input, ticket, pending) {
+  activate(input, ticket, pending, email) {
     const r = this.check(input);
     if (!r.ok) return r;
     const rec = { key: hashKey(r.body), hint: format(r.body).slice(-5), machine: machineId(), date: new Date().toISOString() };
+    if (email) rec.email = email;
     if (ticket) { rec.ticket = ticket; rec.lastCheck = Date.now(); }
     if (pending) rec.pending = true;
     rec.seal = crypto.createHmac('sha256', PEPPER).update(rec.key + rec.machine).digest('hex');

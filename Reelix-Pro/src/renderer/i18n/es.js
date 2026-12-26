@@ -1,5 +1,11 @@
 /* Reelix Pro - es interface text (auto-translated). */
 (function (d) { if (typeof module !== 'undefined' && module.exports) module.exports = d; else (window.RX_I18N = window.RX_I18N || {})['es'] = d; })({
+  "Create account & activate": "Crear cuenta y activar",
+  "Terms of Service": "Términos del servicio",
+  "Privacy Policy": "Política de privacidad",
+  "Update & install": "Actualizar e instalar",
+  "Updating…": "Actualizando…",
+  "An update is available": "Hay una actualización disponible",
 "What's New": "Novedades",
 "Not added": "No añadido",
 "Add Reelix to which simulator?": "¿A qué simulador añadir Reelix?",

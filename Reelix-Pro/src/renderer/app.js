@@ -1238,38 +1238,57 @@ $('#actKey').addEventListener('input', (e) => {
   $('#actField').classList.remove('bad', 'good'); $('#actMsg').textContent = ''; $('#actMsg').className = 'act-msg';
 });
 $('#actKey').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#actBtn').click(); });
+let actLegalKind = '';
+$$('.act-tos [data-doc]').forEach((a) => (a.onclick = async (e) => {
+  e.preventDefault(); const box = $('#actLegal'), kind = a.dataset.doc;
+  if (!box.hidden && actLegalKind === kind) { box.hidden = true; return; }
+  box.textContent = (await api.legalText(kind)) || 'Could not load the document.'; actLegalKind = kind; box.hidden = false;
+}));
 $('#actBtn').onclick = async () => {
-  const key = $('#actKey').value.trim(), msg = $('#actMsg'), field = $('#actField');
-  if (!key) return;
-  $('#actBtn').disabled = true; msg.className = 'act-msg'; msg.textContent = 'Checking…';
-  const r = await api.activate(key);
+  const email = $('#actEmail').value.trim(), pass = $('#actPass').value, key = $('#actKey').value.trim();
+  const msg = $('#actMsg'), field = $('#actField');
+  const fail = (t, el) => { msg.className = 'act-msg err'; msg.textContent = t; if (el) { el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); } };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Please enter a valid email address.', $('#actEmail').closest('.act-field'));
+  if (pass.length < 8) return fail('Your password needs at least 8 characters.', $('#actPass').closest('.act-field'));
+  if (!key) return fail('Please enter your installation key.', field);
+  if (!$('#actTos').checked) return fail('Please agree to the Terms of Service and Privacy Policy to continue.');
+  $('#actBtn').disabled = true; msg.className = 'act-msg'; msg.textContent = 'Creating your account…';
+  const r = await api.activate(key, { email, password: pass });
   $('#actBtn').disabled = false;
   if (r.ok) {
-    field.classList.add('good'); msg.className = 'act-msg ok'; msg.textContent = 'Activated, welcome to Reelix Pro!';  $('#activate').classList.add('done');
+    field.classList.add('good'); msg.className = 'act-msg ok'; msg.textContent = 'Activated — welcome to Reelix Pro!'; $('#activate').classList.add('done');
     setTimeout(() => { $('#activate').classList.remove('done'); showLicense(r.status); }, 800);
     return;
   }
   if (r.reason === 'revoked') { showBlocked(true); return; }
-  field.classList.remove('bad'); void field.offsetWidth; field.classList.add('bad'); msg.className = 'act-msg err';
-  msg.textContent = r.reason === 'format' ? 'That doesn\'t look like a full key. It should be RLX- followed by 20 characters.'
+  const am = r.reason === 'account'
+    ? (r.detail === 'email' ? 'Please enter a valid email address.'
+      : r.detail === 'weak' ? 'Your password needs at least 8 characters.'
+      : r.detail === 'password' ? 'An account with this email already exists, and that password doesn\'t match. Use your existing password.'
+      : 'Could not create your account. Please check your email and password and try again.')
+    : r.reason === 'format' ? 'That doesn\'t look like a full key. It should be RLX- followed by 20 characters.'
     : r.reason === 'typo' ? 'One of the characters looks mistyped. Please check the key again.'
     : r.reason === 'update' ? `This key needs Reelix Pro ${r.version}. Downloading the update now…`
-    : r.reason === 'offline' ? 'Activation needs an internet connection the first time. Please connect and try again.'
-    : r.reason === 'limit' ? `This key is already used on ${r.max || 'the maximum number of'} PCs. Deactivate it on one of them (Settings → License) and try again.`
-    : r.reason === 'revoked' ? 'This key has been blocked. Please contact the seller.'
-    : r.reason === 'server' ? 'The activation server could not confirm the key. Please try again later.'
+    : r.reason === 'offline' ? 'Creating your account needs an internet connection the first time. Please connect and try again.'
+    : r.reason === 'server' ? 'The server could not complete activation just now. Please try again in a moment.'
     : 'This key isn\'t valid. Please check it, or contact the seller.';
+  fail(am, r.reason === 'account' ? $('#actEmail').closest('.act-field') : field);
   if (r.reason === 'update') { actUpdating = true; api.updateDownload(); }
 };
 let actUpdating = false;
+$('#actUpdBtn').onclick = () => { actUpdating = true; const b = $('#actUpdBtn'); b.disabled = true; b.textContent = T('Updating…'); api.updateDownload(); };
 api.on('update', (u) => {
+  // Surface an available update in the activation window itself, with a button to install it from here.
+  if (u.state === 'available' && !$('#activate').hidden) {
+    const box = $('#actUpd'); if (box) { box.hidden = false; $('#actUpdText').textContent = `Version ${u.version} is available`; const b = $('#actUpdBtn'); b.disabled = false; b.textContent = T('Update & install'); }
+  }
   if (!actUpdating) return;
   const msg = $('#actMsg'); msg.className = 'act-msg';
   if (u.state === 'downloading') msg.textContent = `Downloading update… ${u.percent.toFixed(0)}%`;
   $('#actProg').hidden = !['downloading', 'ready'].includes(u.state);
   if (window.ReelixGlowBar && !$('#actProg').hidden) { const b = window.__actBar || (window.__actBar = new window.ReelixGlowBar($('#actProg'))); b.set(u.state === 'ready' ? 1 : (u.percent || 0) / 100); }
-  if (u.state === 'ready') { msg.className = 'act-msg ok'; msg.textContent = 'Update ready. Restarting, then enter your key again.'; setTimeout(() => api.updateInstall(), 1800); }
-  if (u.state === 'error') { msg.className = 'act-msg err'; msg.textContent = 'Update failed: ' + u.message; actUpdating = false; }
+  if (u.state === 'ready') { msg.className = 'act-msg ok'; msg.textContent = 'Update ready. Restarting now…'; setTimeout(() => api.updateInstall(), 1500); }
+  if (u.state === 'error') { msg.className = 'act-msg err'; msg.textContent = 'Update failed: ' + u.message; actUpdating = false; const b = $('#actUpdBtn'); b.disabled = false; b.textContent = T('Update & install'); }
 });
 $('#deactBtn').onclick = async () => { showLicense(await api.deactivate()); toast('Reelix Pro was deactivated on this PC'); };
 api.on('need-activation', (d) => {

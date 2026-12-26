@@ -1351,11 +1351,16 @@
     <div class="act-logo"><img src="icon.png" alt=""><div class="act-ring"></div></div>
     <h1>Activate <span class="grad">Reelix Pro</span></h1>
     <p class="sub">Enter the installation key you received with your purchase.</p>
+    <div class="act-field act-acct"><input id="actEmail" type="email" spellcheck="false" autocomplete="off" maxlength="120" placeholder="Email address"></div>
+    <div class="act-field act-acct"><input id="actPass" type="password" autocomplete="off" maxlength="80" placeholder="Create a password (at least 8 characters)"></div>
     <div class="act-field" id="actField">
       <input id="actKey" spellcheck="false" autocomplete="off" maxlength="40" placeholder="RLX-XXXXX-XXXXX-XXXXX-XXXXX">
     </div>
     <div class="act-msg" id="actMsg"></div><div class="glowbar-host" id="actProg" hidden></div>
-    <button class="btn glow act-btn" id="actBtn">Activate</button>
+    <label class="act-tos"><input type="checkbox" id="actTos"><span>I agree to the <a href="#" data-doc="terms">Terms of Service</a> and <a href="#" data-doc="privacy">Privacy Policy</a></span></label>
+    <pre class="act-legal" id="actLegal" hidden></pre>
+    <div class="act-upd" id="actUpd" hidden><span id="actUpdText">An update is available</span><button class="btn act-upd-btn" id="actUpdBtn">Update &amp; install</button></div>
+    <button class="btn glow act-btn" id="actBtn">Create account &amp; activate</button>
     <p class="hint">The first activation needs an internet connection. After that, Reelix Pro works offline.</p>
     <div class="act-blocked" id="actBlocked" hidden>
       <h2>This serial key has been blocked</h2>

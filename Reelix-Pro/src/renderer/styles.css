@@ -296,11 +296,20 @@ span.live{font-size:11px;color:var(--rec);margin-left:8px;animation:blink 1.2s i
 .act-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent,var(--accent),var(--accent2),transparent 70%);-webkit-mask:radial-gradient(circle,transparent 50px,#000 52px,#000 55px,transparent 57px);animation:spin 3s linear infinite}
 @keyframes float{50%{transform:translateY(-6px)}}
 .act-field{margin:22px 0 8px;border-radius:16px;padding:2px;background:linear-gradient(135deg,var(--accent),var(--accent2));transition:transform .2s}
+.act-field.act-acct{margin:10px 0 0}
+.act-field.act-acct+.act-field{margin-top:10px}
+.act-tos{display:flex;align-items:flex-start;gap:9px;text-align:left;font-size:12.5px;color:var(--tx2);margin:12px 0 14px;cursor:pointer}
+.act-tos input{margin-top:2px;flex:none;accent-color:var(--accent)}
+.act-tos a{color:var(--accent);text-decoration:underline;cursor:pointer}
+.act-legal{max-height:170px;overflow:auto;text-align:left;white-space:pre-wrap;font-family:inherit;font-size:11px;line-height:1.55;color:var(--tx2);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 14px}
 .act-field input{width:100%;border:0!important;border-radius:14px!important;background:var(--bg2)!important;text-align:center;font-family:"Cascadia Code",Consolas,monospace!important;font-size:20px!important;letter-spacing:2px;padding:16px!important;text-transform:uppercase}
 .act-field.bad{animation:shake .45s;background:linear-gradient(135deg,var(--rec),hsl(calc(var(--h) + 0) calc(75% * var(--sf)) calc(48.0% * var(--lf))))}
 .act-field.good{background:linear-gradient(135deg,hsl(calc(var(--h) + 0) calc(75% * var(--sf)) calc(48.0% * var(--lf))),hsl(calc(var(--h) + 0) calc(75% * var(--sf)) calc(48.0% * var(--lf))))}
 @keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
 .act-msg{min-height:22px;font-size:13px;color:var(--tx2);margin-bottom:12px}
+.act-upd{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 14px;margin:4px 0 14px;padding:11px 15px;border-radius:12px;background:color-mix(in srgb,var(--accent) 13%,transparent);border:1px solid color-mix(in srgb,var(--accent) 38%,transparent)}
+.act-upd span{font-size:13px;color:var(--tx)}
+.act-upd-btn{background:linear-gradient(180deg,#2f74e6,#143fb0);color:#fff;border:0;font-weight:700}
 .act-msg.err{color:hsl(calc(var(--h) + 0) calc(75% * var(--sf)) calc(48.0% * var(--lf)))}.act-msg.ok{color:hsl(calc(var(--h) + 0) calc(75% * var(--sf)) calc(48.0% * var(--lf)))}
 .act-btn{width:100%;justify-content:center;padding:14px;font-size:15px}
 .activate.done .act-box{animation:actDone .8s var(--ease) forwards}

@@ -1,0 +1,35 @@
+REELIX PRO - PRIVACY POLICY
+
+Last updated: 26 December 2026
+
+This Privacy Policy explains what Reelix Pro ("the Software", "we", "us"), made by Pixel Norma, collects and why. It is part of, and should be read with, the Reelix Pro End-User License Agreement and Terms of Service.
+
+1. WHO WE ARE
+Pixel Norma is the controller of the limited personal data described below. You can reach us at official.pixelnorma@gmail.com.
+
+2. YOUR ACCOUNT
+To activate Reelix Pro you create an account with your email address and a password. Your password is never stored in readable form - it is held, salted and hashed, by our authentication provider (Supabase). We use your email address to identify your account, to let you activate on your devices, and, where you have asked for it or where it is necessary, to contact you about your licence (for example a confirmation email). We do not sell your email address and we do not send marketing unless you ask for it.
+
+3. ACTIVATION AND LICENCE DATA
+When you activate, the Software sends us: a one-way fingerprint of your installation key (not the key itself in readable form), a one-way technical identifier of the computer (derived from the computer and user name - not your name or files), the app version, the Windows version, and the network (an approximate IP range, not a precise location). We use this only to activate your licence, to let the same key work on your computers, and as a basic anti-fraud safety check (for example, noticing that one key is being used across many different networks). A key is never "used up" and does not expire; we do not impose a device limit. After the first activation, the Software keeps working offline.
+
+4. CRASH REPORTS AND USAGE STATISTICS
+Crash reports and logs are sent only when you choose to send them, and the Software removes passwords, tokens and keys before they are sent. Optional automatic error reports and anonymous usage statistics are off unless you switch them on in Settings; details are in the EULA. These never include your files, screen content, or the contents of your captures.
+
+5. YOUR CAPTURES
+Your screenshots, recordings and live streams stay on your computer. We do not receive them, except where you choose to send them to us (for example, attaching a file to a support email) or upload them to a third-party service you have connected.
+
+6. WHERE DATA IS PROCESSED
+Account and activation data is processed by our infrastructure provider, Supabase, on our behalf. Third-party services you connect (such as YouTube, Twitch or your own NAS) are governed by their own privacy policies.
+
+7. RETENTION
+We keep account and activation records for as long as your account exists and as needed to operate and protect licences. You can ask us to delete your account and associated data by contacting official.pixelnorma@gmail.com.
+
+8. YOUR RIGHTS
+Depending on where you live, you may have rights to access, correct, export or delete your personal data, and to object to or restrict certain processing. To exercise them, contact official.pixelnorma@gmail.com.
+
+9. CHILDREN
+Reelix Pro is not directed to children and we do not knowingly collect data from children.
+
+10. CHANGES
+We may update this Privacy Policy. Material changes will be reflected by the "Last updated" date above and, where appropriate, noted in the app.

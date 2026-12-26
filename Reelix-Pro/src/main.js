@@ -1366,8 +1366,8 @@ function ipc() {
     encoders: await engine.detectEncoders(), version: app.getVersion(), recording: !!recorder, license: license.status()
   }));
   ipcMain.handle('license-status', () => license.status());
-  ipcMain.handle('license-activate', async (_e, key) => {
-    const r = await license.activateAsync(key, app.getVersion());
+  ipcMain.handle('license-activate', async (_e, key, account) => {
+    const r = await license.activateAsync(key, app.getVersion(), account);
     if (r.ok) { registerHotkeys(); updateTray(); startReplay(); return { ok: true, status: license.status() }; }
     // A key from a newer batch needs the newer app version that knows it.
     if (r.reason === 'unknown' && app.isPackaged) {
@@ -1449,7 +1449,7 @@ function ipc() {
     return r.canceled ? '' : r.filePaths[0];
   });
   ipcMain.on('report-error', (_e, where, text) => crash.report(where === 'app' && stream.isLive && stream.isLive() ? 'live' : String(where || 'app').slice(0, 20), String(text || '').slice(0, 2000)));
-  ipcMain.handle('legal-text', (_e, kind) => { try { return fs.readFileSync(path.join(__dirname, 'legal', kind === 'terms' ? 'TERMS-OF-SERVICE.txt' : 'EULA.txt'), 'utf8'); } catch (_) { return ''; } });
+  ipcMain.handle('legal-text', (_e, kind) => { try { const f = kind === 'terms' ? 'TERMS-OF-SERVICE.txt' : kind === 'privacy' ? 'PRIVACY-POLICY.txt' : 'EULA.txt'; return fs.readFileSync(path.join(__dirname, 'legal', f), 'utf8'); } catch (_) { return ''; } });
   ipcMain.handle('licenses', () => { try { return fs.readFileSync(path.join(__dirname, 'licenses', 'THIRD-PARTY-NOTICES.txt'), 'utf8'); } catch (_) { return ''; } });
   ipcMain.handle('open-licenses', () => shell.openPath(path.join(__dirname, 'licenses').replace('app.asar', 'app.asar.unpacked')));
   // ---- library: favourites + albums (with sub-albums); files stay where they are ----

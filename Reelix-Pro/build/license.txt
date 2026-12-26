@@ -8,7 +8,7 @@ BY CLICKING "I AGREE", OR BY INSTALLING, COPYING OR USING REELIX PRO, YOU AGREE 
 
 1. LICENSE GRANT
 
-1.1 Subject to your compliance with this Agreement and payment of any applicable fee, Pixel Norma grants you a limited, non-exclusive, non-transferable, non-sublicensable and revocable license to install and use Reelix Pro, in object code form only, on the number of computers permitted by your license key (two computers, unless a different number was stated when you obtained the key), for your own personal or internal business purposes, including commercial purposes.
+1.1 Subject to your compliance with this Agreement and payment of any applicable fee, Pixel Norma grants you a limited, non-exclusive, non-transferable, non-sublicensable and revocable license to install and use Reelix Pro, in object code form only, on any number of your own computers, for your own personal or internal business purposes, including commercial purposes. Your license key sets no device limit and does not expire.
 
 1.2 Your license key remains valid for all later versions and updates of Reelix Pro that Pixel Norma makes available, at no extra charge. A license key is not made inactive because a new version is released. A license key can only be ended as described in Section 10 (Termination).
 
@@ -34,7 +34,7 @@ Except as expressly allowed by this Agreement or by mandatory law, you must not:
 
 5. ACTIVATION AND THE DATA WE PROCESS
 
-5.1 Reelix Pro must be activated online with a valid license key. During activation and occasional license checks, Reelix Pro sends us the license key, a technical identifier of the computer (a one-way code, not your name or files), the Reelix Pro version and the Windows version. We use this only to activate and protect licenses and to enforce the computer limit.
+5.1 Reelix Pro must be activated with an account (your email address and a password) and a valid license key. During activation and occasional license checks, Reelix Pro sends us a one-way fingerprint of the license key, a one-way technical identifier of the computer (not your name or files), the Reelix Pro version, the Windows version and the approximate network (an IP range, not a precise location). We use this to activate your license, to let the same key work on your computers, and for basic anti-fraud safety checks. Your key is not limited to a set number of computers and does not expire; after the first activation Reelix Pro keeps working offline. How we handle your account and this data is described in the Privacy Policy.
 
 5.2 Anonymous usage statistics are off unless you switch them on in Settings. When switched on, Reelix Pro sends a daily count of the features used, the app version and the Windows version, together with a random ID that you can reset. It never sends file names, text, screen content, your license key or anything personal.
 
@@ -112,7 +112,7 @@ You must be at least 16 years old, or the age of digital consent where you live 
 
 2. LICENSE KEYS AND PURCHASES
 
-2.1 A license key gives you the right to use Reelix Pro as described in the EULA. Each key may be activated on the number of computers stated at purchase (two, unless otherwise stated).
+2.1 A license key gives you the right to use Reelix Pro as described in the EULA. Each key may be activated on any number of your own computers and does not expire.
 2.2 License keys are valid for all later versions of Reelix Pro at no extra charge and do not expire because of new releases.
 2.3 You are responsible for keeping your license key safe. Do not share, publish or resell it. Keys that are shared, published, resold, or bought with fraudulent or reversed payments may be deactivated.
 2.4 Prices, taxes and payment terms are those shown at the point of purchase. Refunds are handled under the terms shown at the point of purchase and the consumer laws that apply to you.

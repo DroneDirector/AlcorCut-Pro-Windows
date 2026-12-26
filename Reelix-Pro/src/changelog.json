@@ -1,6 +1,33 @@
 {
   "versions": [
     {
+      "version": "3.15.5",
+      "date": "2026-12-26",
+      "notes": [
+        {
+          "en": "Activation now sets up an account: enter your email and a password, your installation key, and agree to the Terms of Service and Privacy Policy. Your account keeps your licence with you.",
+          "da": "Aktivering opretter nu en konto: indtast din e-mail og en adgangskode, din installationsnøgle, og accepter servicevilkår og privatlivspolitik. Din konto holder din licens knyttet til dig.",
+          "de": "Die Aktivierung legt jetzt ein Konto an: E-Mail und Passwort eingeben, deinen Installationsschlüssel eintragen und den Nutzungsbedingungen und der Datenschutzerklärung zustimmen. Dein Konto hält deine Lizenz bei dir.",
+          "es": "La activación ahora crea una cuenta: introduce tu correo y una contraseña, tu clave de instalación y acepta los Términos del servicio y la Política de privacidad. Tu cuenta mantiene tu licencia contigo.",
+          "fr": "L'activation crée désormais un compte : saisissez votre e-mail et un mot de passe, votre clé d'installation, et acceptez les conditions d'utilisation et la politique de confidentialité. Votre compte conserve votre licence."
+        },
+        {
+          "en": "Installation keys never expire and can be used on any number of your own PCs — there's no device limit, and a key is never used up. After the first activation, Reelix Pro keeps working even without an internet connection.",
+          "da": "Installationsnøgler udløber aldrig og kan bruges på så mange af dine egne pc'er, du vil — der er ingen enhedsgrænse, og en nøgle bruges aldrig op. Efter første aktivering virker Reelix Pro videre, også uden internet.",
+          "de": "Installationsschlüssel laufen nie ab und können auf beliebig vielen deiner eigenen PCs verwendet werden — kein Gerätelimit, und ein Schlüssel wird nie aufgebraucht. Nach der ersten Aktivierung läuft Reelix Pro auch ohne Internet weiter.",
+          "es": "Las claves de instalación nunca caducan y se pueden usar en todos tus PC que quieras: no hay límite de dispositivos y una clave nunca se agota. Tras la primera activación, Reelix Pro sigue funcionando incluso sin conexión.",
+          "fr": "Les clés d'installation n'expirent jamais et peuvent servir sur autant de vos PC que vous voulez — aucune limite d'appareils, et une clé ne s'épuise jamais. Après la première activation, Reelix Pro continue de fonctionner même sans connexion."
+        },
+        {
+          "en": "If an update is available while the activation screen is open, you can now see it and install it right there, instead of being stuck.",
+          "da": "Hvis der er en opdatering, mens aktiveringsvinduet er åbent, kan du nu se den og installere den direkte derfra i stedet for at sidde fast.",
+          "de": "Wenn beim Aktivierungsfenster ein Update verfügbar ist, kannst du es jetzt direkt dort sehen und installieren, statt festzustecken.",
+          "es": "Si hay una actualización disponible con la pantalla de activación abierta, ahora puedes verla e instalarla ahí mismo en lugar de quedarte bloqueado.",
+          "fr": "Si une mise à jour est disponible pendant que l'écran d'activation est ouvert, vous pouvez maintenant la voir et l'installer directement, au lieu d'être bloqué."
+        }
+      ]
+    },
+    {
       "version": "3.15.4",
       "date": "2026-12-24",
       "notes": [
